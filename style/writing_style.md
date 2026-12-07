@@ -96,7 +96,7 @@ Goal: grow audience, views and followers on X, LinkedIn and Substack while stayi
 
 - **One flagship post a day.** Each flagship is one scene, one argument, or one launch, never a roundup unless João asks for one. It goes to LinkedIn, X, a Substack Note and the site.
 - **Around it:** short X-native posts (quote-posts with a real line, single observations) and one Substack Note a day.
-- **Ride the wave the same day.** The 8:30 and 22:00 (Lisbon) watchlist scans surface topics that are already moving. When a wave is live in João's lanes, the flagship for that day is about it and goes out the same day, not the next morning.
+- **Ride the wave the same day.** The 8:30 and 19:30 (Lisbon) weekday watchlist scans surface topics that are already moving. When a wave is live in João's lanes, the flagship for that day is about it and goes out the same day, not the next morning.
 
 ### Formats
 
@@ -117,7 +117,7 @@ Optimistic and constructive: science, medicine, builders, useful launches, and t
 
 - **X.** João posts by hand; the agent hands him the text. When the take doesn't fit as a standalone post, quote-post the source tweet with a short original line that makes a claim, not a description. With several sources, one reply per source, one URL each. Replies under other people's posts are always written by João; agents only name reply targets (link plus one line of context on why it is worth replying to).
 - **LinkedIn.** No URLs in the body by default; each source URL goes in its own first comment, posted right after the post goes live. Exception: an A/B test over the next 6 flagship posts from 2026-10-26, alternating first-comment and URL-at-the-end-of-the-body (see `growth.md`), decided at the weekly review. Several sources means a carousel with one screenshot per source. Robotics and physical AI posts use native video when a clip exists (with credit). Hashtags: 0 to 2, never a default suffix.
-- **Substack Notes.** 250 to 299 characters, no emoji, no Substack link inside the Note, no tags. A source URL goes at the end of its paragraph only when the Note needs it. Join other people's threads; one Note a day.
+- **Substack Notes.** 250 to 299 characters, no emoji, no Substack link inside the Note, no tags. A source URL goes at the end of its paragraph only when the Note needs it. One Note per flagship, plus replies in other people's threads, until Substack passes 20 subscribers.
 
 ### Never
 

@@ -338,7 +338,7 @@ The user is in a soft-hunt posture (open to conversations, not actively job-hunt
 - `charts/render.mjs` — a Node + Playwright + Chart.js CLI that renders JSON specs into on-brand `.webp`/`.png` visuals from the standalone HTML templates in `charts/templates/`
 - Invoked from the repo root: `node charts/render.mjs --template <name> --data <spec>.json --output <file>`. The `/post` and `/article` skills generate the JSON spec and call it; rendered files are saved into the relevant post/article `media/` dir
 - Self-contained npm project: `charts/package.json` + `charts/node_modules/` (deps: `playwright`, `sharp`, `yargs`). First-time setup, run from `charts/`: `npm install && npx playwright install chromium`
-- Templates: `bar`, `stat-compare`, `quadrant`, `line`, `feature-compare`, `grid-diff`, `flow`, `timeline`, `article-card`, `quote-card`, `quote-classic`. Shared dark-navy + teal theme in `charts/theme.js`; per-template data shapes in `charts/README.md`
+- Templates: `bar`, `stacked-bar`, `radar`, `cards`, `stat-compare`, `quadrant`, `line`, `feature-compare`, `grid-diff`, `flow`, `timeline`, `article-card`, `quote-card`, `quote-classic`. Shared dark-navy + teal theme in `charts/theme.js`; per-template data shapes in `charts/README.md`
 - Output to `charts/out/` (git-ignored)
 - **Why:** charts render as crisp, consistent, on-brand visuals — they outperform generic AI illustrations for any structural or data-driven argument
 

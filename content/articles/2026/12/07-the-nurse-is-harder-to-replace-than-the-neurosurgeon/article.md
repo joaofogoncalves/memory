@@ -4,7 +4,7 @@ subtitle: "Four things keep a human in a job. Most \"safe from AI\" lists only a
 description: "Exposure indices rank jobs by what AI can do. Score 22 jobs on skill, physicality, human connection and regulation, and the nurse comes out on top."
 date: 2026-12-07
 tags: [ai, future-of-work, labor-economics, careergrowth]
-substack_url:
+substack_url: https://joaofogoncalves.substack.com/p/07-the-nurse-is-harder-to-replace-than-the-neurosurgeon
 hero_image: media/hero.jpg
 reading_time: 12
 ---

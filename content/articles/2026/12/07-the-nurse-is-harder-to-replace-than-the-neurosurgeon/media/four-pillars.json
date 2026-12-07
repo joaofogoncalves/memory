@@ -1,0 +1,46 @@
+{
+  "template": "cards",
+  "title": "Four things that keep a human in a job",
+  "cards": [
+    {
+      "label": "01",
+      "title": "Technical skill",
+      "body": "How hard is the work to learn?",
+      "items": [
+        "Neurosurgeon",
+        "Rocket engineer",
+        "Physicist"
+      ]
+    },
+    {
+      "label": "02",
+      "title": "Physicality",
+      "body": "How much of it needs hands and a body?",
+      "items": [
+        "Carpenter",
+        "Gardener",
+        "Athlete"
+      ]
+    },
+    {
+      "label": "03",
+      "title": "Human connection",
+      "body": "Is the relationship the service?",
+      "items": [
+        "Nurse",
+        "Teacher",
+        "Psychologist"
+      ]
+    },
+    {
+      "label": "04",
+      "title": "Regulation",
+      "body": "Does the law require a human?",
+      "items": [
+        "Lawyer",
+        "Notary",
+        "Pilot"
+      ]
+    }
+  ]
+}

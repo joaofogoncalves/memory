@@ -1,0 +1,59 @@
+{
+  "template": "radar",
+  "title": "Shapes, not totals",
+  "subtitle": "Four jobs on the same four pillars, each scored 0 to 10.",
+  "caption": "Scores are the author's judgment, not measured data.",
+  "max": 10,
+  "axes": [
+    "Technical skill",
+    "Physicality",
+    "Human connection",
+    "Regulation"
+  ],
+  "charts": [
+    {
+      "label": "Nurse",
+      "values": [
+        7,
+        9,
+        9,
+        8
+      ],
+      "note": "No weak side",
+      "highlight": true
+    },
+    {
+      "label": "Neurosurgeon",
+      "values": [
+        10,
+        8,
+        3,
+        10
+      ],
+      "note": "A dent where the patient is asleep",
+      "highlight": false
+    },
+    {
+      "label": "Software developer",
+      "values": [
+        7,
+        0,
+        2,
+        0
+      ],
+      "note": "One pillar",
+      "highlight": false
+    },
+    {
+      "label": "Notary",
+      "values": [
+        4,
+        0,
+        1,
+        10
+      ],
+      "note": "One pillar, held by law",
+      "highlight": false
+    }
+  ]
+}

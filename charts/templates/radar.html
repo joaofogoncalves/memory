@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Radar Chart</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg: #0e131e; --text: #dee2f2; --text-muted: #bbc9cc;
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: "Space Grotesk", "Inter", sans-serif;
+}
+html, body { margin: 0; padding: 0; background: var(--bg); font-family: var(--font-sans); color: var(--text); -webkit-font-smoothing: antialiased; }
+#chart-container {
+  width: 100vw; height: 100vh;
+  padding: 56px 72px; box-sizing: border-box;
+  background: var(--bg);
+  display: flex; flex-direction: column; gap: 20px;
+}
+.title { font-family: var(--font-display); font-size: 34px; font-weight: 700; letter-spacing: -0.01em; margin: 0; }
+.subtitle { font-size: 18px; color: var(--text-muted); margin: 0; max-width: 1100px; line-height: 1.4; }
+.grid { flex: 1; min-height: 0; display: grid; gap: 24px; }
+.panel { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.panel-head { display: flex; align-items: baseline; justify-content: center; gap: 12px; }
+.panel-label { font-family: var(--font-display); font-size: 24px; font-weight: 600; }
+.panel-total { font-size: 16px; color: var(--text-muted); font-weight: 500; }
+.panel.hl .panel-label { color: #44d8f1; }
+.panel-note { text-align: center; font-size: 14px; color: var(--text-muted); margin: 4px 0 0; min-height: 20px; }
+.canvas-wrap { flex: 1; position: relative; min-height: 0; }
+.caption { font-size: 13px; color: var(--text-muted); margin: 0; max-width: 1100px; }
+</style>
+</head>
+<body>
+<div id="chart-container">
+  <h1 class="title" id="title"></h1>
+  <p class="subtitle" id="subtitle"></p>
+  <div class="grid" id="grid"></div>
+  <p class="caption" id="caption"></p>
+</div>
+<script>
+// Small-multiple radar (spider) charts sharing one set of axes.
+// Data: { title, subtitle, caption, max, columns, axes: [...], charts: [{label, values: [...], note?, highlight?}] }
+const data = window.__DATA__ || {};
+document.getElementById('title').textContent = data.title || '';
+document.getElementById('subtitle').textContent = data.subtitle || '';
+document.getElementById('caption').textContent = data.caption || '';
+
+const charts = data.charts || [];
+const axes = data.axes || [];
+const max = data.max ?? 10;
+const grid = document.getElementById('grid');
+grid.style.gridTemplateColumns = `repeat(${data.columns || charts.length}, minmax(0, 1fr))`;
+const bodyFont = '"Inter", -apple-system, sans-serif';
+
+charts.forEach((c) => {
+  const panel = document.createElement('div');
+  panel.className = 'panel' + (c.highlight ? ' hl' : '');
+  const head = document.createElement('div');
+  head.className = 'panel-head';
+  const label = document.createElement('span');
+  label.className = 'panel-label';
+  label.textContent = c.label;
+  const total = document.createElement('span');
+  total.className = 'panel-total';
+  total.textContent = String(c.values.reduce((a, b) => a + b, 0));
+  head.appendChild(label);
+  head.appendChild(total);
+  const wrap = document.createElement('div');
+  wrap.className = 'canvas-wrap';
+  const canvas = document.createElement('canvas');
+  wrap.appendChild(canvas);
+  const note = document.createElement('p');
+  note.className = 'panel-note';
+  note.textContent = c.note || '';
+  panel.appendChild(head);
+  panel.appendChild(wrap);
+  panel.appendChild(note);
+  grid.appendChild(panel);
+
+  const stroke = c.highlight ? '#44d8f1' : '#bdc2ff';
+  const fill = c.highlight ? 'rgba(68, 216, 241, 0.28)' : 'rgba(189, 194, 255, 0.20)';
+  new Chart(canvas, {
+    type: 'radar',
+    data: {
+      labels: axes.map((a, i) => [a, String(c.values[i])]),
+      datasets: [{
+        data: c.values,
+        borderColor: stroke,
+        backgroundColor: fill,
+        borderWidth: 2.5,
+        pointBackgroundColor: stroke,
+        pointRadius: 4,
+      }],
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, animation: false,
+      layout: { padding: 4 },
+      plugins: { legend: { display: false }, tooltip: { enabled: false } },
+      scales: {
+        r: {
+          min: 0, max,
+          ticks: { display: false, stepSize: max / 5 },
+          grid: { color: 'rgba(134, 147, 150, 0.28)' },
+          angleLines: { color: 'rgba(134, 147, 150, 0.28)' },
+          pointLabels: { color: '#dee2f2', font: { family: bodyFont, size: 14, weight: '500' }, padding: 6 },
+        },
+      },
+    },
+  });
+});
+</script>
+</body>
+</html>

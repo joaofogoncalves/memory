@@ -1,0 +1,222 @@
+{
+  "template": "stacked-bar",
+  "title": "Four pillars, 22 jobs",
+  "subtitle": "Each job scored 0 to 10 on what keeps a human in it. The nurse is the only one with no pillar below 7.",
+  "caption": "Scores are the author's judgment, not measured data.",
+  "xMax": 40,
+  "highlightIndex": 0,
+  "series": [
+    {
+      "label": "Technical skill"
+    },
+    {
+      "label": "Physicality"
+    },
+    {
+      "label": "Human connection"
+    },
+    {
+      "label": "Regulation"
+    }
+  ],
+  "rows": [
+    {
+      "label": "Nurse",
+      "values": [
+        7,
+        9,
+        9,
+        8
+      ]
+    },
+    {
+      "label": "Neurosurgeon",
+      "values": [
+        10,
+        8,
+        3,
+        10
+      ]
+    },
+    {
+      "label": "Family doctor",
+      "values": [
+        9,
+        3,
+        8,
+        10
+      ]
+    },
+    {
+      "label": "Professional athlete",
+      "values": [
+        8,
+        10,
+        7,
+        2
+      ]
+    },
+    {
+      "label": "Psychologist",
+      "values": [
+        7,
+        1,
+        10,
+        8
+      ]
+    },
+    {
+      "label": "Primary teacher",
+      "values": [
+        5,
+        5,
+        9,
+        7
+      ]
+    },
+    {
+      "label": "Electrician",
+      "values": [
+        6,
+        9,
+        3,
+        7
+      ]
+    },
+    {
+      "label": "Social worker",
+      "values": [
+        5,
+        3,
+        9,
+        7
+      ]
+    },
+    {
+      "label": "Airline pilot",
+      "values": [
+        8,
+        4,
+        2,
+        10
+      ]
+    },
+    {
+      "label": "Lawyer",
+      "values": [
+        8,
+        0,
+        5,
+        10
+      ]
+    },
+    {
+      "label": "Nanny",
+      "values": [
+        2,
+        7,
+        10,
+        4
+      ]
+    },
+    {
+      "label": "Plumber",
+      "values": [
+        5,
+        9,
+        3,
+        6
+      ]
+    },
+    {
+      "label": "Pharmacist",
+      "values": [
+        7,
+        2,
+        4,
+        9
+      ]
+    },
+    {
+      "label": "Carpenter",
+      "values": [
+        5,
+        9,
+        3,
+        2
+      ]
+    },
+    {
+      "label": "Accountant",
+      "values": [
+        6,
+        0,
+        3,
+        8
+      ]
+    },
+    {
+      "label": "Rocket engineer",
+      "values": [
+        9,
+        1,
+        2,
+        4
+      ]
+    },
+    {
+      "label": "Notary",
+      "values": [
+        4,
+        0,
+        1,
+        10
+      ]
+    },
+    {
+      "label": "Gardener",
+      "values": [
+        2,
+        9,
+        2,
+        0
+      ]
+    },
+    {
+      "label": "Theoretical physicist",
+      "values": [
+        10,
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "label": "Software developer",
+      "values": [
+        7,
+        0,
+        2,
+        0
+      ]
+    },
+    {
+      "label": "Customer service rep",
+      "values": [
+        2,
+        0,
+        4,
+        0
+      ]
+    },
+    {
+      "label": "Data entry clerk",
+      "values": [
+        1,
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

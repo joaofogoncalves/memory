@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Stacked Bar Chart</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg: #0e131e; --text: #dee2f2; --text-muted: #bbc9cc;
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: "Space Grotesk", "Inter", sans-serif;
+}
+html, body { margin: 0; padding: 0; background: var(--bg); font-family: var(--font-sans); color: var(--text); -webkit-font-smoothing: antialiased; }
+#chart-container {
+  width: 100vw; height: 100vh;
+  padding: 56px 72px; box-sizing: border-box;
+  background: var(--bg);
+  display: flex; flex-direction: column; gap: 20px;
+}
+.title { font-family: var(--font-display); font-size: 34px; font-weight: 700; letter-spacing: -0.01em; margin: 0; }
+.subtitle { font-size: 18px; color: var(--text-muted); margin: 0; max-width: 1100px; line-height: 1.4; }
+.legend { display: flex; gap: 28px; flex-wrap: wrap; margin-top: 4px; }
+.legend span { display: inline-flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 500; }
+.legend i { width: 14px; height: 14px; border-radius: 3px; display: inline-block; }
+.chart-wrap { flex: 1; position: relative; min-height: 0; }
+.caption { font-size: 13px; color: var(--text-muted); margin: 0; max-width: 1100px; }
+</style>
+</head>
+<body>
+<div id="chart-container">
+  <h1 class="title" id="title"></h1>
+  <p class="subtitle" id="subtitle"></p>
+  <div class="legend" id="legend"></div>
+  <div class="chart-wrap"><canvas id="chart"></canvas></div>
+  <p class="caption" id="caption"></p>
+</div>
+<script>
+// Horizontal stacked bars: one row per category, one segment per series.
+// Data: { title, subtitle, caption, xMax, highlightIndex, series: [{label, color?}], rows: [{label, values: [...]}] }
+const data = window.__DATA__ || {};
+document.getElementById('title').textContent = data.title || '';
+document.getElementById('subtitle').textContent = data.subtitle || '';
+document.getElementById('caption').textContent = data.caption || '';
+
+const palette = ['#44d8f1', '#bdc2ff', '#e8c87a', '#ff8a9e', '#a6e88e', '#c4a0f5'];
+const series = (data.series || []).map((s, i) => ({ label: s.label, color: s.color || palette[i % palette.length] }));
+const rows = data.rows || [];
+const totals = rows.map(r => r.values.reduce((a, b) => a + b, 0));
+const highlightIdx = data.highlightIndex ?? -1;
+const bodyFont = '"Inter", -apple-system, sans-serif';
+
+const legend = document.getElementById('legend');
+series.forEach(s => {
+  const el = document.createElement('span');
+  const sw = document.createElement('i');
+  sw.style.background = s.color;
+  el.appendChild(sw);
+  el.appendChild(document.createTextNode(s.label));
+  legend.appendChild(el);
+});
+
+new Chart(document.getElementById('chart'), {
+  type: 'bar',
+  data: {
+    labels: rows.map(r => r.label),
+    datasets: series.map((s, si) => ({
+      label: s.label,
+      data: rows.map(r => r.values[si] ?? 0),
+      backgroundColor: s.color,
+      borderColor: '#0e131e',
+      borderWidth: { left: 0, right: 2, top: 0, bottom: 0 },
+      barPercentage: 0.74,
+      categoryPercentage: 0.9,
+    })),
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true, maintainAspectRatio: false, animation: false,
+    layout: { padding: { top: 4, right: 56, bottom: 0, left: 20 } },
+    plugins: { legend: { display: false }, tooltip: { enabled: false } },
+    scales: {
+      x: {
+        stacked: true,
+        beginAtZero: true,
+        max: data.xMax ?? undefined,
+        grid: { color: 'rgba(134, 147, 150, 0.18)', drawTicks: false },
+        border: { display: false },
+        ticks: { color: '#bbc9cc', font: { family: bodyFont, size: 13 }, padding: 10 },
+      },
+      y: {
+        stacked: true,
+        grid: { display: false },
+        border: { display: false },
+        ticks: {
+          autoSkip: false,
+          padding: 10,
+          color: (ctx) => ctx.index === highlightIdx ? '#44d8f1' : '#dee2f2',
+          font: (ctx) => ({ family: bodyFont, size: 16, weight: ctx.index === highlightIdx ? '700' : '500' }),
+        },
+      },
+    },
+  },
+  plugins: [{
+    id: 'labels',
+    afterDatasetsDraw(chart) {
+      const { ctx } = chart;
+      ctx.save();
+      ctx.textBaseline = 'middle';
+      // Segment values, drawn inside when the segment is wide enough.
+      chart.data.datasets.forEach((ds, di) => {
+        chart.getDatasetMeta(di).data.forEach((bar, i) => {
+          const v = ds.data[i];
+          const w = Math.abs(bar.x - bar.base);
+          if (!v || w < 22) return;
+          ctx.fillStyle = '#0e131e';
+          ctx.font = '600 13px ' + bodyFont;
+          ctx.textAlign = 'center';
+          ctx.fillText(String(v), (bar.x + bar.base) / 2, bar.y + 1);
+        });
+      });
+      // Row totals at the end of each bar.
+      const last = chart.getDatasetMeta(chart.data.datasets.length - 1).data;
+      last.forEach((bar, i) => {
+        const endX = Math.max(...chart.data.datasets.map((_, di) => chart.getDatasetMeta(di).data[i].x));
+        ctx.fillStyle = i === highlightIdx ? '#44d8f1' : '#dee2f2';
+        ctx.font = '700 16px ' + bodyFont;
+        ctx.textAlign = 'left';
+        ctx.fillText(String(totals[i]), endX + 12, bar.y + 1);
+      });
+      ctx.restore();
+    }
+  }],
+});
+</script>
+</body>
+</html>

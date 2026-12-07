@@ -132,6 +132,33 @@ Data shape:
 
 For few-track timelines, drop `--height` to ~500 to avoid large vertical whitespace.
 
+### `cards` — a row of labelled concept cards
+
+```bash
+node charts/render.mjs --template cards \
+  --data <spec>.json --output <name>.webp --width 1800 --height 500
+```
+
+Data shape: `{ title, subtitle?, caption?, columns?, highlightIndex?, cards: [{label?, title, body?, items?: [...]}] }`. Use it to name the parts of a framework: a short label, a big name, one line of body and an optional line of examples per card.
+
+### `stacked-bar` — horizontal stacked bars, one row per category
+
+```bash
+node charts/render.mjs --template stacked-bar \
+  --data <spec>.json --output <name>.webp --width 1600 --height 1280
+```
+
+Data shape: `{ title, subtitle, caption, xMax, highlightIndex, series: [{label, color?}], rows: [{label, values: [...]}] }`. Each row's `values` follow the order of `series`. Segment values print inside the bar and the row total prints at its end. Size the height to the row count (about 42px a row plus 350px of header and footer).
+
+### `radar` — small-multiple radar (spider) charts on shared axes
+
+```bash
+node charts/render.mjs --template radar \
+  --data <spec>.json --output <name>.webp --width 1800 --height 700
+```
+
+Data shape: `{ title, subtitle, caption, max, columns?, axes: [...], charts: [{label, values: [...], note?, highlight?}] }`. One panel per entry in `charts`, all drawn to the same `max`. `highlight: true` paints that panel in teal; the rest use lavender. Each panel shows its total beside the label and the value under each axis name.
+
 ### `line` — multi-series trend
 
 ```bash

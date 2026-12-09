@@ -11,6 +11,7 @@ Usage: python web/build.py
 
 import hashlib
 import json
+import math
 import os
 import re
 import shutil
@@ -1676,25 +1677,143 @@ def _essay_plate_html(article: dict, world: dict, prefix: str) -> str:
         f'{_size_attrs(worlds.WORLDS_IMG / world["key"] / fname)} loading="lazy" decoding="async" style="--k:{k}">'
         for fname, k in layers)
     cls = 'plate layered' if layers else 'plate'
+    # A hero with see-through areas is a diagram. It shows whole on the light backing instead of cropped.
+    if _has_transparency(Path(article['source_dir']) / article['hero_image']):
+        cls += ' plate--clear'
     return (f'<div class="{cls}"><img class="base" src="{hero_src}" alt=""{size} '
             f'fetchpriority="high" decoding="async">{layers_html}</div>')
 
 
-def _essay_sprites_html(world: dict, prefix: str) -> str:
-    """Return the world's objects scattered around the hero plate."""
-    out = []
-    for s in worlds.sprite_layout(world):
-        # Spread the sheet layout a little past the plate edges so objects peek out from behind it.
-        left = 50 + (s['cx'] - 0.5) * 114
-        top = 50 + (s['cy'] - 0.5) * 124
-        width = min(19.0, max(8.0, s['size'] * 115))
-        cls = f'sp {s["cls"]}'.strip()
+# Places for the hero objects, so they float around the plate instead of hiding behind it.
+# Positions are a percentage of the plate box. Each slot has an anchor on a plate edge, the
+# outward direction, and whether an object there sits in front of the plate. `angle` is the
+# slot's bearing from the plate center, in degrees, used to match slots to the sheet layout.
+# The `copy` slot is not on the plate: that object floats above the title block.
+_HERO_SLOTS = [
+    dict(name='top-right', angle=-72, x=66, y=0, out=(0, -1), front=False),
+    dict(name='bottom-left', angle=117, x=24, y=100, out=(0, 1), front=False),
+    dict(name='right', angle=-11, x=100, y=40, out=(1, 0), front=True),
+    dict(name='copy', angle=170, x=0, y=0, out=(0, 0), front=False),
+    dict(name='top-left', angle=-112, x=30, y=0, out=(0, -1), front=False),
+    dict(name='bottom-right', angle=72, x=66, y=100, out=(0, 1), front=True),
+    dict(name='corner', angle=-140, x=1, y=4, out=(0, 0), front=True),
+]
+# The same idea for the stacked hero on phones and upright tablets: fewer, smaller objects.
+_HERO_SLOTS_NARROW = [
+    dict(name='top', angle=-70, x=66, y=0, out=(0, -1), front=False),
+    dict(name='right', angle=10, x=98, y=62, out=(0, 0), front=True),
+    dict(name='bottom', angle=120, x=22, y=100, out=(0, 1), front=True),
+    dict(name='corner', angle=-140, x=4, y=4, out=(0, 0), front=True),
+    dict(name='left', angle=175, x=1, y=60, out=(0, 0), front=True),
+]
+
+
+def _match_slots(sprites: list[dict], slots: list[dict]) -> list[tuple[dict, dict]]:
+    """Pair each sprite with a slot, keeping the sheet's arrangement around the plate.
+
+    Sprites and slots are both ordered by bearing from the plate center. The pairing
+    is the rotation of one ring against the other with the smallest total turn. A
+    blurred foreground object is steered away from the slot above the title.
+
+    Args:
+        sprites: Items from ``worlds.sprite_layout``. At most ``len(slots)`` are used.
+        slots: Slot dicts, in order of preference when there are fewer sprites than slots.
+
+    Returns:
+        ``(sprite, slot)`` pairs.
+    """
+    sprites = sprites[:len(slots)]
+    if not sprites:
+        return []
+    ring = sorted(slots[:len(sprites)], key=lambda sl: sl['angle'])
+    ordered = sorted(sprites, key=lambda s: math.degrees(math.atan2(s['cy'] - 0.5, s['cx'] - 0.5)))
+
+    def turn(s: dict, slot: dict) -> float:
+        bearing = math.degrees(math.atan2(s['cy'] - 0.5, s['cx'] - 0.5))
+        diff = abs(bearing - slot['angle']) % 360
+        cost = min(diff, 360 - diff)
+        if slot['name'] == 'copy' and s['cls'] == 'near':
+            cost += 120
+        return cost
+
+    n = len(ordered)
+    best = min(range(n), key=lambda shift: sum(turn(ordered[(i + shift) % n], ring[i]) for i in range(n)))
+    return [(ordered[(i + best) % n], ring[i]) for i in range(n)]
+
+
+def _slot_position(slot: dict, width: float, height: float, front: bool) -> tuple[float, float]:
+    """Return the center of an object in a slot, in percent of the plate box.
+
+    An object behind the plate is pushed out until most of it clears the plate edge.
+    An object in front only needs to overlap the edge.
+    """
+    reach = 0.16 if front else 0.42
+    return (slot['x'] + slot['out'][0] * width * reach, slot['y'] + slot['out'][1] * height * reach)
+
+
+def _essay_sprites_html(world: dict, prefix: str) -> tuple[str, str]:
+    """Return the world's objects for the hero, laid out around the plate.
+
+    On wide screens up to six objects sit in slots around the plate edges, some in
+    front of the plate and some behind, and one floats above the title block. On the
+    stacked hero up to five small ones sit around the plate. ``worlds.sprite_layout``
+    stays the source of order, depth, rotation and entrance delay.
+
+    Returns:
+        The markup for the objects inside the orbit, and the markup for the object
+        that belongs to the title block. Either can be empty.
+    """
+    sprites = worlds.sprite_layout(world)
+    if not sprites:
+        return '', ''
+    for s in sprites:
+        iw, ih = _image_size(worlds.WORLDS_IMG / world['key'] / s['f']) or (1, 1)
+        # Height in percent of the plate height, per percent of plate width. The plate is 16:10.
+        s['ratio'] = ih / iw * 1.6
+
+    def box(s: dict, scale: float, lo: float, hi: float, max_height: float) -> tuple[float, float]:
+        width = min(hi, max(lo, s['size'] * scale))
+        width = min(width, max_height / s['ratio'])
+        return width, width * s['ratio']
+
+    wide = {id(s): slot for s, slot in _match_slots(sprites, _HERO_SLOTS)}
+    on_plate = [s for s in sprites if wide.get(id(s), {}).get('name') != 'copy']
+    # Phones get the sharp objects first; a blurred one only when nothing else is left.
+    narrow_pick = sorted(on_plate, key=lambda s: s['cls'] == 'near')[:len(_HERO_SLOTS_NARROW)]
+    narrow = {id(s): slot for s, slot in _match_slots(narrow_pick, _HERO_SLOTS_NARROW)}
+
+    orbit, copy = [], ''
+    for s in sprites:
+        slot = wide.get(id(s))
+        if slot is None:
+            continue
+        src = worlds.asset_url(world, s['f'], prefix)
         size = _size_attrs(worlds.WORLDS_IMG / world['key'] / s['f'])
-        out.append(
-            f'<img class="{cls}" src="{worlds.asset_url(world, s["f"], prefix)}" alt="" aria-hidden="true"'
-            f'{size} loading="lazy" decoding="async" style="left:{left:.1f}%;top:{top:.1f}%;width:{width:.1f}%;'
-            f'--k:{s["k"]};--r:{s["r"]}deg;--dl:{0.25 + s["dl"]:.2f}s">')
-    return ''.join(out)
+        motion = f'--k:{s["k"]};--r:{s["r"]}deg;--dl:{0.25 + s["dl"]:.2f}s'
+        if slot['name'] == 'copy':
+            width_rem = min(7.5, max(5.0, s['size'] * 50))
+            width_rem = min(width_rem, 6.6 / (s['ratio'] / 1.6))
+            copy = (f'<img class="sp sp--copy {s["cls"]}" src="{src}" alt="" aria-hidden="true"{size} '
+                    f'loading="lazy" decoding="async" style="--w:{width_rem:.2f}rem;{motion}">')
+            continue
+        front = slot['front'] or s['cls'] == 'near'
+        width, height = box(s, 100, 10, 16.5, 23)
+        x, y = _slot_position(slot, width, height, front)
+        style = f'--x:{x:.1f}%;--y:{y:.1f}%;--w:{width:.1f}%;'
+        classes = ['sp', s['cls']] + (['front'] if front else [])
+        nslot = narrow.get(id(s))
+        if nslot:
+            nfront = nslot['front'] or s['cls'] == 'near'
+            nwidth, nheight = box(s, 105, 12, 17, 26)
+            nx, ny = _slot_position(nslot, nwidth, nheight, nfront)
+            style += f'--nx:{nx:.1f}%;--ny:{ny:.1f}%;--nw:{nwidth:.1f}%;'
+            classes.append('nfront' if nfront else 'nback')
+        else:
+            classes.append('sp--wide')
+        orbit.append(
+            f'<img class="{" ".join(c for c in classes if c)}" src="{src}" alt="" aria-hidden="true"{size} '
+            f'loading="lazy" decoding="async" style="{style}{motion}">')
+    return ''.join(orbit), copy
 
 
 def _essay_spec_html(article: dict, world: dict, prefix: str) -> str:
@@ -1725,7 +1844,8 @@ def _essay_next_html(nxt: dict, number: int, world: dict, prefix: str) -> str:
     if nxt.get('hero_image'):
         img_src = f"{href}{_webp_name(nxt['hero_image'])}"
         size = _size_attrs(Path(nxt['source_dir']) / nxt['hero_image'])
-        plate = f'<div class="np"><img src="{img_src}" alt=""{size} loading="lazy" decoding="async"></div>'
+        np_cls = 'np plate--clear' if _has_transparency(Path(nxt['source_dir']) / nxt['hero_image']) else 'np'
+        plate = f'<div class="{np_cls}"><img src="{img_src}" alt=""{size} loading="lazy" decoding="async"></div>'
     sub = nxt.get('subtitle') or nxt.get('description') or ''
     sub_html = f'<p>{escape(sub)}</p>' if sub else ''
     return (
@@ -1852,8 +1972,8 @@ def generate_article_page(article: dict, topics: list[dict], depth: Optional[int
     tag_html = f'<p class="tag">{escape(world["tag"])}</p>' if world.get('tag') else ''
     subtitle_html = f'<p class="sub">{escape(article["subtitle"])}</p>' if article.get('subtitle') else ''
     plate_html = _essay_plate_html(article, world, prefix)
-    orbit_html = (f'<div class="orbit">{_essay_sprites_html(world, prefix)}{plate_html}</div>'
-                  if plate_html else '')
+    orbit_sprites, copy_sprite = _essay_sprites_html(world, prefix) if plate_html else ('', '')
+    orbit_html = f'<div class="orbit">{orbit_sprites}{plate_html}</div>' if plate_html else ''
     hero_cls = 'hero' if plate_html else 'hero hero--bare'
     meta_html = (f'<p class="lbl"><b>{number_label}</b> · Essay · '
                  f'<time datetime="{article["date"]}">{_essay_date(article["date"])}</time> · '
@@ -1925,6 +2045,7 @@ def generate_article_page(article: dict, topics: list[dict], depth: Optional[int
   <div class="word" aria-hidden="true">{escape(world['word'])}</div>
   {orbit_html}
   <div class="copy">
+    {copy_sprite}
     {draft_note}
     {meta_html}
     <h1{title_cls}>{escape(article['title'])}</h1>

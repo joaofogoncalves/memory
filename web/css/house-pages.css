@@ -107,8 +107,8 @@ html.mono .tback{text-decoration:underline;text-decoration-color:var(--rest);tex
 .tposts .plist{padding:0}
 /* A long list of posts comes as two lists: the newest months, then the rest (#posts-more).
    An inline script hides the rest and shows this bar, whose button reveals it in place.
-   Without JavaScript the bar stays hidden and the two lists read as one. */
-.tposts .plist[hidden],.tmore[hidden]{display:none}
+   Without JavaScript the bar stays hidden and the two lists read as one. house.css makes
+   the hidden attribute win over the display these components set. */
 #posts-more{margin-top:10px}
 #posts-more .mon:first-child{padding-top:2.2rem}
 .tmore{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:1rem;margin-top:2.2rem;padding-top:1.2rem;border-top:var(--rule-w) solid var(--rule)}
@@ -169,10 +169,6 @@ html.mono .tback{text-decoration:underline;text-decoration-color:var(--rest);tex
 
 /* ================= Responsive rules ================= */
 @media(max-width:1180px){
-  /* The page title of house.css sits beside its description. Long titles ("Articles",
-     topic names) do not fit there on a narrow desktop or a tablet, so the head stacks earlier. */
-  .phead{grid-template-columns:minmax(0,1fr)}
-  .phead .about{padding-bottom:0}
   .sheetg{grid-template-columns:repeat(2,minmax(0,1fr))}
   .topic a{grid-template-columns:3.2rem minmax(0,1fr) auto 1.4rem}
   .topic .td{grid-column:2;grid-row:2}

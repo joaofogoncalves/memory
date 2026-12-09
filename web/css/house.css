@@ -570,18 +570,28 @@ html.mono .nbody a:hover,html.mono .nbody a:focus-visible{background-image:linea
 
 /* Media. Each image or video sits in a frame with a top bar. --ar is the image's
    width over its height, so a tall image never grows past the window. */
-.nfig .frames{display:grid;gap:10px}
+/* minmax(0,1fr): a chart that scrolls sideways must not widen the column. */
+.nfig .frames{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
 .nfig .frame{position:relative;overflow:hidden;background:var(--card);border:1px solid var(--line);border-top:var(--bar) solid var(--accent);border-radius:0 0 var(--r-s) var(--r-s);max-width:calc((100svh - 9.5rem) * var(--ar,10))}
 .nfig .frame a{display:block;cursor:zoom-in}
 .nfig .frame a:focus-visible{outline-offset:-4px}
 .nfig img{width:100%;height:auto}
 .nfig video{width:100%;max-height:calc(100svh - 9.5rem);background:#000}
-.nfig figcaption{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.9rem;margin-top:.8rem;font-family:var(--mono);font-size:.64rem;line-height:1.6;letter-spacing:.06em;color:var(--dim)}
-.nfig figcaption b{color:var(--accent);font-weight:500;letter-spacing:.14em;text-transform:uppercase}
-html.mono .nfig figcaption b{align-self:start;color:var(--ink);box-shadow:inset 0 -.5em 0 color-mix(in srgb,var(--rest) 55%,transparent)}
+.nfig>figcaption{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.9rem;margin-top:.8rem;font-family:var(--mono);font-size:.64rem;line-height:1.6;letter-spacing:.06em;color:var(--dim)}
+.nfig>figcaption b{color:var(--accent);font-weight:500;letter-spacing:.14em;text-transform:uppercase}
+html.mono .nfig>figcaption b{align-self:start;color:var(--ink);box-shadow:inset 0 -.5em 0 color-mix(in srgb,var(--rest) 55%,transparent)}
+/* A chart with site variants. web/charts.py writes the figure (title, themed image, note,
+   data table) and charts.css styles it. Here it is the exhibit: an ink top bar, and
+   "Fig. N" before the note. It stays in view like an image, until its data table opens. */
+.nfig .cframe{max-width:calc((100svh - 17rem) * var(--ar,10))}
+.nfig .chart{margin:0;padding-top:1.1rem;border-top:var(--bar) solid var(--accent)}
+.nfig .chart .chart-note{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.9rem}
+.nfig .chart .chart-note b{color:var(--accent);font-weight:500;letter-spacing:.14em;text-transform:uppercase}
+html.mono .nfig .chart .chart-note b{align-self:start;color:var(--ink);box-shadow:inset 0 -.5em 0 color-mix(in srgb,var(--rest) 55%,transparent)}
+.nfig:has(.chart-data[open]){position:static}
 /* Several media scroll with the page. From three up, the first is large and the rest are tiles. */
 .nfig.many{position:static}
-.nfig.tiles .frames{grid-template-columns:1fr 1fr}
+.nfig.tiles .frames{grid-template-columns:repeat(2,minmax(0,1fr))}
 .nfig.tiles .frame{max-width:none}
 .nfig.tiles .frame:first-child{grid-column:1/-1}
 .nfig.tiles .frame:not(:first-child):not(.video){aspect-ratio:4/3}
@@ -634,8 +644,8 @@ html.mono .pn a:hover .ti,html.mono .pn a:focus-visible .ti{text-decoration:unde
   html.js .nfig.rv{opacity:1;translate:none}
   html.js .nfig .frames{clip-path:inset(0 0 100% 0);transition:clip-path 1.2s var(--out) .25s}
   html.js .nfig.in .frames{clip-path:inset(-1.5rem)}
-  html.js .nfig figcaption{opacity:0;transition:opacity .6s .9s}
-  html.js .nfig.in figcaption{opacity:1}
+  html.js .nfig>figcaption{opacity:0;transition:opacity .6s .9s}
+  html.js .nfig.in>figcaption{opacity:1}
 }
 
 @media(max-width:1020px){
@@ -643,7 +653,7 @@ html.mono .pn a:hover .ti,html.mono .pn a:focus-visible .ti{text-decoration:unde
   .ngrid.solo{grid-template-columns:minmax(0,1fr)}
   .nfig{position:static;margin-top:2rem}
   .nfig .frame{max-width:calc(78svh * var(--ar,10))}
-  .nfig.tiles .frame{max-width:none}
+  .nfig.tiles .frame,.nfig .cframe{max-width:none}
   .crumb{max-width:46rem;margin:0 auto}
   .nhead h1,.ngrid.solo .nhead h1{--fs:2.7rem}
   .nhead h1.long,.ngrid.solo .nhead h1.long{--fs:2rem}

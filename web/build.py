@@ -15,6 +15,7 @@ import math
 import os
 import re
 import shutil
+import sys
 from datetime import datetime, timezone
 from email.utils import format_datetime as _fmt_rfc2822
 from html import escape, unescape
@@ -28,8 +29,12 @@ from dotenv import load_dotenv
 from PIL import Image
 from slugify import slugify
 
-import charts
-import worlds
+# charts.py and worlds.py sit next to this file. Put this folder on the path so they also
+# resolve when another package imports this module as `web.build` (the scraper does).
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import charts  # noqa: E402
+import worlds  # noqa: E402
 
 load_dotenv(Path(__file__).resolve().parent.parent / '.env')
 
@@ -137,15 +142,6 @@ def _asset_hash(path: Path, length: int = 8) -> str:
     if not path.exists():
         return '0'
     return hashlib.sha256(path.read_bytes()).hexdigest()[:length]
-
-
-# Compute once at build time so every page gets the same version strings
-_CSS_VER = _asset_hash(CSS_SRC / 'style.css')
-_JS_VER = _asset_hash(JS_SRC / 'posts.js')
-
-# Read critical CSS for inlining (above-the-fold styles)
-_CRITICAL_CSS_PATH = CSS_SRC / 'critical.css'
-_CRITICAL_CSS = _CRITICAL_CSS_PATH.read_text(encoding='utf-8') if _CRITICAL_CSS_PATH.exists() else ''
 
 
 def minify_css(text: str) -> str:
@@ -519,20 +515,6 @@ def parse_all_articles() -> list[dict]:
 # HTML Templates
 # ============================================================
 
-_GFONTS_URL = (
-    'https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,300..900;1,300..700&'
-    'family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,wght@0,400;0,600;0,700;1,400&'
-    'family=Space+Grotesk:wght@400;500;600&display=swap'
-)
-
-GOOGLE_FONTS = (
-    '<link rel="preconnect" href="https://fonts.googleapis.com">'
-    '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
-    f'<link rel="stylesheet" href="{_GFONTS_URL}" media="print" onload="this.media=\'all\'">'
-    f'<noscript><link rel="stylesheet" href="{_GFONTS_URL}"></noscript>'
-)
-
-
 _WORLD_FONTS_URL = (
     'https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&'
     'family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&'
@@ -540,7 +522,7 @@ _WORLD_FONTS_URL = (
     'family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..600&display=swap'
 )
 
-# Fonts for world pages (home, essays). Archivo's width axis drives the display type.
+# Fonts for every page. Archivo's width axis drives the display type.
 WORLD_FONTS = (
     '<link rel="preconnect" href="https://fonts.googleapis.com">'
     '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
@@ -623,17 +605,15 @@ def og_tags(title: str, description: str = '', og_type: str = 'website',
     return '\n  '.join(lines)
 
 
-def head_html(title: str, depth: int = 0, extra_head: str = '',
-              description: str = '', og_type: str = 'website', og_image: str = '',
-              jsonld: str = '', noindex: bool = False,
-              large_image: bool = False, canonical_path: str = '',
-              world_css: Optional[list] = None, theme_color: str = '#0e131e') -> str:
+def head_html(title: str, world_css: list, theme_color: str, depth: int = 0,
+              extra_head: str = '', description: str = '', og_type: str = 'website',
+              og_image: str = '', jsonld: str = '', noindex: bool = False,
+              large_image: bool = False, canonical_path: str = '') -> str:
     """Generate <head> with proper relative paths.
 
-    `world_css` switches the page to the world design (home, essays): pass the
-    stylesheet file names from web/css to load, in order, for example
-    ['chrome.css', 'essay.css']. The page then skips critical.css, style.css and
-    posts.js, and loads the world fonts. `theme_color` sets the browser UI color.
+    `world_css` lists the stylesheet file names from web/css to load, in order,
+    for example ['chrome.css', 'essay.css']. The world fonts load before them.
+    `theme_color` sets the browser UI color.
 
     `canonical_path` is the site-root-relative path of the current page
     (e.g. "/articles/2026/05/foo/"). When SITE_URL is set, it produces a
@@ -651,16 +631,9 @@ def head_html(title: str, depth: int = 0, extra_head: str = '',
                  large_image=large_image, canonical_url=canonical_url)
     rss_link = f'<link rel="alternate" type="application/rss+xml" title="{escape(SITE_NAME)}" href="{prefix}feed.xml">'
     robots = '<meta name="robots" content="noindex, nofollow">' if noindex else ''
-    if world_css is not None:
-        styles = WORLD_FONTS + ''.join(
-            f'<link rel="stylesheet" href="{prefix}css/{name}?v={asset_ver("css", name)}">'
-            for name in world_css)
-    else:
-        styles = (
-            f'<style>{minify_css(_CRITICAL_CSS)}</style>\n  {GOOGLE_FONTS}\n'
-            f'  <link rel="stylesheet" href="{prefix}css/style.css?v={_CSS_VER}" media="print" onload="this.media=\'all\'">\n'
-            f'  <noscript><link rel="stylesheet" href="{prefix}css/style.css?v={_CSS_VER}"></noscript>\n'
-            f'  <script src="{prefix}js/posts.js?v={_JS_VER}" defer></script>')
+    styles = WORLD_FONTS + ''.join(
+        f'<link rel="stylesheet" href="{prefix}css/{name}?v={asset_ver("css", name)}">'
+        for name in world_css)
     return f'''<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -695,83 +668,6 @@ def _has_public_articles() -> bool:
     return False
 
 
-# Shared JG monogram path data (verbatim from web/img/logo.svg). Used inline by
-# the nav logo (so currentColor + the glitch hover work) and by the self-drawing
-# route loader. pathLength="1" on the loader copy keeps the stroke-draw math trivial.
-_LOGO_PATH_A = 'M0,0 L225,0 L217,16 L212,26 L213,384 L225,406 L225,407 L14,407 L14,298 L22,291 L52,261 L60,254 L88,226 L89,226 L89,308 L77,325 L76,326 L75,345 L150,345 L150,62 L54,62 L42,49 L35,41 L23,27 L13,16 L6,8 Z'
-_LOGO_PATH_B = 'M0,0 L211,0 L212,138 L211,150 L137,150 L143,138 L149,128 L150,62 L75,62 L75,345 L150,345 L149,262 L136,275 L129,283 L125,285 L123,289 L116,295 L115,297 L113,297 L113,193 L211,193 L211,407 L0,407 L2,402 L13,382 L13,24 L1,3 Z'
-
-NAV_LOGO_SVG = (
-    '<svg class="nav-logo" viewBox="0 0 563 563" width="24" height="24" '
-    'fill="currentColor" role="img" aria-label="JG" focusable="false">'
-    f'<path d="{_LOGO_PATH_A}" transform="translate(51,76)"/>'
-    f'<path d="{_LOGO_PATH_B}" transform="translate(290,76)"/>'
-    '</svg>'
-)
-
-# Full-screen route loader: the JG draws itself, then the overlay fades out on
-# window.load. Inline <script> attaches the listener during parse; a CSS autohide
-# in critical.css is the no-JS fallback so it can never get stuck. Styled via
-# critical.css (inlined) so it paints on the first frame, before stylesheets load.
-ROUTE_LOADER = (
-    '<div id="route-loader" aria-hidden="true">'
-    '<svg viewBox="0 0 563 563" width="84" height="84" focusable="false">'
-    f'<path d="{_LOGO_PATH_A}" transform="translate(51,76)" pathLength="1"/>'
-    f'<path d="{_LOGO_PATH_B}" transform="translate(290,76)" pathLength="1"/>'
-    '</svg></div>'
-    '<script>(function(){var l=document.getElementById("route-loader");if(!l)return;'
-    'var hide=function(){l.classList.add("loaded");};'
-    'if(document.readyState==="complete"){hide();}'
-    'else{window.addEventListener("load",hide);setTimeout(hide,1800);}'
-    'window.addEventListener("pageshow",function(e){if(e.persisted)hide();});})();</script>'
-)
-
-
-def nav_html(active: str = '', depth: int = 0, transparent: bool = False) -> str:
-    prefix = '../' * depth
-    cls = lambda name: ' class="active" aria-current="page"' if active == name else ''
-    articles_link = (
-        f'<a href="{prefix}articles/"{cls("articles")}>Articles</a>'
-        if _has_public_articles() else ''
-    )
-    now_link = (
-        f'<a href="{prefix}now/"{cls("now")}>Now</a>'
-        if NOW_FILE.exists() else ''
-    )
-    work_link = (
-        f'<a href="{prefix}work/"{cls("work")}>Work</a>'
-        if WORK_FILE.exists() else ''
-    )
-    subscribe_link = (
-        f'<a href="{SITE["newsletter_url"]}" target="_blank" rel="noopener" class="nav-cta">Subscribe</a>'
-        if SITE.get('newsletter_url') else ''
-    )
-    nav_cls = 'nav nav--transparent' if transparent else 'nav'
-    return f'''{ROUTE_LOADER}
-<nav class="{nav_cls}">
-  <div class="nav-inner">
-    <div class="nav-brand">
-      <a href="{prefix}" class="nav-logo-link" aria-label="Home">{NAV_LOGO_SVG}</a>
-      <a href="https://www.tribe.ai/" target="_blank" rel="noopener" class="nav-company">Tribe AI</a>
-    </div>
-    <button class="nav-toggle" aria-label="Menu" aria-expanded="false" aria-controls="nav-menu">
-      <span class="nav-toggle-bar"></span>
-      <span class="nav-toggle-bar"></span>
-      <span class="nav-toggle-bar"></span>
-    </button>
-    <div class="nav-links" id="nav-menu">
-      <a href="{prefix}about/"{cls("about")}>About</a>
-      {work_link}
-      {articles_link}
-      <a href="{prefix}posts/"{cls("posts")}>Posts</a>
-      {now_link}
-      {subscribe_link}
-    </div>
-  </div>
-</nav>
-<main>'''
-
-
 def world_menu_html(depth: int = 0) -> str:
     """Return the full-page menu for world pages (home, essays).
 
@@ -798,46 +694,6 @@ def world_menu_html(depth: int = 0) -> str:
 def asset_ver(kind: str, name: str) -> str:
     """Return a short content hash for a file in web/css or web/js, for cache-busting query strings."""
     return _asset_hash((CSS_SRC if kind == 'css' else JS_SRC) / name)
-
-
-SVG_LINKEDIN = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>'
-SVG_GITHUB = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>'
-SVG_X = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>'
-SVG_SUBSTACK = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M22.539 8.242H1.46V5.406h21.08v2.836zM1.46 10.812V24L12 18.11 22.54 24V10.812H1.46zM22.54 0H1.46v2.836h21.08V0z"/></svg>'
-SVG_RSS = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M6.18 15.64a2.18 2.18 0 010 4.36 2.18 2.18 0 010-4.36M4 4.44A15.56 15.56 0 0119.56 20h-2.83A12.73 12.73 0 004 7.27V4.44m0 5.66a9.9 9.9 0 019.9 9.9h-2.83A7.07 7.07 0 004 12.93V10.1z"/></svg>'
-
-
-def footer_html() -> str:
-    social_links = ''
-    if LINKEDIN:
-        social_links += f'<a href="{LINKEDIN}" target="_blank" rel="noopener" aria-label="LinkedIn">{SVG_LINKEDIN}</a>'
-    if GITHUB:
-        social_links += f'<a href="{GITHUB}" target="_blank" rel="noopener" aria-label="GitHub">{SVG_GITHUB}</a>'
-    if TWITTER:
-        social_links += f'<a href="{TWITTER}" target="_blank" rel="noopener" aria-label="X">{SVG_X}</a>'
-    if SUBSTACK:
-        social_links += f'<a href="{SUBSTACK}" target="_blank" rel="noopener" aria-label="Substack">{SVG_SUBSTACK}</a>'
-    social_links += f'<a href="/feed.xml" aria-label="RSS feed">{SVG_RSS}</a>'
-    links_div = f'<div class="footer-links">{social_links}</div>' if social_links else ''
-
-    return f'''</main>
-<button class="scroll-top" id="scroll-top" aria-label="Scroll to top">
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
-</button>
-<footer class="footer">
-  <div class="footer-inner">
-    <span>{escape(SITE['footer_text'])}</span>
-    {links_div}
-  </div>
-</footer>'''
-
-
-def render_tags_html(tags: list, limit: int = 5) -> str:
-    """Render tag pills."""
-    return ''.join(
-        f'<span class="tag">{escape(str(t))}</span>'
-        for t in tags[:limit]
-    )
 
 
 def compute_featured_posts(posts: list[dict], days: int = 90, top_n: int = 6) -> list[str]:
@@ -871,19 +727,6 @@ def update_site_yaml_featured(slugs: list[str]) -> None:
         flags=re.DOTALL,
     )
     SITE_CONFIG_FILE.write_text(text, encoding='utf-8')
-
-
-def newsletter_cta_html() -> str:
-    """Render a minimal newsletter subscription prompt if configured."""
-    url = SITE.get('newsletter_url', '')
-    if not url:
-        return ''
-    return (
-        f'<div class="newsletter-cta">'
-        f'<span class="newsletter-cta-text">If this resonates →</span>'
-        f'<a href="{url}" target="_blank" rel="noopener" class="newsletter-cta-link">Subscribe for more</a>'
-        f'</div>'
-    )
 
 
 def jsonld_person() -> str:
@@ -1107,6 +950,9 @@ def generate_sitemap(posts: list[dict], articles: Optional[list[dict]] = None) -
     ]
     if articles:
         static_pages.append((f'{base}/articles/', '0.8', ''))
+    # One static archive page per year of posts (generate_posts_year_pages).
+    for year in sorted({p['year'] for p in posts}, reverse=True):
+        static_pages.append((f'{base}/posts/{year}/', '0.5', ''))
     url_entries = []
     for loc, priority, lastmod in static_pages:
         entry = f'  <url>\n    <loc>{loc}</loc>\n    <priority>{priority}</priority>\n  </url>'
@@ -1140,54 +986,6 @@ def generate_sitemap(posts: list[dict], articles: Optional[list[dict]] = None) -
     )
 
 
-def render_card(post: dict, depth: int = 0) -> str:
-    """Render a post card for the home/posts page."""
-    prefix = '../' * depth
-    url = prefix + post['url'].lstrip('/')
-    if not url.endswith('/'):
-        url += '/'
-    tags_html = render_tags_html(post['tags'])
-
-    thumb = ''
-    if post.get('media'):
-        thumb_fname = _webp_name(post['media'][0])
-        thumb_src = prefix + f"posts/{post['year']}/{post['month']}/{post['slug']}/media/{thumb_fname}"
-        thumb = f'<img class="card-thumb" src="{thumb_src}" alt="" loading="lazy">'
-
-    card_cls = 'card card-with-thumb' if thumb else 'card'
-
-    return f'''<div class="{card_cls}">
-  <div class="card-body">
-    <div class="card-title"><a href="{url}">{escape(post['title'])}</a></div>
-    <div class="card-preview">{escape(post['preview'])}</div>
-    <div class="card-footer"><div class="card-tags">{tags_html}</div><div class="card-meta"><span class="card-date">{post['date']}</span><span class="card-reading-time">{post['reading_time']}</span></div></div>
-  </div>
-  {thumb}
-</div>'''
-
-
-def render_featured_card(post: dict, depth: int = 0) -> str:
-    """Render a larger featured post card."""
-    prefix = '../' * depth
-    url = prefix + post['url'].lstrip('/')
-    if not url.endswith('/'):
-        url += '/'
-    tags_html = render_tags_html(post['tags'])
-
-    image = ''
-    if post.get('media'):
-        img_fname = _webp_name(post['media'][0])
-        img_src = prefix + f"posts/{post['year']}/{post['month']}/{post['slug']}/media/{img_fname}"
-        image = f'<img class="card-image" src="{img_src}" alt="" loading="lazy">'
-
-    return f'''<div class="card-featured">
-  {image}
-  <div class="card-title"><a href="{url}">{escape(post['title'])}</a></div>
-  <div class="card-preview">{escape(post['preview'])}</div>
-  <div class="card-footer"><div class="card-tags">{tags_html}</div><div class="card-meta"><span class="card-date">{post['date']}</span><span class="card-reading-time">{post['reading_time']}</span></div></div>
-</div>'''
-
-
 # ============================================================
 # Page Generators
 # ============================================================
@@ -1202,7 +1000,7 @@ def assign_post_topics(post: dict, topics: list[dict]) -> list[dict]:
 
 
 # ---- House pages: Work, Now, Topics, and the Articles archive ----
-# These pages share web/css/house-pages.css. Only they load it, through `extra_head`.
+# These pages share web/css/house-pages.css. Only they load it, through `styles=`.
 
 _PAGES_CSS = 'house-pages.css'
 # Ids the house shell and these pages use. An id made from content must not collide with them.
@@ -1210,19 +1008,6 @@ _PAGES_RESERVED_IDS = {'main', 'menu', 'menu-open', 'menu-close', 'site-nav', 'e
                        'posts-more', 'posts-more-bar', 'now-topics'}
 _PAGES_ARROW = '<span class="ar" aria-hidden="true">→</span>'
 _plate_cache: dict = {}  # Small plate images already written to dist, keyed by world key.
-
-
-def _pages_head(depth: int) -> str:
-    """Return the ``<link>`` for house-pages.css, for the ``extra_head`` of a house page."""
-    prefix = '../' * depth
-    return f'<link rel="stylesheet" href="{prefix}css/{_PAGES_CSS}?v={asset_ver("css", _PAGES_CSS)}">'
-
-
-def _pages_md(md_text: str) -> str:
-    """Render page markdown: bare URLs become links, external links open in a new tab,
-    and company names become brand chips."""
-    md_renderer.reset()
-    return house_brands(externalize_links(autolink_urls(md_renderer.convert(md_text))))
 
 
 def _pages_count(n: int, word: str) -> str:
@@ -1293,7 +1078,7 @@ def _now_updated(line: str) -> tuple[str, str]:
 
 def _now_section_html(num: str, title: str, anchor: str, text_md: str) -> str:
     """Render one section of now.md: its first paragraph as a large statement, the rest beside it."""
-    body = _pages_md(text_md)
+    body = house_md(text_md)
     m = re.match(r'\s*<p>(.*?)</p>\s*', body, re.DOTALL)
     lead, rest = (m.group(1), body[m.end():]) if m else ('', body)
     lead_html = f'<div class="nowl prose rv"><p>{lead}</p></div>' if lead else ''
@@ -1353,7 +1138,7 @@ def generate_now(posts: Optional[list[dict]] = None, topics: Optional[list[dict]
         sections = _parse_cv_sections(content)
         intro = sections.pop('_intro', '')
         if isinstance(intro, str) and intro.strip():
-            intro_html = f'<div class="prose nowi rv">{_pages_md(intro)}</div>'
+            intro_html = f'<div class="prose nowi rv">{house_md(intro)}</div>'
         blocks = list(sections.items())
     else:
         intro_html = ('<div class="prose nowi"><p>Add a <code>content/now.md</code> file to populate '
@@ -1370,7 +1155,7 @@ def generate_now(posts: Optional[list[dict]] = None, topics: Optional[list[dict]
         f'{_now_badges([(num, title, anchor) for num, title, anchor, _ in numbered])}\n'
         f'<div class="pg">\n{intro_html}\n{sections_html}\n{topics_html}\n</div>')
     return house_page('Now', body, depth=1, description=f'What {SITE_NAME} is doing now.',
-                      canonical_path='/now/', extra_head=_pages_head(1))
+                      canonical_path='/now/', styles=(_PAGES_CSS,))
 
 
 # ---- Topics ----
@@ -1462,7 +1247,7 @@ def generate_topics_index(posts: list[dict], topics: list[dict]) -> str:
         f'{house_page_head("Topics", "Topics", description, meta_html=" · ".join(meta))}\n'
         f'<div class="pg first">\n{list_html}\n</div>')
     return house_page('Topics', body, depth=1, description=description, canonical_path='/topics/',
-                      extra_head=_pages_head(1))
+                      styles=(_PAGES_CSS,))
 
 
 # A topic page shows its newest posts and keeps the rest behind one "Show all" button.
@@ -1488,8 +1273,8 @@ _TOPIC_MORE_SCRIPT = (
 def _topic_notes_html(notes: list[dict], depth: int) -> str:
     """Return a topic's posts as the rows of the Posts list, by month.
 
-    The rows come from ``house_post_rows()``. Its month headings and post titles are
-    ``<h2>`` and ``<h3>``. Here they sit under the section heading, so they move one level down.
+    The rows come from ``house_post_rows()``. They sit under the section heading, so the
+    month headings are ``<h3>`` and the post titles ``<h4>``.
 
     A long list is cut near ``_TOPIC_POSTS_SHOWN`` posts, after a whole month when the
     months allow it. The older posts follow in a second list, which an inline script
@@ -1505,8 +1290,7 @@ def _topic_notes_html(notes: list[dict], depth: int) -> str:
         per_month[p['date'][:7]] = per_month.get(p['date'][:7], 0) + 1
 
     def rows(items: list[dict]) -> str:
-        html = re.sub(r'<(/?)h3\b', r'<\1h4', house_post_rows(items, depth=depth, month_totals=per_month))
-        return re.sub(r'<(/?)h2\b', r'<\1h3', html)
+        return house_post_rows(items, depth=depth, month_totals=per_month, heading_level=3)
 
     cut = 0
     while cut < total and cut < _TOPIC_POSTS_SHOWN:
@@ -1575,16 +1359,10 @@ def generate_topic_page(topic: dict, posts: list[dict]) -> str:
     if notes:
         counts.append(f'<a class="lk" href="#posts">{_pages_count(len(notes), "post")}</a>')
     desc = topic.get('description', '')
-    about = ''
-    if desc or counts:
-        desc_html = f'<p class="desc">{escape(desc)}</p>' if desc else ''
-        counts_html = f'<p class="lbl">{" · ".join(counts)}</p>' if counts else ''
-        about = f'<div class="about">{desc_html}{counts_html}</div>'
-    head = (
-        '<header class="phead tphead rv">\n'
-        '  <p class="lbl top tcrumb"><a class="tback" href="../"><span class="ar" aria-hidden="true">←</span> '
-        'Topics</a><i aria-hidden="true">·</i><b>Topic</b></p>\n'
-        f'  <h1 class="ht">{escape(topic["name"])}</h1>\n  {about}\n</header>')
+    crumb = ('<p class="lbl top tcrumb"><a class="tback" href="../"><span class="ar" aria-hidden="true">←</span> '
+             'Topics</a><i aria-hidden="true">·</i><b>Topic</b></p>')
+    head = house_page_head('Topic', topic['name'], desc, meta_html=' · '.join(counts),
+                           label_html=crumb, cls='tphead')
 
     others = [
         (f'../{t["slug"]}/', t['name'], str(len(e) + len(n)))
@@ -1593,7 +1371,7 @@ def generate_topic_page(topic: dict, posts: list[dict]) -> str:
 
     body = f'{head}\n<div class="pg tposts">\n{sections_html}\n{others_html}\n</div>'
     return house_page(topic['name'], body, depth=2, description=desc,
-                      canonical_path=f'/topics/{topic["slug"]}/', extra_head=_pages_head(2))
+                      canonical_path=f'/topics/{topic["slug"]}/', styles=(_PAGES_CSS,))
 
 
 # ---- Articles archive ----
@@ -1740,7 +1518,7 @@ def generate_articles_archive(articles: list[dict], topics: list[dict]) -> str:
                         meta_html=meta, label_parts=tuple(p for p in ('Long-form', span) if p))
         + f'\n{topics_html}\n<div class="pg first">\n{sheet}\n</div>\n{house_subscribe_html()}')
     return house_page('Articles', body, depth=1, description=f'Long-form writing by {SITE_NAME}.',
-                      canonical_path='/articles/', extra_head=_pages_head(1))
+                      canonical_path='/articles/', styles=(_PAGES_CSS,))
 
 
 # ---- Work ----
@@ -1761,7 +1539,7 @@ def _render_work_entry(title: str, body_md: str, stack: str, links: str,
         An ``<li>`` for the ``<ol class="projs">`` of the Work page.
     """
     anchor = anchor or slugify(title) or 'entry'
-    body_html = f'<div class="prose">{_pages_md(body_md)}</div>' if body_md else ''
+    body_html = f'<div class="prose">{house_md(body_md)}</div>' if body_md else ''
 
     stack_html = ''
     items = [s for s in (p.strip() for p in re.split(r'\s*[,·]\s*', stack)) if s] if stack else []
@@ -1841,7 +1619,7 @@ def generate_work() -> str:
         'Work', body, depth=1,
         description=(f'Selected things {SITE_NAME} has built and shipped: agentic systems, '
                      'production RAG, and open-source tools.'),
-        canonical_path='/work/', extra_head=_pages_head(1))
+        canonical_path='/work/', styles=(_PAGES_CSS,))
 
 
 # ---- Essay pages: the "worlds" design ----
@@ -2387,7 +2165,7 @@ def generate_article_page(article: dict, topics: list[dict], depth: Optional[int
                      jsonld=article_jsonld,
                      noindex=is_draft,
                      extra_head=page_vars + _ESSAY_JS_GATE,
-                     world_css=['chrome.css', 'essay.css'],
+                     world_css=['chrome.css', 'essay.css', 'charts.css'],
                      theme_color=world['ground'])
 
     return f'''{head}
@@ -2871,6 +2649,7 @@ def generate_home(posts: list[dict], articles: Optional[list[dict]] = None) -> s
 #     house_label()         small uppercase label (class "lbl")
 #     house_tags()          tag chips (classes "tags", "tag")
 #     house_brands()        company names as brand chips (class "brand")
+#     house_md()            markdown to HTML, with links and brand chips handled
 #     house_subscribe_html() subscribe block (classes "subwrap", "sub")
 #     house_world_mark()    an essay's world as a two-color disc (class "wmark")
 #     house_date()          '2026-12-07' as '7 Dec 2026'
@@ -2902,7 +2681,7 @@ def house_date(date_str: str) -> str:
 def house_head(title: str, depth: int = 0, description: str = '', og_type: str = 'website',
                og_image: str = '', jsonld: str = '', noindex: bool = False,
                large_image: bool = False, canonical_path: str = '', extra_head: str = '',
-               scripts: tuple = ()) -> str:
+               scripts: tuple = (), styles: tuple = ()) -> str:
     """Return the <head> of a house page.
 
     Wraps ``head_html()`` with the house stylesheets (``chrome.css``, ``house.css``),
@@ -2914,6 +2693,8 @@ def house_head(title: str, depth: int = 0, description: str = '', og_type: str =
         depth: Directory depth of the page below the site root.
         extra_head: Extra markup for the end of ``<head>``.
         scripts: Names of more files in web/js to load with ``defer``, for example ``('posts.js',)``.
+        styles: Names of more files in web/css to load after ``house.css``, in order,
+            for example ``('house-pages.css',)`` or ``('charts.css',)``.
 
     Returns:
         The document up to and including ``</head>``.
@@ -2926,7 +2707,7 @@ def house_head(title: str, depth: int = 0, description: str = '', og_type: str =
         title, depth=depth, description=description, og_type=og_type, og_image=og_image,
         jsonld=jsonld, noindex=noindex, large_image=large_image, canonical_path=canonical_path,
         extra_head=f'{_HOUSE_JS_GATE}{script_tags}{extra_head}',
-        world_css=['chrome.css', 'house.css'], theme_color=HOUSE['ground'])
+        world_css=['chrome.css', 'house.css', *styles], theme_color=HOUSE['ground'])
     cls = 'house mono' if HOUSE_MONO else 'house'
     return head.replace('<html lang="en">', f'<html lang="en" class="{cls}" style="{worlds.house_vars(HOUSE)}">', 1)
 
@@ -2979,12 +2760,23 @@ def house_page(title: str, body_html: str, depth: int = 0, **head_args) -> str:
         title: Page title, without the site name.
         body_html: Content of ``<main>``.
         depth: Directory depth of the page below the site root.
-        **head_args: Passed to ``house_head()`` (description, canonical_path, jsonld, scripts, ...).
+        **head_args: Passed to ``house_head()`` (description, canonical_path, jsonld, scripts,
+            styles, ...).
     """
     return (
         f'{house_head(title, depth=depth, **head_args)}\n<body>\n'
         f'{house_bar_html(depth)}\n<main id="main">\n{body_html}\n</main>\n'
         f'{house_footer_html(depth)}\n</body>\n</html>')
+
+
+def house_md(md_text: str) -> str:
+    """Render markdown for a house page.
+
+    Bare URLs become links, external links open in a new tab, and company names
+    become brand chips.
+    """
+    md_renderer.reset()
+    return house_brands(externalize_links(autolink_urls(md_renderer.convert(md_text))))
 
 
 def house_label(*parts: str, lead: str = '', cls: str = '') -> str:
@@ -3013,7 +2805,7 @@ def house_brands(html: str) -> str:
 
 
 def house_page_head(lead: str, title: str, description: str = '', meta_html: str = '',
-                    label_parts: tuple = ()) -> str:
+                    label_parts: tuple = (), label_html: str = '', cls: str = '') -> str:
     """Return the head of a list or index page: label, big title, description, and a meta line.
 
     Args:
@@ -3022,14 +2814,17 @@ def house_page_head(lead: str, title: str, description: str = '', meta_html: str
         description: One sentence, shown in italic serif beside the title.
         meta_html: HTML for a small label line under the description.
         label_parts: More label parts after the lead word (plain text).
+        label_html: A whole label element to use in place of ``lead`` and
+            ``label_parts``, for example a ``<p class="lbl top">`` with a back link.
+        cls: More classes for the ``<header>``.
     """
     about = ''
     if description or meta_html:
         desc = f'<p class="desc">{escape(description)}</p>' if description else ''
         meta = f'<p class="lbl">{meta_html}</p>' if meta_html else ''
         about = f'<div class="about">{desc}{meta}</div>'
-    label = house_label(*(escape(p) for p in label_parts), lead=escape(lead), cls='top')
-    return (f'<header class="phead rv">\n  {label}\n'
+    label = label_html or house_label(*(escape(p) for p in label_parts), lead=escape(lead), cls='top')
+    return (f'<header class="phead{" " + cls if cls else ""} rv">\n  {label}\n'
             f'  <h1 class="ht">{escape(title)}</h1>\n  {about}\n</header>')
 
 
@@ -3212,12 +3007,6 @@ _ABOUT_NAME_FIT = (12.25, 14, 16.0)
 _ABOUT_WORD_FIT = (18.4, 9, 26.0)
 
 
-def _about_md(md_text: str) -> str:
-    """Render About markdown: links open in a new tab and company names become brand chips."""
-    md_renderer.reset()
-    return house_brands(externalize_links(autolink_urls(md_renderer.convert(md_text))))
-
-
 def _about_emphasis(text: str, clause: bool = False) -> str:
     """Escape ``text`` and wrap its closing words in the highlight span.
 
@@ -3317,7 +3106,7 @@ def _about_jobs_html(text: str, entries: list[dict]) -> str:
         cards.append(
             f'<article class="job card{" now" if current else ""} rv">\n'
             f'  <div class="job-h">{label}{company}{role_html}</div>\n'
-            f'  <div><div class="prose">{_about_md(block["body_md"])}</div>'
+            f'  <div><div class="prose">{house_md(block["body_md"])}</div>'
             f'{house_tags(block["badges"], limit=8, label="Highlights")}</div>{stats_html}\n'
             '</article>')
     return '\n'.join(cards)
@@ -3411,10 +3200,10 @@ def _about_open_html(parsed: dict, buttons_html: str) -> str:
             plain.append(para)
     if SITE.get('speaking_text'):
         parts.append(('Speaking', SITE['speaking_text']))
-    body = f'<div class="prose">{_about_md(chr(10).join(p + chr(10) for p in plain))}</div>' if plain else ''
+    body = f'<div class="prose">{house_md(chr(10).join(p + chr(10) for p in plain))}</div>' if plain else ''
     for label, text in parts:
         head = f'<p class="lbl">{escape(label)}</p>' if label else ''
-        body += f'<div class="part prose">{head}{_about_md(text)}</div>'
+        body += f'<div class="part prose">{head}{house_md(text)}</div>'
     statement = f'<h3>{house_brands(escape(parsed["italic"]))}</h3>' if parsed.get('italic') else ''
     buttons = f'<div class="row">{buttons_html}</div>' if buttons_html else ''
     return (f'<div class="opento rv"><div class="lead-col">{statement}{buttons}</div>'
@@ -3484,7 +3273,7 @@ def generate_about() -> str:
 
     say = f'<p class="say">{_about_emphasis(hero["italic"], clause=True)}</p>' if hero['italic'] else ''
     summary = sections.get('Summary', '').strip()
-    ctx = f'<div class="ctx">{_about_md(summary)}</div>' if summary else ''
+    ctx = f'<div class="ctx">{house_md(summary)}</div>' if summary else ''
     row = f'<div class="row">{buttons}</div>' if buttons else ''
     pitch = f'<div class="pitch rv" style="--d:.25s">{say}{ctx}{row}</div>'
 
@@ -3541,7 +3330,7 @@ def generate_about() -> str:
         quote = f'<p class="q rv">{_about_emphasis(thesis["italic"])}</p>' if thesis['italic'] else ''
         blocks.append(('thesis', 'Thesis', '',
                        f'<div class="thesis{"" if quote else " solo"}">{quote}'
-                       f'<div class="prose rv" style="--d:.12s">{_about_md(thesis["body_md"])}</div></div>'))
+                       f'<div class="prose rv" style="--d:.12s">{house_md(thesis["body_md"])}</div></div>'))
     jobs_html = _about_jobs_html(sections.get('Building', ''), entries)
     if jobs_html:
         blocks.append(('building', "What I'm building", '', jobs_html))
@@ -3580,7 +3369,8 @@ def generate_about() -> str:
 #
 # Shared by all of them:
 #     _post_view()      headline, body, and list preview of a post
-#     _post_media()     the post's media as built (real file names, sizes, alt text)
+#     _post_media()     the post's media as built (real file names, sizes, alt text,
+#                       and the themed variant of a chart: see web/charts.py)
 #     _post_essay()     the site's own article a post points to, if any
 #     house_post_rows() list rows with month headings (also usable on other list pages)
 # web/js/posts.js renders the same row markup from posts.json. Keep the two in step.
@@ -3679,6 +3469,8 @@ def _post_view(post: dict) -> dict:
             body_md = f'{first[len(sentence):].strip()}\n{rest}'.strip()
         else:
             headline = _cut_words(plain, _POST_LINE_MAX)
+    if body_md and _post_essay(post):
+        body_md = _drop_essay_pointer(body_md)
     lede = _plain_text(body_md)
     if len(lede) > 250:
         lede = lede[:250].rsplit(' ', 1)[0] + '...'
@@ -3690,6 +3482,20 @@ def _post_view(post: dict) -> dict:
         'lede': lede,
     }
     return post['_view']
+
+
+def _drop_essay_pointer(body_md: str) -> str:
+    """Drop a closing paragraph that only points at the post's essay, such as "Full piece: <URL>".
+
+    The post page shows that essay as a card right below the body, so the line would
+    say it twice. A closing paragraph with more to say than a short label stays.
+    """
+    head, _, last = body_md.rstrip().rpartition('\n\n')
+    urls = re.findall(r'https?://\S+', last)
+    if len(urls) == 1 and _own_article(urls[0].rstrip('.,)')):
+        if len(last.replace(urls[0], '').strip()) <= 60:
+            return head.rstrip()
+    return body_md
 
 
 def _built_media_name(media_dir: Path, fname: str) -> str:
@@ -3732,10 +3538,16 @@ def _media_alt(description: str) -> str:
 def _post_media(post: dict) -> list[dict]:
     """Return a post's media as built, in file order.
 
+    An image that is a chart with current site variants (see web/charts.py) also
+    gets the themed variant as its thumbnail, so lists show no chart in the colors
+    it was published in.
+
     Returns:
         One dict per file with ``name`` (built file name), ``kind`` ('image' or
-        'video'), ``og`` (usable as a social preview image), ``alt``, ``w``, and
-        ``h`` (0 when unknown). The result is cached on the post.
+        'video'), ``og`` (usable as a social preview image), ``alt``, ``w`` and
+        ``h`` (0 when unknown), ``chart`` (True when the image is a chart with a
+        spec), and ``thumb``, ``tw``, ``th`` (the file to show in lists, relative
+        to ``media/``, and its size). The result is cached on the post.
     """
     if '_media' in post:
         return post['_media']
@@ -3750,21 +3562,42 @@ def _post_media(post: dict) -> list[dict]:
             continue
         name = _built_media_name(built_dir, fname)
         width, height = (0, 0) if kind == 'video' else _media_size(src_dir / fname, name == fname)
-        items.append({'name': name, 'kind': kind, 'og': ext in _POST_OG_EXTS,
-                      'alt': _media_alt(descriptions.get(fname, '')), 'w': width, 'h': height})
+        item = {'name': name, 'kind': kind, 'og': ext in _POST_OG_EXTS,
+                'alt': _media_alt(descriptions.get(fname, '')), 'w': width, 'h': height,
+                'chart': False, 'thumb': name, 'tw': width, 'th': height}
+        chart = _post_chart(src_dir, fname) if kind == 'image' else None
+        if chart:
+            item['chart'] = True
+            if charts.is_current(chart):
+                wide = charts.variant_files(chart)[0][1]
+                item['thumb'] = f'{charts.SITE_SUBDIR}/{wide.name}'
+                item['tw'], item['th'] = _media_size(wide, False)
+        items.append(item)
     post['_media'] = items
     return items
 
 
+def _post_chart(media_dir: Path, fname: str) -> Optional['charts.Chart']:
+    """Return the chart behind a post image, or None when the image has no chart spec."""
+    media_dir = media_dir.resolve()
+    stem = Path(fname).stem
+    return next((c for c in charts.discover_charts()
+                 if c.kind == 'post' and c.stem == stem and c.media_dir.resolve() == media_dir), None)
+
+
 def _post_thumb(post: dict) -> str:
-    """Return the built file name of the post's first image, or '' when it has none."""
-    return next((m['name'] for m in _post_media(post) if m['kind'] == 'image'), '')
+    """Return the list thumbnail of a post: its first image, as a path below ``media/``.
+
+    For a chart this is the themed site variant (``site/<name>.<hash>.webp``).
+    Returns '' when the post has no image.
+    """
+    return next((m['thumb'] for m in _post_media(post) if m['kind'] == 'image'), '')
 
 
 def _post_thumb_ratio(post: dict) -> float:
-    """Return width over height of the post's first image, or 0 when unknown."""
+    """Return width over height of the post's list thumbnail, or 0 when unknown."""
     item = next((m for m in _post_media(post) if m['kind'] == 'image'), None)
-    return round(item['w'] / item['h'], 2) if item and item['w'] and item['h'] else 0
+    return round(item['tw'] / item['th'], 2) if item and item['tw'] and item['th'] else 0
 
 
 def _essays_by_key() -> dict:
@@ -4019,18 +3852,57 @@ def generate_posts_year_pages(posts: list[dict]) -> dict[str, str]:
     return pages
 
 
+def _post_chart_html(link_html: str, media_dir: Path, number: int, eager: bool) -> tuple[str, float]:
+    """Swap a linked chart image for its themed figure and label it "Fig. N".
+
+    ``charts.chart_figures()`` writes the figure: the spec's title and subtitle as
+    text, the themed image for the screen width, the spec's note, and a data table.
+    The link to the published file goes, because that file has the colors it was
+    published in.
+
+    Args:
+        link_html: The ``<a><img></a>`` markup of the image.
+        media_dir: The post's ``media/`` folder in ``content/``.
+        number: Figure number within the post.
+        eager: Load the image right away, for the first media of a page.
+
+    Returns:
+        The figure and its image's width over height, or ('', 0) when the chart
+        has no current variants and the published image must stay.
+    """
+    figure = charts.chart_figures(link_html, media_dir, kind='post')
+    if figure == link_html:
+        return '', 0
+    label = f'<b>Fig. {number}</b>'
+    if '<p class="chart-note">' in figure:
+        figure = re.sub(r'<p class="chart-note">(.*?)</p>',
+                        lambda m: f'<p class="chart-note">{label}<span>{m.group(1)}</span></p>',
+                        figure, count=1, flags=re.DOTALL)
+    else:
+        at = figure.find('<details class="chart-data">')
+        at = at if at != -1 else figure.rfind('</figure>')
+        figure = f'{figure[:at]}<p class="chart-note">{label}</p>{figure[at:]}'
+    if eager:
+        figure = figure.replace(' loading="lazy"', '', 1)
+    size = re.search(r'<img\b[^>]*\swidth="(\d+)" height="(\d+)"', figure)
+    return figure, (int(size.group(1)) / int(size.group(2)) if size else 0)
+
+
 def _post_figure_html(post: dict) -> str:
     """Return the post's media as one figure, or '' when the post has none.
 
-    Every image and video of a post page goes through this function. Images link
-    to the full-size file. One image keeps its shape; with three or more, the first
-    is large and the rest are tiles.
+    Every image and video of a post page goes through this function. A chart with
+    site variants shows as its themed figure (see ``_post_chart_html()``). Other
+    images link to the full-size file. One image keeps its shape; with three or
+    more, the first is large and the rest are tiles, unless one of them is a chart.
     """
     media = _post_media(post)
     if not media:
         return ''
+    media_dir = Path(post['source_dir']) / 'media'
     frames = []
     images = [m for m in media if m['kind'] == 'image']
+    charts_shown = 0
     for i, item in enumerate(media):
         src = f'media/{escape(item["name"])}'
         if item['kind'] == 'video':
@@ -4043,18 +3915,27 @@ def _post_figure_html(post: dict) -> str:
         # The alt text names the link. Without it, the link needs its own name.
         label = '' if item['alt'] else f' aria-label="Open image{number} at full size"'
         loading = '' if i == 0 else ' loading="lazy"'
-        frames.append(
-            f'<div class="frame"{ratio}><a href="{src}"{label}>'
-            f'<img src="{src}" alt="{escape(item["alt"])}"{size}{loading} decoding="async"></a></div>')
+        link = (f'<a href="{src}"{label}>'
+                f'<img src="{src}" alt="{escape(item["alt"])}"{size}{loading} decoding="async"></a>')
+        if item['chart']:
+            figure, shape = _post_chart_html(link, media_dir, charts_shown + 1, eager=i == 0)
+            if figure:
+                charts_shown += 1
+                shape_attr = f' style="--ar:{shape:.4f}"' if shape else ''
+                frames.append(f'<div class="cframe"{shape_attr}>{figure}</div>')
+                continue
+        frames.append(f'<div class="frame"{ratio}>{link}</div>')
     count = len(frames)
     caption = ''
     if count > 1:
         videos = count - len(images)
         parts = ([f'{len(images)} images'] if len(images) > 1 else ['1 image'] if images else []) + (
             [f'{videos} videos'] if videos > 1 else ['1 video'] if videos else [])
-        hint = ' Select an image to open it at full size.' if images else ''
+        # Charts do not link anywhere, so the hint shows only when every image does.
+        hint = ' Select an image to open it at full size.' if images and not charts_shown else ''
         caption = f'<figcaption><b>Media</b><span>{" and ".join(parts)}.{hint}</span></figcaption>'
-    classes = 'nfig rv' + (' many' if count > 1 else '') + (' tiles' if count > 2 else '')
+    classes = ('nfig rv' + (' many' if count > 1 else '')
+               + (' tiles' if count > 2 and not charts_shown else ''))
     return (f'<figure class="{classes}" aria-label="Media"><div class="frames">{"".join(frames)}</div>'
             f'{caption}</figure>')
 
@@ -4189,7 +4070,7 @@ def generate_post_page(post: dict, prev_post: Optional[dict], next_post: Optiona
   {house_subscribe_html('If this resonates')}
 </article>'''
     return house_page(
-        post['title'][:60], body, depth=depth,
+        post['title'][:60], body, depth=depth, styles=('charts.css',),
         description=(post.get('description') or post.get('preview', ''))[:160],
         og_type='article', og_image=og_image, large_image=bool(og_image),
         canonical_path=post['url'], jsonld=jsonld_article(post, image_url=og_image_abs))
@@ -4362,13 +4243,9 @@ def build():
     # Copy static assets (minify CSS)
     print('Copying assets...')
     (DIST_DIR / 'css').mkdir(parents=True)
-    css_text = (CSS_SRC / 'style.css').read_text(encoding='utf-8')
-    (DIST_DIR / 'css' / 'style.css').write_text(minify_css(css_text), encoding='utf-8')
-    # World pages (home, essays) load their own stylesheets instead of style.css.
-    for extra_css in sorted(CSS_SRC.glob('*.css')):
-        if extra_css.name not in ('style.css', 'critical.css'):
-            (DIST_DIR / 'css' / extra_css.name).write_text(
-                minify_css(extra_css.read_text(encoding='utf-8')), encoding='utf-8')
+    for css_file in sorted(CSS_SRC.glob('*.css')):
+        (DIST_DIR / 'css' / css_file.name).write_text(
+            minify_css(css_file.read_text(encoding='utf-8')), encoding='utf-8')
     shutil.copytree(JS_SRC, DIST_DIR / 'js')
     if IMG_SRC.exists():
         shutil.copytree(IMG_SRC, DIST_DIR / 'img')

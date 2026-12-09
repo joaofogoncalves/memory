@@ -54,10 +54,15 @@ linkedin-post-archiver/  # Project root
 │   ├── deploy.sh                     # Deploy to Opalstack via rsync
 │   ├── css/
 │   │   ├── style.css                 # Brutalist dark theme styles
-│   │   └── critical.css              # Inlined above-the-fold CSS
+│   │   ├── critical.css              # Inlined above-the-fold CSS (pages in the old theme)
+│   │   ├── chrome.css                # World pages: round menu button + full-page menu
+│   │   ├── home.css                  # Homepage (direction F: worlds hero + bento)
+│   │   └── essay.css                 # Essay pages (worlds hero, reading sheet, code colors)
 │   ├── js/
 │   │   ├── posts.js                  # Client-side search/filter (posts page)
-│   │   └── home.js                   # Homepage: particle canvas, spotlight, tabs
+│   │   ├── home.js                   # Homepage: world switching, object parallax, bento reveals
+│   │   ├── essay.js                  # Essay pages: progress, contents, parallax, copy buttons
+│   │   └── chrome.js                 # World pages: opens and closes the full-page menu
 │   ├── img/
 │   │   ├── headshot.jpg              # Author photo for About page (tracked; public on the site)
 │   │   ├── logo.svg                  # JG monogram (path data inlined into build.py's nav)
@@ -76,7 +81,8 @@ linkedin-post-archiver/  # Project root
 ├── config/
 │   ├── config.yaml                   # Scraper configuration (tracked)
 │   ├── site.yaml                     # Site personalization (tracked; public identity only)
-│   └── site.yaml.example             # Site config template (tracked)
+│   ├── site.yaml.example             # Site config template (tracked)
+│   └── worlds.yaml                   # Per-essay worlds: word, tag line, palettes (tracked)
 │
 ├── content/                          # Personal content you author & own (tracked)
 │   ├── cv.md                         # Professional CV + About-page narrative sections
@@ -117,6 +123,11 @@ linkedin-post-archiver/  # Project root
 │       ├── publish.md                # /publish - promote draft to published
 │       ├── sync.md                   # /sync - scrape + curate recent posts
 │       └── taste.md                  # /taste - visual taste profile generator
+│
+├── design/                           # Redesign record (tracked)
+│   ├── directions/                   # Static mockups of every explored direction (F was chosen)
+│   ├── tools/                        # gen_image.py + cut_world.mjs: create a world's images
+│   └── chart-plan.md                 # Plan for theming charts per world (not built yet)
 │
 ├── docs/                             # Project documentation (tracked)
 │   ├── CONTRIBUTING.md               # Contribution guidelines
@@ -201,25 +212,26 @@ linkedin-post-archiver/  # Project root
 - `web/build.py` reads markdown posts and generates a complete static site
 - Site identity (name, bio, social links) loaded from `config/site.yaml`
 - About page rendered from `cv.md` (markdown → HTML), with placeholder if missing
-- Brutalist dark theme ("senior engineer's personal site")
+- Two visual systems for now: the homepage and essay pages use the **worlds** design (see sections 8 and 17); About, Work, Posts, post pages, the Articles archive, Topics, and Now still use the older brutalist dark theme (`style.css`)
 - **Layout**: `--max-page: 1280px` (page container), `--max-content: 720px` (readable text width for posts/articles, centered)
 - Pages: Home, About, /work, Posts (searchable), Articles, /topics index, /topics/{slug}, /now
 - Only shows `post_type: original` or `article` (filters out reposts)
 - Client-side search and tag filtering via `web/js/posts.js`
-- Homepage interactivity via `web/js/home.js` (particle canvas, spotlight rotation, tabs)
+- Homepage interactivity via `web/js/home.js` (world switching, floating-object parallax, bento reveals)
 - Critical CSS (`web/css/critical.css`) inlined in `<head>` for fast above-the-fold rendering
 - Output to `web/dist/` (git-ignored)
 - Also generates: `feed.xml` (RSS 2.0), `sitemap.xml`, `robots.txt`
 - JSON-LD structured data on every post page (Article schema) and About page (Person schema)
 - RSS autodiscovery `<link>` in every page `<head>`
 
-### 8. Homepage Design
-- **Hero section**: Compact hero (not full-viewport) with animated particle network canvas background (`web/js/home.js`). Teal-colored nodes drift, form connections, and react to mouse movement. Name with glitch animation + blinking cursor, thesis statement with teal left border, social links.
-- **Transparent nav**: On the homepage, the nav bar starts fully transparent so particles flow behind it, then gains a frosted-glass background on scroll (`.nav--transparent` class).
-- **Featured Spotlight ("Start Here")**: Auto-rotating display of the newest articles — one at a time with text on left and hero image on right. Crossfades every 12s with dot indicators. Pauses on hover for accessibility. Article-only (not posts) — the site positions long-form as primary.
-- **Recent notes**: Compact text-only strip of the 6 most recent short-form posts (date + title, one row each). Sits below the spotlight as secondary activity. Links to `/posts/` for the full archive.
-- **Topics section**: Topic cards with post counts (if topics configured in `site.yaml`)
-- **Newsletter CTA**: Centered section with teal glow button (if `newsletter_url` configured)
+### 8. Homepage Design (direction F: worlds)
+- **Hero carousel**: the five newest public essays, each shown as a "world". Switching essay recolors the whole page (CSS custom properties `--ground, --wordc, --text, --dim, --accent, --on`) and shows the world's giant background word, the essay's hero image as a tilted plate (flat, or three pointer-reactive depth layers), and floating object sprites. Picker thumbnails, arrow buttons, and arrow keys switch worlds. No autoplay.
+- **Top bar**: the site name and one round menu button that opens a full-page menu (`chrome.css`, `chrome.js`, `world_menu_html()`).
+- **Marquee and thesis**: a display-type marquee, then the `thesis` from `site.yaml`.
+- **Bento**: name + `hero_proof` + headshot, cards for essays 02 to 05, the six latest notes, up to four work entries from `work.md`, and a subscribe block (when `newsletter_url` is set). Cards, rows, and tiles have hover and keyboard-focus effects; blocks reveal on scroll.
+- **Fallbacks**: without JavaScript the first world and all content show, and the footer carries plain nav links. Under `prefers-reduced-motion` there is no parallax, drift, or reveal.
+- **"Tribe AI"** renders as a chip in Tribe blue (`BRAND_COLORS`), because blue text is unreadable on light worlds.
+- CSS in `web/css/home.css`; the page doesn't load `style.css`. The build writes small thumbnail and card copies of each hero to `dist/img/home/`.
 
 ### 9. Thought Leadership Features
 - **Featured posts ("Start Here")**: configured slugs or auto-computed from engagement
@@ -273,7 +285,7 @@ linkedin-post-archiver/  # Project root
 - Same core voice as LinkedIn posts, scaled up for longer format
 - Build workflow: write article locally → build site → deploy → optionally cross-post to Substack → update `substack_url`
 - The `/article` skill handles drafting; the `/publish` skill promotes a draft (flips the draft flag, updates the date, renames the directory). Cross-posting to Substack uses Substack's own **Import** tool pointed at the canonical site URL — no paste artifact is generated, since the import pulls body, formatting, and images directly from the deployed page. `/post` handles the LinkedIn + X promotion posts (decoupled).
-- Articles appear on: home page (Start Here spotlight + Essays grid — articles are the primary content on the home page), `/articles/` archive, `/articles/YYYY/MM/slug/` pages, RSS feed, sitemap
+- Articles appear on: home page (the worlds hero carousel and the bento essay cards; articles are the primary content on the home page), `/articles/` archive, `/articles/YYYY/MM/slug/` pages, RSS feed, sitemap
 - **Distribution stack**: site is canonical (SEO + long-term home) → Substack for email + discovery (articles via Substack's Import-from-URL tool, short-form Notes via `substack-note.md`) → LinkedIn + X for short-form cold reach (via `/post`). Each surface gets a surface-native treatment; no platform sees a generic cross-post.
 - **Why separate from posts:** articles are long-form authored content with different frontmatter (title, subtitle, hero_image, reading_time). Short-form posts now also live in the site as canonical, but have their own structure optimized for short-form rhythm.
 
@@ -283,7 +295,7 @@ All images display on the site at **720px content width** (2x retina = 1440px so
 | Context | Display Size | Crop |
 |---------|-------------|------|
 | Homepage card thumb (tab grid) | 140 × 100px | cover |
-| Homepage spotlight | full-width, max-h 220px | cover, 16:10 |
+| Homepage and essay plate | up to about 66% of the viewport width, 16:10 | cover |
 | Posts page list card | 300 × 175px | cover |
 | Article archive card | full-width × 220px | cover |
 | Article/post hero (inline) | 720px × auto | no crop |
@@ -341,6 +353,16 @@ The user is in a soft-hunt posture (open to conversations, not actively job-hunt
 - Templates: `bar`, `stacked-bar`, `radar`, `cards`, `stat-compare`, `quadrant`, `line`, `feature-compare`, `grid-diff`, `flow`, `timeline`, `article-card`, `quote-card`, `quote-classic`. Shared dark-navy + teal theme in `charts/theme.js`; per-template data shapes in `charts/README.md`
 - Output to `charts/out/` (git-ignored)
 - **Why:** charts render as crisp, consistent, on-brand visuals — they outperform generic AI illustrations for any structural or data-driven argument
+
+### 17. Worlds (per-essay look)
+- A **world** is an essay's look: a page palette, a reading-surface palette, one giant background word, a tag line, 6 to 9 floating object sprites, and optionally the hero image cut into three depth layers.
+- Authored values live in `config/worlds.yaml`, keyed by the article directory name **without its date prefix** (so a `/publish` rename doesn't break it). Images and a generated `manifest.json` live in `web/img/worlds/<key>/`.
+- `web/worlds.py` loads them: `get_world(dirname, title)`, `world_vars()`, `read_vars()`, `sprite_layout()`, `layer_stack()`. An essay with no entry gets a default world (palette picked by a stable hash, word taken from the title, no sprites or layers), so a new essay renders correctly before it has a world.
+- **Essay pages** (`generate_article_page()`, `web/css/essay.css`, `web/js/essay.js`): a sticky hero in the world's colors; a reading sheet that slides over it, with a contents rail, numbered headings, and the essay's objects in the margin; build-time code highlighting (Pygments via `codehilite`) colored from the reading palette; a "Next essay" block in the next world's colors. Narrow screens get a contents-and-progress chip in the top bar. Works without JavaScript and under reduced motion.
+- **Creating a world for a new essay**: see `design/tools/README.md`. One object sheet (about $0.05) and an optional three-layer split of the hero (about $0.15) with Nano Banana 3; needs `GEMINI_API_KEY` in `.env`.
+- **Hero images are never regenerated or replaced.** They are in use on social networks. Depth layers are derived copies under `web/img/worlds/`.
+- **No blue**: world palettes avoid blue, teal, cyan, and navy.
+- **Charts** are still rendered in the old navy theme and sit on essay pages as framed plates. `design/chart-plan.md` has the plan to theme them per world.
 
 ---
 
@@ -1127,7 +1149,7 @@ bash web/deploy.sh
 - Loads site identity from `config/site.yaml` (name, bio, social links, footer, topics, thesis, etc.)
 - Reads markdown posts from `content/posts/`, articles from `content/articles/`, About content from `content/cv.md`, Now content from `content/now.md`
 - Generates HTML pages: Home, About, /work, Articles archive, Posts archive, /topics index, /topics/{slug}, /now, individual posts, individual articles
-- `generate_work()` renders the `/work` page from `work.md`; `_render_stack()` renders the About-page Stack block from the `## Stack` cv.md section; `_home_hero_stats_html()` renders the home hero stat chips from the cv.md Hero `[stats]` line; the home hero proof line comes from `hero_proof` in `site.yaml`
+- `generate_work()` renders the `/work` page from `work.md`; `_render_stack()` renders the About-page Stack block from the `## Stack` cv.md section; the home proof line comes from `hero_proof` in `site.yaml`
 - Also generates: `feed.xml` (RSS 2.0, last 20 articles — articles only, no short-form posts), `sitemap.xml`, `robots.txt`
 - JSON-LD structured data: Person schema on About, Article schema on each post and article
 - Topics are assigned at build time by matching post/article tags against `topics[].tags` in site.yaml
@@ -1135,12 +1157,11 @@ bash web/deploy.sh
 - `update_site_yaml_featured(slugs)` — overwrites `featured_posts` in site.yaml in-place
 - `parse_all_articles()` — scans `content/articles/` for `article.md` files, extracts frontmatter (title, subtitle, hero_image, substack_url, reading_time)
 - Nav links for Work, Articles, Topics, and Now appear automatically when content exists; no dead links
-- **Homepage helpers**: `_featured_spotlight_html()` (auto-rotating spotlight, accepts articles or posts), `_recent_notes_html()` (compact recent-posts strip), `_topics_home_html()` (topic cards), `_newsletter_section_html()` (CTA section)
+- **Homepage helpers**: `_home_hero_html()` (worlds carousel), `_home_world_html()` (one world), `_home_marquee_html()`, `_home_thesis_section_html()`, `_home_bento_html()` (name, essay cards, notes, work, subscribe), `_home_footer_html()`. **Essay helpers**: `_essay_body()` (markdown to reading-sheet HTML plus contents), `_essay_plate_html()`, `_essay_sprites_html()`, `_essay_next_html()`, `_essay_sequence()` (public essays, newest first, for numbering and next links). `world_menu_html()` builds the full-page menu for both.
 - **Posts page**: Single continuous list of spotlight-style row cards (`_render_list_card()` + `.list-card` CSS). Full-width rows with text left, thumbnail right (300×175). JS renders same format dynamically via `posts.js`.
 - Articles section: `/articles/` archive with hero image cards, `/articles/YYYY/MM/slug/` individual pages
 - Post/article content: 720px (`--max-content`) centered with `margin: 0 auto` within the 1280px page container
 - About page gracefully handles missing `cv.md` with placeholder
-- `nav_html()` accepts `transparent=True` for homepage (particles visible behind nav)
 - Outputs to `web/dist/`
 
 ### web/resolve_links.py
@@ -1190,5 +1211,5 @@ bash web/deploy.sh
 
 ---
 
-_Last updated: 2026-06-25_
+_Last updated: 2026-12-09_
 _Project version: 2.1.0_

@@ -25,6 +25,8 @@ import yaml
 from dotenv import load_dotenv
 from PIL import Image
 
+import worlds
+
 load_dotenv(Path(__file__).resolve().parent.parent / '.env')
 
 # ============================================================
@@ -69,7 +71,8 @@ NOW_FILE = ROOT / 'content' / 'now.md'
 WORK_FILE = ROOT / 'content' / 'work.md'
 ARTICLES_DIR = ROOT / 'content' / 'articles'
 WEB_DIR = Path(__file__).resolve().parent
-DIST_DIR = WEB_DIR / 'dist'
+# SITE_DIST overrides the output directory, for example to build two variants side by side.
+DIST_DIR = Path(os.environ['SITE_DIST']).resolve() if os.environ.get('SITE_DIST') else WEB_DIR / 'dist'
 CSS_SRC = WEB_DIR / 'css'
 JS_SRC = WEB_DIR / 'js'
 IMG_SRC = WEB_DIR / 'img'
@@ -525,6 +528,21 @@ GOOGLE_FONTS = (
 )
 
 
+_WORLD_FONTS_URL = (
+    'https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&'
+    'family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&'
+    'family=JetBrains+Mono:wght@400;500&'
+    'family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..600&display=swap'
+)
+
+# Fonts for world pages (home, essays). Archivo's width axis drives the display type.
+WORLD_FONTS = (
+    '<link rel="preconnect" href="https://fonts.googleapis.com">'
+    '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
+    f'<link rel="stylesheet" href="{_WORLD_FONTS_URL}">'
+)
+
+
 def ga_snippet() -> str:
     """Return deferred Google Analytics snippet (loads after page is interactive)."""
     ga_id = os.environ.get('GA_MEASUREMENT_ID', '').strip()
@@ -603,8 +621,14 @@ def og_tags(title: str, description: str = '', og_type: str = 'website',
 def head_html(title: str, depth: int = 0, extra_head: str = '',
               description: str = '', og_type: str = 'website', og_image: str = '',
               jsonld: str = '', noindex: bool = False,
-              large_image: bool = False, canonical_path: str = '') -> str:
+              large_image: bool = False, canonical_path: str = '',
+              world_css: Optional[list] = None, theme_color: str = '#0e131e') -> str:
     """Generate <head> with proper relative paths.
+
+    `world_css` switches the page to the world design (home, essays): pass the
+    stylesheet file names from web/css to load, in order, for example
+    ['chrome.css', 'essay.css']. The page then skips critical.css, style.css and
+    posts.js, and loads the world fonts. `theme_color` sets the browser UI color.
 
     `canonical_path` is the site-root-relative path of the current page
     (e.g. "/articles/2026/05/foo/"). When SITE_URL is set, it produces a
@@ -622,12 +646,22 @@ def head_html(title: str, depth: int = 0, extra_head: str = '',
                  large_image=large_image, canonical_url=canonical_url)
     rss_link = f'<link rel="alternate" type="application/rss+xml" title="{escape(SITE_NAME)}" href="{prefix}feed.xml">'
     robots = '<meta name="robots" content="noindex, nofollow">' if noindex else ''
+    if world_css is not None:
+        styles = WORLD_FONTS + ''.join(
+            f'<link rel="stylesheet" href="{prefix}css/{name}?v={asset_ver("css", name)}">'
+            for name in world_css)
+    else:
+        styles = (
+            f'<style>{minify_css(_CRITICAL_CSS)}</style>\n  {GOOGLE_FONTS}\n'
+            f'  <link rel="stylesheet" href="{prefix}css/style.css?v={_CSS_VER}" media="print" onload="this.media=\'all\'">\n'
+            f'  <noscript><link rel="stylesheet" href="{prefix}css/style.css?v={_CSS_VER}"></noscript>\n'
+            f'  <script src="{prefix}js/posts.js?v={_JS_VER}" defer></script>')
     return f'''<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#0e131e">
+  <meta name="theme-color" content="{theme_color}">
   <title>{escape(title)} — {SITE_NAME}</title>
   <meta name="description" content="{desc}">
   {robots}
@@ -636,11 +670,7 @@ def head_html(title: str, depth: int = 0, extra_head: str = '',
   {rss_link}
   {og}
   {ga}
-  <style>{minify_css(_CRITICAL_CSS)}</style>
-  {GOOGLE_FONTS}
-  <link rel="stylesheet" href="{prefix}css/style.css?v={_CSS_VER}" media="print" onload="this.media='all'">
-  <noscript><link rel="stylesheet" href="{prefix}css/style.css?v={_CSS_VER}"></noscript>
-  <script src="{prefix}js/posts.js?v={_JS_VER}" defer></script>
+  {styles}
   {extra_head}
   {jsonld}
 </head>'''
@@ -735,6 +765,34 @@ def nav_html(active: str = '', depth: int = 0, transparent: bool = False) -> str
   </div>
 </nav>
 <main>'''
+
+
+def world_menu_html(depth: int = 0) -> str:
+    """Return the full-page menu for world pages (home, essays).
+
+    Pair it with ``worlds.MENU_BUTTON`` in the page's top bar, and load
+    ``css/chrome.css`` and ``js/chrome.js``.
+    """
+    prefix = '../' * depth
+    entries = [('About', f'{prefix}about/')]
+    if WORK_FILE.exists():
+        entries.append(('Work', f'{prefix}work/'))
+    if _has_public_articles():
+        entries.append(('Articles', f'{prefix}articles/'))
+    entries.append(('Posts', f'{prefix}posts/'))
+    if NOW_FILE.exists():
+        entries.append(('Now', f'{prefix}now/'))
+    if SITE.get('newsletter_url'):
+        entries.append(('Subscribe', SITE['newsletter_url']))
+    socials = [(label, href) for label, href in (
+        ('LinkedIn', LINKEDIN), ('GitHub', GITHUB), ('X', TWITTER), ('Substack', SUBSTACK),
+        ('RSS', f'{prefix}feed.xml')) if href]
+    return worlds.menu_html(SITE_NAME, prefix or './', entries, socials, 'Lisbon')
+
+
+def asset_ver(kind: str, name: str) -> str:
+    """Return a short content hash for a file in web/css or web/js, for cache-busting query strings."""
+    return _asset_hash((CSS_SRC if kind == 'css' else JS_SRC) / name)
 
 
 SVG_LINKEDIN = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>'
@@ -2658,6 +2716,11 @@ def build():
     (DIST_DIR / 'css').mkdir(parents=True)
     css_text = (CSS_SRC / 'style.css').read_text(encoding='utf-8')
     (DIST_DIR / 'css' / 'style.css').write_text(minify_css(css_text), encoding='utf-8')
+    # World pages (home, essays) load their own stylesheets instead of style.css.
+    for extra_css in sorted(CSS_SRC.glob('*.css')):
+        if extra_css.name not in ('style.css', 'critical.css'):
+            (DIST_DIR / 'css' / extra_css.name).write_text(
+                minify_css(extra_css.read_text(encoding='utf-8')), encoding='utf-8')
     shutil.copytree(JS_SRC, DIST_DIR / 'js')
     if IMG_SRC.exists():
         shutil.copytree(IMG_SRC, DIST_DIR / 'img')

@@ -1,0 +1,176 @@
+"""Worlds: the per-essay look shared by the homepage and the essay pages.
+
+A world is a palette, a giant background word, a short tag line, a set of floating
+object sprites, and optional depth layers cut from the essay's hero image.
+
+Authored values live in ``config/worlds.yaml``. Images and their generated
+``manifest.json`` live in ``web/img/worlds/<key>/``. This module has no dependency
+on ``build.py``; the builder passes in what it needs.
+"""
+
+import hashlib
+import html
+import json
+import re
+from pathlib import Path
+from typing import Dict, List, Optional, Tuple
+
+import yaml
+
+ROOT = Path(__file__).resolve().parent.parent
+WORLDS_FILE = ROOT / 'config' / 'worlds.yaml'
+WORLDS_IMG = Path(__file__).resolve().parent / 'img' / 'worlds'
+
+# Depth factor per sprite, in sheet order. Larger moves more with the pointer.
+DEPTHS = [0.35, 1.0, 0.6, 1.7, 0.45, 1.25, 0.8, 2.1, 0.55]
+# Depth factor per hero layer: background, subject, nearest object.
+LAYER_DEPTHS = [0.5, 0.8, 2.2]
+
+# Palettes for essays that have no entry in worlds.yaml. One is picked by a stable
+# hash of the key, so an essay keeps its palette between builds.
+_DEFAULTS = [
+    dict(ground='#1d2430', wordc='#273041', text='#f1ece1', dim='#9aa3b2', accent='#f2c14e', on='#1a1405',
+         read=dict(bg='#141a23', text='#e6e1d6', dim='#8f98a6', line='rgba(230,225,214,.16)', accent='#f2c14e')),
+    dict(ground='#e7dfd0', wordc='#dad0bd', text='#1c1712', dim='#75695a', accent='#b4431b', on='#fbf2e3',
+         read=dict(bg='#f6f0e4', text='#1c1712', dim='#75695a', line='rgba(28,23,18,.16)', accent='#b4431b')),
+    dict(ground='#24301f', wordc='#2f3f29', text='#f0ecdc', dim='#a3b099', accent='#e8a15a', on='#1d1206',
+         read=dict(bg='#161e13', text='#e6e2d2', dim='#98a58f', line='rgba(230,226,210,.16)', accent='#e8a15a')),
+]
+
+_STOP = {'the', 'a', 'an', 'is', 'are', 'to', 'of', 'and', 'in', 'on', 'for', 'with', 'than', 'that',
+         'not', 'isnt', 'just', 'from', 'your', 'you', 'i', 'my', 'it', 'its', 'what', 'why', 'how',
+         'will', 'more', 'every', 'made', 'again', 'probably', 'actual', 'real'}
+
+_cache: Optional[Dict[str, dict]] = None
+
+
+def world_key(dirname: str) -> str:
+    """Return the stable world key for an article directory name.
+
+    Strips the date prefix (``07-slug`` or ``2026-02-17-slug``) so the key
+    survives the directory rename that ``/publish`` performs.
+    """
+    return re.sub(r'^(?:\d{4}-\d{2}-)?\d{2}-', '', dirname)
+
+
+def _load() -> Dict[str, dict]:
+    global _cache
+    if _cache is None:
+        data = yaml.safe_load(WORLDS_FILE.read_text(encoding='utf-8')) if WORLDS_FILE.exists() else {}
+        _cache = (data or {}).get('worlds') or {}
+    return _cache
+
+
+def _default_word(title: str) -> str:
+    words = [w for w in re.findall(r"[A-Za-z']+", title) if w.lower().replace("'", '') not in _STOP]
+    words = [w for w in words if 4 <= len(w) <= 9] or words or ['Essay']
+    return max(words, key=len).replace("'", '')
+
+
+def get_world(dirname: str, title: str = '') -> dict:
+    """Return the world for an article, falling back to a default world.
+
+    Args:
+        dirname: Article directory name (with or without the date prefix).
+        title: Article title, used to pick a word when the essay has no entry.
+
+    Returns:
+        A dict with ``key``, ``word``, ``tag``, ``ground``, ``wordc``, ``text``, ``dim``,
+        ``accent``, ``on``, ``read`` (bg, text, dim, line, accent), ``sprites`` (list of
+        ``{f, cx, cy, w}``), ``layers`` (list of file names, empty or three), and
+        ``configured`` (False for a default world).
+    """
+    key = world_key(dirname)
+    entry = _load().get(key)
+    if entry:
+        world = dict(entry)
+        world['configured'] = True
+    else:
+        pick = int(hashlib.sha256(key.encode()).hexdigest(), 16) % len(_DEFAULTS)
+        world = dict(_DEFAULTS[pick])
+        world.update(word=_default_word(title), tag='', configured=False)
+    world['read'] = dict(world.get('read') or _DEFAULTS[0]['read'])
+    world['key'] = key
+    manifest = WORLDS_IMG / key / 'manifest.json'
+    data = json.loads(manifest.read_text(encoding='utf-8')) if manifest.exists() else {}
+    world['sprites'] = data.get('sprites', [])
+    world['layers'] = data.get('layers', [])
+    return world
+
+
+def world_vars(world: dict) -> str:
+    """Return the world's page palette as inline CSS custom properties."""
+    return ''.join(f'--{k}:{world[k]};' for k in ('ground', 'wordc', 'text', 'dim', 'accent', 'on'))
+
+
+def read_vars(world: dict) -> str:
+    """Return the world's reading-surface palette as inline CSS custom properties."""
+    r = world['read']
+    return (f"--rbg:{r['bg']};--rtext:{r['text']};--rdim:{r['dim']};"
+            f"--rline:{r['line']};--racc:{r['accent']};")
+
+
+def asset_url(world: dict, filename: str, prefix: str = '') -> str:
+    """Return the URL of one of the world's images. ``prefix`` is the ``../`` path to the site root."""
+    return f"{prefix}img/worlds/{world['key']}/{filename}"
+
+
+def sprite_layout(world: dict, limit: int = 7) -> List[dict]:
+    """Return the world's floating objects with a stable scatter.
+
+    Each item has ``f`` (file name), ``cx`` and ``cy`` (0 to 1, the object's center on
+    its source sheet, which is a good sparse layout), ``size`` (0 to 1, width as a
+    fraction of the container), ``k`` (depth factor), ``r`` (rotation in degrees),
+    ``dl`` (entrance delay in seconds), and ``cls`` ('near', 'far' or '').
+    """
+    out = []
+    for j, s in enumerate(world['sprites'][:limit]):
+        k = DEPTHS[j % len(DEPTHS)]
+        out.append(dict(f=s['f'], cx=s['cx'], cy=s['cy'], size=s['w'] * 0.6, k=k,
+                        r=(j * 37) % 50 - 25, dl=round(0.08 * j, 2),
+                        cls='near' if k > 1.5 else ('far' if k < 0.5 else '')))
+    return out
+
+
+def layer_stack(world: dict) -> List[Tuple[str, float]]:
+    """Return ``(file name, depth factor)`` per hero depth layer, or an empty list for a flat hero."""
+    return list(zip(world['layers'], LAYER_DEPTHS))
+
+
+# ---- Shared chrome: the round menu button and the full-page menu ----
+
+_ICON_OPEN = ('<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" '
+              'stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 7h14M3 13h14"/></svg>')
+_ICON_CLOSE = ('<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" '
+               'stroke-width="1.6" stroke-linecap="round" aria-hidden="true">'
+               '<path d="M4.5 4.5l11 11M15.5 4.5l-11 11"/></svg>')
+
+MENU_BUTTON = ('<button class="mbtn" id="menu-open" aria-label="Open menu" aria-expanded="false" '
+               f'aria-controls="menu">{_ICON_OPEN}</button>')
+
+
+def menu_html(site_name: str, home_href: str, entries: List[Tuple[str, str]],
+              socials: List[Tuple[str, str]], place: str = '') -> str:
+    """Return the full-page menu overlay. Pair it with ``MENU_BUTTON``, ``chrome.css`` and ``chrome.js``.
+
+    Args:
+        site_name: Name shown at the top left of the menu.
+        home_href: Link for the name.
+        entries: ``(label, href)`` menu entries, in order. External links open in a new tab.
+        socials: ``(label, href)`` links for the footer row.
+        place: Short text at the footer's right, for example a city.
+    """
+    def link(label: str, href: str) -> str:
+        ext = ' target="_blank" rel="noopener"' if href.startswith('http') else ''
+        return f'<a href="{html.escape(href)}"{ext}>'
+
+    rows = ''.join(
+        f'{link(label, href)}<span class="m">{i:02d}</span><span class="t">{html.escape(label)}</span></a>'
+        for i, (label, href) in enumerate(entries, 1))
+    foot = ' · '.join(f'{link(label, href)}{html.escape(label)}</a>' for label, href in socials)
+    return (
+        '<div class="menu" id="menu" role="dialog" aria-modal="true" aria-label="Menu" hidden>'
+        f'<div class="menu-top"><a class="n" href="{html.escape(home_href)}">{html.escape(site_name)}</a>'
+        f'<button class="mbtn" id="menu-close" aria-label="Close menu">{_ICON_CLOSE}</button></div>'
+        f'<nav class="menu-list" aria-label="Site">{rows}</nav>'
+        f'<div class="menu-foot"><span>{foot}</span><span>{html.escape(place)}</span></div></div>')

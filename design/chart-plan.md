@@ -209,3 +209,14 @@ The original options and recommendations:
 - **Template refactor.** The 6 Chart.js charts and the `flow` and `timeline` SVG code carry most of the work and the risk. Their colors sit inside JavaScript, not CSS.
 - **Hand-written specs.** In some posts the spec name doesn't match the image, and 10 specs have no `template` key. Phase 5 makes both required, but the existing post specs need a one-time fix before they can be re-rendered.
 - **Priority data.** There are no per-essay traffic numbers in the repo. The triage order is based on surface type, chart count, and recency.
+
+## 8. Findings from the palette examples (2026-12-09)
+
+The examples for decision 2 are in `design/chart-examples/`. Making them showed four things that change this plan:
+
+- **A shortcut for phase 1.** Remapping the hard-coded hex and `rgba()` values at render time themed four templates, including two Chart.js ones, with no leftover navy. That is a fast way to check `legacy-navy` parity, and possibly to ship themed variants before the full `var(--…)` refactor. See `design/chart-examples/src/render-themed.mjs`.
+- **The validator needs an accent-versus-ink check.** In 7 of the 18 worlds the accent is within 1.4:1 of the text color (in `rent-the-loop-build-the-moat` they are identical), so "one accent plus ink tints" doesn't highlight anything there. Checking the accent against the background only, as section 3 says, doesn't catch it. Those worlds need a fallback highlight.
+- **Social sizes need layout work, not only colors.** `feature-compare` and `flow` don't fill a 16:9 frame, the radar panels need a fixed height, and `bar` overflows its frame slightly.
+- **The signature is broken today.** `web/img/logo.webp` no longer exists, so `charts/render.mjs` stamps the URL with no monogram. Inlining `web/img/logo.svg` fixes it and lets the mark take the accent color.
+
+Also: `wordc` works well as the card color on a world's page palette, but the reading palette has no equivalent, so site variants need a derived surface color.

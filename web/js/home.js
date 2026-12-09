@@ -182,8 +182,8 @@
      layoutSprites() measures how far each object may travel before it would leave
      the hero or reach the title block. soften() keeps the motion inside that range.
      ---------------------------------------------------------- */
-  var POINTER_X = 46;   // px per unit of depth at the edge of the window
-  var POINTER_Y = 36;
+  var POINTER_X = 60;   // px per unit of depth at the edge of the window
+  var POINTER_Y = 46;
   var SCROLL_RISE = 0.3; // px per px scrolled, per unit of depth
   var EDGE = 6;          // px kept between an object and the hero's edge
   var TEXT_GAP = 14;     // px kept between an object and the title block
@@ -223,6 +223,12 @@
     var heroRect = hero.getBoundingClientRect();
     var width = hero.clientWidth, height = hero.clientHeight;
     var text = textBox(world, heroRect);
+    var plateEl = world.querySelector('.plate');
+    var plateRect = plateEl && plateEl.getBoundingClientRect();
+    var plate = plateRect && plateRect.width ? {
+      left: plateRect.left - heroRect.left, right: plateRect.right - heroRect.left,
+      top: plateRect.top - heroRect.top, bottom: plateRect.bottom - heroRect.top
+    } : null;
 
     sprites = Array.prototype.map.call(world.querySelectorAll('.sp'), function (el, j) {
       var k = parseFloat(el.getAttribute('data-k')) || 1;
@@ -246,17 +252,28 @@
         if (needX <= needY) minX = Math.max(minX, needX);
         else maxY = Math.min(maxY, -needY);
       }
+      if (plate && el.classList.contains('near')) {
+        // A near object sits in front of the plate. Keep its center at or outside the
+        // plate edge it rests closest to, so it overlaps the edge but never covers the picture.
+        var allow = Math.min(w, h) * 0.1;
+        var dl = cx - plate.left, dr = plate.right - cx, dt = cy - plate.top, db = plate.bottom - cy;
+        var side = Math.min(dl, dr, dt, db);
+        if (side === dr) minX = Math.max(minX, plate.right - allow - cx);
+        else if (side === dl) maxX = Math.min(maxX, plate.left + allow - cx);
+        else if (side === db) minY = Math.max(minY, plate.bottom - allow - cy);
+        else maxY = Math.min(maxY, plate.top + allow - cy);
+      }
       // Staying inside the hero wins over clearing the text.
       if (minX > maxX) minX = maxX;
       if (maxY < minY) maxY = minY;
       // A resting position outside the allowed range gets a fixed push back into it.
       var pushX = clamp(0, minX, maxX), pushY = clamp(0, minY, maxY);
 
-      var drift = 4 + 3 * k; // px. Nearer objects drift a little more.
+      var drift = 5.5 + 4 * k; // px. Nearer objects drift a little more.
       return {
         el: el, k: k, r: r, pushX: pushX, pushY: pushY,
         loX: minX - pushX, hiX: maxX - pushX, loY: minY - pushY, hiY: maxY - pushY,
-        driftX: drift * 0.6, driftY: drift, driftR: Math.min(2, 1 + 0.5 * k),
+        driftX: drift * 0.6, driftY: drift, driftR: Math.min(2.6, 1.3 + 0.6 * k),
         // Each object gets its own periods (in seconds) and phase, so they never move in step.
         speedX: 6.283 / (8.5 + (j % 3) * 1.3), speedY: 6.283 / (6 + (j % 4) * 1.1),
         speedR: 6.283 / (9.5 + (j % 5) * 0.9), phase: j * 2.4

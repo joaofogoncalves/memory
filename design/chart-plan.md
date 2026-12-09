@@ -1,6 +1,6 @@
 # Chart theming plan for the essay redesign
 
-Status: plan only, nothing built. Written 2026-12-09, when 5 of the 18 worlds existed in `config/worlds.yaml`.
+Status: plan only, nothing built. Written 2026-12-09, when 5 of the 18 worlds existed in `config/worlds.yaml`. Decisions recorded 2026-12-09 (see section 6); decision 2 is still open.
 
 ## Summary
 
@@ -170,7 +170,22 @@ Keep every published chart file where it is, unchanged. Add a themed copy for th
 | 5. Authoring workflow: both skills, `README.md`, `CLAUDE.md` | Half a day | New posts and articles produce themed variants and a social export on their own. |
 | 6. Optional: specs for the 8 older light charts | 1 to 1.5 days | Three of the oldest essays match their worlds. |
 
-## 6. Decisions for you
+## 6. Decisions
+
+Decided on 2026-12-09:
+
+| # | Decision | Outcome |
+|---|---|---|
+| 1 | Title inside the image, or in HTML? | HTML for site variants; baked in for social exports |
+| 2 | Palette for social, RSS, and Substack exports | **Open.** Choosing between (a) one house theme and (b) each essay's world, after reviewing the examples in `design/chart-examples/` |
+| 3 | Commit variants, or render in CI? | Commit them |
+| 4 | Per-world or neutral variants? | Per-world |
+| 5 | Rebuild specs for the 8 older light charts? | Not now; plate them |
+| 6 | Narrow variants, or pinch to zoom? | Narrow variants, except `timeline`, which scrolls sideways |
+| 7 | Short-form posts | `legacy-navy` until the post pages are redesigned |
+
+The original options and recommendations:
+
 
 1. **Title inside the image, or in HTML?** Recommended: HTML for site variants. The essay's own type sets the title, the text is real and accessible, and the image gets smaller. Social exports keep the title baked in.
 2. **Palette for social, RSS, and Substack exports.** The options:

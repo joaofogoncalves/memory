@@ -81,7 +81,7 @@ Use when they clarify a concept that words alone make clunky. The existing artic
 - Flow diagrams for processes (Motivation Internalization Pathway)
 - Photographic hero images (the `/article` skill has the hero guidance; a hero is a photograph of a real scene, not an illustration)
 
-Diagram and chart style: clean and minimal. Text readable. No decorative flourishes. Charts come from `charts/render.mjs`, which has one theme today (the legacy dark navy and teal); essay pages show them as framed plates. Theming charts per essay world is planned but not built yet (see `design/chart-plan.md`).
+Diagram and chart style: clean and minimal. Text readable. No decorative flourishes. Charts come from `charts/render.mjs`. On the essay page each chart is drawn in the essay's world colors, with its title as text above it; the file that goes to feeds is in the house theme (Riso Ink) with the title baked in. The `/article` skill has the workflow.
 
 ### What to avoid in articles
 

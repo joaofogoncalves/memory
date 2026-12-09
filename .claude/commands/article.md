@@ -191,18 +191,25 @@ Every article visual is either a **chart** (rendered from data via `charts/`) or
 - An abstract metaphor with no structured data
 - A scene or illustration
 
-**Always generate a hero.** The hero is a photograph-style AI image (it's the mood piece). The site shows it as a tilted plate on the essay's ground color, and a chart makes a poor plate: it stays flat, its small text is unreadable at thumbnail size, and it carries the chart theme onto a page that has its own colors. If the thesis is a single chart-like shape, make that chart the first figure in the body and still give the essay a photographic hero. A chart as the hero is an exception the user has to ask for (see "Exceptions and what they cost" in Step 5b).
+**Always generate a hero.** The hero is a photograph-style AI image (it's the mood piece). The site shows it as a tilted plate on the essay's ground color, and a chart makes a poor plate: it stays flat, its small text is unreadable at thumbnail size, and its published file carries the house chart theme onto a ground that has its own colors. If the thesis is a single chart-like shape, make that chart the first figure in the body and still give the essay a photographic hero. A chart as the hero is an exception the user has to ask for (see "Exceptions and what they cost" in Step 5b).
 
 ### Available chart templates
 
 Before proposing a section visual, scan `charts/templates/` and consider if any fit:
 
 - `bar` — descending / ascending categorical comparison, funnel
+- `stacked-bar`: horizontal stacked bars, one row per category, with totals
 - `stat-compare` — two big numbers with an arrow (access vs maturity, before vs after)
 - `quadrant` — 2×2 framing with labeled regions
 - `line` — multi-series trend over time
+- `radar`: small-multiple radar charts on shared axes
+- `cards`: a row of labelled concept cards, for the named parts of a framework
+- `feature-compare`: two cards with a label and a bullet list each, for two paths or before and after
+- `grid-diff`: before/after grid of labeled cards with the new items highlighted
 - `flow` — horizontal or vertical pipeline with optional parallel tracks, gate labels, highlighted stage (set `orientation: "vertical"` for narrow columns / vertical reading)
 - `timeline` — stacked tracks with point or span events along a time-of-day or date axis
+
+`charts/README.md` has the data shape of each one.
 
 If a planned section visual maps to one of these, generate a **chart spec** (see Step 5b).
 
@@ -238,31 +245,42 @@ For each visual decided in Step 5, produce **either** a chart spec (if it maps t
 
 ### Chart specs
 
-For each chart, save a JSON spec to `content/articles/YYYY/MM/DD-slug/media/<name>.json`. The JSON must set `template` to the template name and match the shape documented in `charts/README.md`.
+For each chart, save a JSON spec to `content/articles/YYYY/MM/DD-slug/media/<name>.json`. Settle the slug and the directory name first (Step 6, items 1 and 2), because the world key and the chart commands use them. The JSON must set `template` to the template name and match the shape documented in `charts/README.md`.
 
-**Spec hygiene (required):** the spec and its output share one base name (`media/<name>.json` renders to `media/<name>.webp`), and the spec always includes the `template` key. A chart can only be re-rendered later if its spec is findable and names its template.
+**Spec hygiene (required):**
 
-**Chart theme:** the renderer has one theme today, the legacy dark navy and teal. Essay pages show each chart as a framed plate on the world's reading surface. Theming charts per world is planned but not built yet (see `design/chart-plan.md`), so don't override colors in the spec to imitate the essay's world.
+- The spec and its output share one base name (`media/<name>.json` renders to `media/<name>.webp`), and the spec always includes the `template` key. `web/charts.py` pairs them by name, and a chart can only be re-rendered later if its spec is findable and names its template.
+- No hex colors in the spec. The same spec is rendered in two themes (below), so where it takes a color, name a role (`accent`, `rest`, `rest2`, `ink`, `dim`) or leave the color out. One highlighted item per chart. Don't override colors to imitate the essay's world.
+- `title`, `subtitle`, and `caption` or `source` are reader-facing. The published file has them baked in, and the essay page sets them as text around the chart. Write the title as the chart's claim, and say where the numbers come from.
+- Add an `alt` key (one sentence: what the chart shows and what it means). The page uses the alt text of the markdown image first and falls back to this.
 
-Default dimensions when rendering (`charts/README.md` has a sample command for each template):
-- `flow` horizontal — `--width 1800 --height 620`
-- `flow` vertical — `--width 1200 --height 900`
-- `timeline` — `--width 1800 --height 620` (shorter if few tracks)
-- `bar` / `line` — `--width 1600 --height 900`
-- `stat-compare` — `--width 1600 --height 900`
-- `quadrant` — `--width 1600 --height 900`
+**One spec, two renders:**
 
-After saving each spec, render it:
+| File | Theme | Made by | Seen by |
+|---|---|---|---|
+| `media/<name>.webp`, the published file | House (Riso Ink), at a social size, with title, source line, and signature baked in | You, now, with `charts/render.mjs` | RSS readers, a post that promotes the essay, and the essay page as a fallback when the variants are missing |
+| `media/site/<name>.<hash>.webp` and its `.m` and `.n` siblings, the site variants | The essay's world (the `read` palette in `config/worlds.yaml`), with no title in the image | `web/charts.py`, in Step 6, once the world entry and `article.md` exist | Readers of the essay page |
+
+The published file is permanent once the essay is published, like the hero. The site variants are not: `web/charts.py` renders them again whenever the spec or the world's reading palette changes.
+
+After saving each spec, render the published file from the repo root:
 
 ```bash
 node charts/render.mjs \
-  --template <name> \
   --data content/articles/YYYY/MM/DD-slug/media/<name>.json \
   --output content/articles/YYYY/MM/DD-slug/media/<name>.webp \
-  --width <w> --height <h>
+  --theme house --size social-wide
 ```
 
-Reference the rendered `.webp` in the article body as a standard markdown image.
+`--theme house` is required: the renderer's default is still `legacy-navy`, the old dark navy and teal. `social-wide` is a 1600×900 frame and fits most charts. Use `--size social-square` (1200×1200) for a chart that is square by nature, and `--size social-portrait` (1080×1350) for a chart with many rows or when the renderer prints `this chart is dense for a 1600x900 frame`. Don't pass `--width`, `--height`, or `--scale` with a size preset: an explicit value replaces the preset's frame. Read each rendered file before you show it.
+
+Reference the rendered `.webp` in the article body as a standard markdown image, with real alt text in the brackets: `![What the chart shows](media/<name>.webp)`. Don't repeat the chart's title as a caption or a heading in the body, because the figure prints the spec's title and subtitle above the chart. An italic line right under the image, in the same paragraph, is added to the figure's note. For a chart that needs width (a long `flow`, a `timeline`, a `grid-diff`, a many-row `stacked-bar`), put the image in a `::: wide` block so it breaks out of the reading column:
+
+```markdown
+::: wide
+![What the chart shows](media/<name>.webp)
+:::
+```
 
 **If a section visual has no matching template**, do NOT silently fall back. Surface it to the user with AskUserQuestion:
 - "Add a new `<name>` template to `charts/`" — describe the proposed geometry, data shape, and sample JSON in the question body
@@ -271,17 +289,17 @@ Reference the rendered `.webp` in the article body as a standard markdown image.
 
 ### AI image prompts
 
-Generate prompts following the visual taste profile from `taste.md`.
+Generate prompts with the rules in this step. `taste.md` supplies the anti-patterns (what not to make). It does not set a palette: the hero takes its color direction from Step 5a, and a section diagram takes the essay's reading palette.
 
 ### Website image specs
 
-Inline images display on the site at **720px content width** (2x retina = 1440px). The hero is shown in several crops; "Hero safe area" below has the numbers.
+Inline images display on the site at **720px content width** (2x retina = 1440px), or 880px in a `::: wide` block. An inline image is never cropped: the page shows it whole, in a rounded frame on the reading surface. The hero is shown in several crops; "Hero safe area" below has the numbers. Rendered charts take their size from `--size`, not from this table.
 
 | Image type | Dimensions | Ratio | Format | Usage |
 |-----------|-----------|-------|--------|-------|
-| Hero image | **1440×900px** | 16:10 | JPG or PNG, opaque | Essay page plate, homepage world plate, picker thumbnail and card, archive card, Open Graph image, LinkedIn and X posts |
-| Section diagram | **1440×900px** | 16:10 | PNG | Inline content image, sharp text |
-| Square diagram | **1200×1200px** | 1:1 | PNG | When content demands square (flowcharts, comparisons) |
+| Hero image | **1440×900px** | 16:10 | JPG or PNG, opaque | Essay page plate, homepage world plate, picker thumbnail and card, small plates on the Articles archive, topic pages, the "Next essay" block, and the "Full piece" card of a post, Open Graph image, LinkedIn and X posts |
+| Section diagram | **1440×900px** | 16:10 | PNG, opaque | Inline content image, sharp text |
+| Square diagram | **1200×1200px** | 1:1 | PNG, opaque | When content demands square (flowcharts, comparisons) |
 
 ### Hero image prompt
 
@@ -289,20 +307,20 @@ What the hero is:
 
 - It captures the article's core tension or theme in one real scene.
 - Dimensions: **1440×900px (16:10)**.
-- **Heroes are NOT bound by any site or chart palette.** Charts come out in the renderer's legacy dark navy and teal theme, and AI-prompted section diagrams follow taste.md. The hero is the mood piece for the article. Its one color constraint is the pairing from Step 5a: it must stand apart from its own ground color.
+- **Heroes are NOT bound by any site or chart palette.** Charts take their colors from a renderer theme, and AI-prompted section diagrams take the essay's reading palette (see "Section image prompts"). The hero is the mood piece for the article. Its one color constraint is the pairing from Step 5a: it must stand apart from its own ground color.
 - **The hero is permanent once the essay is published.** It is in use on social networks after that, so it is never regenerated, re-encoded, or replaced. Settle it, look at it as a plate, and split it into layers while the essay is still a draft.
 - **Default to cinematic photography, not painting.** The heroes that land on this site look like photographs or photo-real renders: architectural interiors, documentary-style scenes, real objects with real light. Think *The New Yorker* photo essays, Wired feature photography, Apple product-site art direction, Edward Burtynsky, Gregory Crewdson — a real place or object, shot with intent. Not an illustration of one.
 - **Avoid language that invites painterly output:** "editorial painting," "painterly brushwork," "visible texture," "illustration," "digital painting," "artist's rendering." These consistently produce soft, watercolor-flavored images that read as generic AI art. Instead, write the prompt as a photograph: lens, lighting, camera distance, time of day.
 - **Prompt scaffolding that works** (mix and match): photorealistic wide shot · architectural/interior photography · shallow depth of field · natural window light · golden hour · overhead perspective · long exposure · 35mm / 50mm / wide-angle · cinematic color grade · documentary style · muted saturation · matte finish (not glossy).
 - **When the concept resists photography** (a metaphor with no physical referent), prefer a real object or scene that stands in for the idea over an illustration of the idea. A quiet workshop photographed at dawn beats a painting of industriousness.
-- Inline section images (diagrams, comparisons, schematics) DO follow taste.md, which describes the legacy dark navy and teal diagram style. That palette is no longer the site's look: an essay page takes its colors from the essay's world (Step 5c) and shows the diagram as a framed plate.
+- Inline section images (diagrams, comparisons, schematics) are not mood pieces. They follow the rules in "Section image prompts" below, not the hero rules.
 
 #### Hero defaults
 
 These are defaults, and each has a reason. They leave the scene, the light, the lens, and the palette free. If every hero starts to look alike, change the scene, not the defaults.
 
 1. **Three planes.** A background space, one main subject in the middle distance, and one object much nearer the camera at an edge. The site cuts the hero into those three layers and moves them with the pointer. A hero without separable planes stays flat. Vary the near object and the edge it enters from, so it doesn't become a habit.
-2. **Subject in the safe area** (next section). The same file is cropped five ways.
+2. **Subject in the safe area** (next section). The same file is shown in several crops.
 3. **One light source with a direction.** A scene lit evenly from everywhere looks like stock photography. Say where the light comes from and what it falls on.
 4. **Present-day.** The essays are about work now, and the world's floating objects are present-day things. The scene decides this more than the word does: a tailor's workshop or a brass control room comes out as heritage whatever the prompt says. An old place photographed as it is today (a library, a stone doorway) is present-day. A period scene is not.
 5. **People stay anonymous.** No people, hands only, a figure seen from behind, or a small figure at a distance. No face toward the camera. Generated faces are the first thing that looks wrong, the layer split tends to repaint them, and a floating object can land on one.
@@ -319,7 +337,7 @@ How each context crops a 16:10 hero:
 | Plate, homepage and essay page | The image is zoomed 1.05 to 1.14 inside the plate and shifts with the pointer. Each edge loses up to about 8%. The nearest layer loses up to about 12%. |
 | Picker thumbnail, homepage | The centered square (the middle 62.5% of the width), shown as a circle 54 px across |
 | Essay card, homepage | The middle 76% of the width and about 83% of the height |
-| Archive card | The full width and the middle 80% of the height (2:1) |
+| Small plate: Articles archive and topic page tiles, the "Next essay" block, the "Full piece" card on a post page | The whole hero at 16:10, small, on the essay's ground color. On phones, a topic page cuts it to 4:3 (the middle 83% of the width). |
 | Link preview on social networks | The full width and about the middle 84% of the height (1.91:1) |
 
 The rule for the prompt writer:
@@ -376,6 +394,10 @@ There is no exception for a transparent background or for replacing a published 
 - Diagrams, infographics, or conceptual illustrations
 - Dimensions: **1440×900px (16:10)** for illustrations, **1200×1200px (1:1)** for square diagrams
 - Reference the specific section content they accompany
+- **A diagram with labels or numbers is a chart first.** Prompt one only when no template fits and the user chose "Fall back to an AI image prompt". An AI-drawn diagram has one file for every surface: it can't be re-themed, it has no phone layout and no data table, and image models misspell labels.
+- **Palette for an AI-prompted diagram: the essay's reading palette.** The essay page shows the image whole, as a framed plate on the reading surface, so brief it in the `read` colors of the world from Step 5c: `read.bg` as the opaque background, `read.text` for every line, shape, and label, and `read.accent` for the one thing the diagram highlights. Give the hex values in the prompt. No other colors, no gradients, and no blue, teal, cyan, or navy. The reading palette is only approved in Step 5c, so in this step write the prompt with the three roles named, and fill in the hex values before you save `image-prompts.md` in Step 6. The same file reaches RSS readers and the Substack import, where it reads as a self-contained card.
+- **A section illustration** (a scene, not a diagram) follows the hero defaults that still apply: present-day, one light source, no text, no blue cast, opaque.
+- `style/taste.md` describes what past images looked like. Where it names navy and teal for diagrams, this section wins.
 
 ### Prompt format
 Write the hero prompt with the skeleton above. Write each section image prompt as 2-4 sentences covering:
@@ -388,7 +410,7 @@ Write the hero prompt with the skeleton above. Write each section image prompt a
 End each prompt with: `Format: [width]x[height]px ([aspect ratio]) · [file type]`
 
 ### Show prompts and iterate
-Start with the pairing from Step 5a, as regular text: the scene in one sentence, how it differs from each of the newest four heroes, the word, the ground color, the hero's color direction, and any exception taken with its cost. Then present the chart specs and image prompts together with AskUserQuestion:
+Start with the pairing from Step 5a, as regular text: the scene in one sentence, how it differs from each of the newest four heroes, the word, the ground color, the hero's color direction, and any exception taken with its cost. Then present the chart specs (with each rendered published file) and image prompts together with AskUserQuestion:
 - "All good" — proceed to the world (Step 5c)
 - "Revise" — user provides feedback on the scene, the ground, a prompt, or a chart
 - "Skip images" — continue without images or charts
@@ -397,7 +419,7 @@ If the user changes the ground, redo the hero's color direction and the Color pa
 
 ## Step 5c: Propose the essay's world
 
-Every essay has a **world**: the look the homepage and the essay page give it. A world is a page palette, a reading-surface palette, one giant background word, a tag line, 6 to 9 floating objects, and optionally the hero cut into three depth layers. Values live in `config/worlds.yaml`; images live in `web/img/worlds/<key>/`. `design/tools/README.md` is the full procedure. Read it before this step.
+Every essay has a **world**: the look the homepage and the essay page give it. A world is a page palette, a reading-surface palette, one giant background word, a tag line, 6 to 9 floating objects, and optionally the hero cut into three depth layers. The rest of the site (the Articles archive, topic pages, the Posts list, post pages, About, Work, Now) has one fixed look, the house world, and shows an essay there as a small tile or a two-color mark in its world's `ground` and `accent`. The reading palette is also the theme of the essay's charts on the site. Values live in `config/worlds.yaml`; images live in `web/img/worlds/<key>/`. `design/tools/README.md` is the full procedure. Read it before this step.
 
 The key is the slug you generate in Step 6 (the directory name without its `DD-` prefix), so `/publish` can rename the directory without breaking the world. Drafts render with their world too, so the draft review link shows it.
 
@@ -408,7 +430,7 @@ Read `config/worlds.yaml` (the comment at the top explains each field) and propo
 - **`word`**: one word, 4 to 9 letters, that names the essay's subject. No other world may use it. Check the existing entries.
 - **`tag`**: a short line shown in the accent color above the title. Keep it about as long as the existing ones.
 - **Page palette** (`ground`, `wordc`, `text`, `dim`, `accent`, `on`): `wordc` is a near-tone of `ground`. `accent` is also the menu page color, and `on` is the text color on it.
-- **Reading palette** (`read`: `bg`, `text`, `dim`, `line`, `accent`): a dark world reads dark. A saturated or light world reads on warm paper.
+- **Reading palette** (`read`: `bg`, `text`, `dim`, `line`, `accent`): a dark world reads dark. A saturated or light world reads on warm paper. The essay's charts are drawn in these colors, with `read.accent` as the one highlight. When `read.accent` is close to `read.text`, the renderer highlights with solid ink blocks instead, which is fine.
 
 Rules:
 
@@ -473,7 +495,7 @@ Read the PNG and check:
 
 - **On the ground:** the plate's edges differ clearly from the ground. No dark on dark, no pale on pale, no hero in the ground's own hue.
 - **Picker thumbnail at real size:** you can tell what it is, and it doesn't look like any of the newest four.
-- **Card, archive card, and link preview:** the subject is whole in each.
+- **Card and link preview:** the subject is whole in each. The strip also has an "Archive card" box with a 2:1 crop. The site no longer uses that crop (the archive shows the whole hero as a small plate), so a subject cut there is not a failure.
 - **Planes:** you can name the background, the subject, and the near object, and they don't tangle. If you can't, the hero is flat: choose between that and another candidate.
 - **Defaults:** no text, no face toward the camera, no blue cast, present-day. An approved exception is fine.
 - **It still looks like a photograph somebody chose:** one light, one moment. If it reads as stock, change the scene in the prompt. Don't loosen the checks.
@@ -535,8 +557,18 @@ draft: true
 
 **Optional — FAQ section for snippet eligibility.** If the article naturally answers 3+ recurring questions about its topic (often surfaced by the People Also Ask box in Step 2.6), add a `## FAQ` section near the bottom with `### Question?` H3s and a short paragraph answer under each. The build pipeline auto-emits FAQPage JSON-LD when it detects this pattern, which can earn rich-result placement. Don't fabricate questions to game it — the FAQ has to read as a genuine extension of the piece, not a tacked-on SEO tail.
 
-4. Chart specs (`media/<name>.json`) and rendered `.webp` files are already saved from Step 5b. Include inline references (`![caption](media/<name>.webp)`) in the article body at the relevant sections.
-5. If AI image prompts were generated, save them as `content/articles/YYYY/MM/DD-slug/image-prompts.md`:
+5. Chart specs (`media/<name>.json`) and the published `.webp` files are already saved from Step 5b. Include inline references (`![alt text](media/<name>.webp)`, in a `::: wide` block where the chart needs width) in the article body at the relevant sections.
+6. **Render the charts' site variants.** Do this after `article.md` is saved and the world entry is in `config/worlds.yaml`, because the variants take the world's reading palette, and a chart in a `::: wide` block is drawn wider:
+
+   ```bash
+   uv run python web/charts.py --only <slug>
+   uv run python web/charts.py --check
+   ```
+
+   The first command writes `media/site/<name>.<hash>.webp` (the page width), `.n.webp` (phones; a `timeline` has none and scrolls sideways), and for a chart in a `::: wide` block `.m.webp` (the column width). The second must print `All chart variants are current.` The files are committed with the article. If the world was skipped in Step 5c, the variants take the default world's palette and go stale when the entry is added.
+
+   Run `uv run python web/charts.py` again whenever one of these changes: a spec, the world's `read` palette, or whether a chart sits in a `::: wide` block. The hash in the file name changes, and the old files are deleted. A stale or missing variant does not break the page: the build shows the published file and prints a warning.
+7. If AI image prompts were generated, save them as `content/articles/YYYY/MM/DD-slug/image-prompts.md`:
 
 ```markdown
 # Image Prompts
@@ -623,9 +655,19 @@ Tell the user:
 - Critique prompt saved to `content/articles/[path]/critique-prompt.md` — paste it into another AI before publishing to catch weak spots
 - Image prompts saved to `content/articles/[path]/image-prompts.md` (if generated)
 - World: the entry added to `config/worlds.yaml` and the images written to `web/img/worlds/[key]/`, or which part was skipped and what the page shows without it (see Step 5c)
+- Charts: the published files and their specs in `media/`, the site variants in `media/site/`, and the result of `uv run python web/charts.py --check`
 - Remind: "To rebuild the site with this article: `uv run python web/build.py`"
 - Remind: "When ready to promote on LinkedIn and X, run `/post [article-url]`"
 - Remind: "When ready to publish, run `/publish [slug]` — it flips the draft flag and renames the directory to today's date"
 - Remind: "After publishing to Substack, update `substack_url` in the article frontmatter"
 - Hero: the file saved to `media/hero.jpg` and how it did in the plate preview, or that it is still a prompt
 - Remind, when the hero is still a prompt: "After generating the hero, save it to the `media/` folder and update `hero_image` in frontmatter. Then look at it as a plate on its ground (`node design/tools/preview_world.mjs`) and split it into layers before you publish: a published hero is never regenerated, re-encoded, or replaced."
+
+Before you finish, go through this list and say which items are open. `/publish` checks the world and the charts again, but the hero items can only be fixed while the essay is a draft.
+
+- [ ] **World entry:** the essay has an entry in `config/worlds.yaml`, and the contrast ratios were computed.
+- [ ] **Objects:** six to nine sprites in `web/img/worlds/[key]/`, checked on the ground color.
+- [ ] **Hero as a plate:** the hero file exists, `hero_image` is set, and the plate preview passed every check.
+- [ ] **Split:** the hero is split into three layers, or marked flat on purpose.
+- [ ] **Charts current:** every chart has a spec with a `template` key and no hex colors, a published file in the house theme, and current site variants (`uv run python web/charts.py --check`).
+- [ ] **Draft preview:** `uv run python web/build.py` ran without a chart warning, and the draft page at the `/articles/drafts/<token>/` path it prints was looked at: the plate, the objects, each chart figure at desktop and phone width, and each data table.

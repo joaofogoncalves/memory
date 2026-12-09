@@ -1,10 +1,10 @@
 ---
 argument-hint: [job description URL or text] (optional, for tailored CV)
-description: Generate a styled PDF of the CV in the brutalist dark theme the About page uses
+description: Generate a styled PDF of the CV in its own brutalist dark theme
 allowed-tools: Read, Skill, WebFetch
 ---
 
-Generate a PDF version of the user's CV, styled in the brutalist dark theme that the About page still uses. (The homepage and essay pages moved to the worlds design; the CV keeps its own dark theme.) Uses native PDF creation via `document-skills:pdf` — no HTML-to-PDF conversion.
+Generate a PDF version of the user's CV, styled in the CV's own brutalist dark theme. This theme is the look the website had before its redesign. No page of the site uses it now: the About page, which links to the PDF, is in the house world (Riso Ink). The CV keeps the dark theme until the owner decides to restyle it. Uses native PDF creation via `document-skills:pdf` — no HTML-to-PDF conversion.
 
 ## Arguments
 

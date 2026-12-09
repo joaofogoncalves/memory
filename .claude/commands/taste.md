@@ -109,6 +109,12 @@ Apply tiered recency weighting:
 
 Analyze the descriptions for patterns and write `taste.md` to `style/`.
 
+The profile keeps three things apart, because each has its own source of truth and `/post` and `/article` read this file when they write image prompts:
+
+1. **Hero images** are mood pieces. Record what the heroes in the archive look like (subject, light, medium), as observation. The rules for a new hero are in `.claude/commands/article.md` (Step 5a and "Hero image prompt"), and they win.
+2. **Charts and diagrams** take their colors from a renderer theme, never from this file: the essay's world on an essay page, and the house theme (Riso Ink) on post pages and in every file that goes to a feed. Read `charts/README.md` ("Themes") for the current themes. Older images in the archive are in the renderer's previous dark navy and teal theme. Describe that as what older charts looked like, not as a rule for new ones.
+3. **The site's own look** is not something the images decide. Read `config/worlds.yaml` and state it in two lines: each essay has a world (its own palette), and every other page uses the house world named under `house:`.
+
 **Output structure:**
 
 ```markdown
@@ -133,8 +139,19 @@ You share images on LinkedIn that follow these patterns. Use this guide when sel
 [Where screenshots come from: LinkedIn, Twitter, articles, etc.]
 [Any recurring sources or formats]
 
+## Hero Images
+[What the essay heroes in the archive look like: subject, light, medium. Observation only.]
+[One line that points to the hero rules in `.claude/commands/article.md`]
+
+## Charts and Diagrams
+[Which templates and shapes recur: comparisons, flows, quadrants, one highlight per chart]
+[Where the colors come from: the essay's world on the site, the house theme (Riso Ink) in feeds. No palette of its own here.]
+
+## The Site's Look
+[Two lines from `config/worlds.yaml`: per-essay worlds, and the house world for every other page]
+
 ## Branding and Consistency
-[Recurring visual elements if any]
+[Recurring visual elements if any: the signature (the logo from `web/img/logo.svg` and the site URL) that `charts/render.mjs` adds]
 [Consistency level: highly curated vs organic/varied]
 
 ## What NOT To Share
@@ -152,7 +169,9 @@ Last updated: [today's date]
 - Keep under ~100 lines
 - Include anti-patterns section
 - Note the generation metadata
-- Describe palettes as what the images show. Don't call navy and teal "the site's palette" or the brand: that is the chart renderer's legacy theme, which post pages still use. The homepage and essay pages take their colors from per-essay worlds, and chart theming is not built yet (see `design/chart-plan.md`).
+- Describe palettes as what the images show. Never write a palette as a directive for new charts, diagrams, or heroes, and never call navy and teal the site's palette, the brand, or a "studio identity": that was the chart renderer's previous theme (`legacy-navy`). No page uses it now.
+- No directive may ask for blue, teal, cyan, or navy, or for "dark mode by default", in an image you make. Dark-mode screenshots of other people's posts are source material and stay as they are.
+- Keep the three sections above (heroes, charts and diagrams, the site's look) separate. Don't merge them into one "color tendencies" line.
 
 ## Step 6: Confirm completion
 

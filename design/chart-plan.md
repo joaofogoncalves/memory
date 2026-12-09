@@ -1,6 +1,52 @@
 # Chart theming plan for the essay redesign
 
-Status: plan only, nothing built. Written 2026-12-09, when 5 of the 18 worlds existed in `config/worlds.yaml`. Decisions recorded 2026-12-09 (see section 6); the choice of house theme is still open.
+Status: built on 2026-12-09, the day the plan was written. The text from "Summary" down is the plan as written, kept as the record. It says "nothing built" and "still open" in places, and it describes the renderer and the site before the work. For how things work now, read `charts/README.md`.
+
+## What was built
+
+**Shipped**
+
+- **Themes.** `charts/theme.js` is the single source of colors, fonts, and shapes, and the 14 templates hold no color values. Three kinds of theme: `legacy-navy` (the old look, still the CLI default), `house`, and a world theme built from an essay's reading palette. The validator checks the accent against the ground and against the ink, and falls back to solid ink highlights (sections 8 and 9).
+- **The house theme is Riso Ink** (decision 2): grey-green stock, near-black ink, a solid ink highlight, and mustard as the only second color. It is the same palette as the house world in `config/worlds.yaml`, which every page that is not the homepage or an essay uses.
+- **Renderer flags.** `--theme`, `--bare`, `--size` (`site`, `site-wide`, `site-narrow`, `social-wide`, `social-square`, `social-portrait`), `--batch`, `--lossless`, and a working `--no-signature`. The renderer waits for the fonts before a chart draws, and the signature inlines `web/img/logo.svg`.
+- **Site variants.** `web/charts.py` finds each chart with a spec, renders bare copies into `media/site/` under a hashed name, and deletes old hashes. `--check` lists stale charts. The variants are committed (decision 3), per world for essays (decision 4). On 2026-12-09 it covered 41 charts: 30 in articles and 11 in posts.
+- **Figures.** `charts.chart_figures()` swaps each chart image for a `<figure class="chart">` with a `<picture>`, the title and subtitle as HTML (decision 1), a note, and a data table for `bar`, `line`, `stacked-bar`, `radar`, and `stat-compare`. Styles are in `web/css/charts.css`.
+- **Narrow layouts** for every template except `timeline`, which scrolls sideways (decision 6).
+- **Social frames.** The social sizes are exact frames with the title, source line, and signature baked in, and `article-card`, `quote-card`, and `quote-classic` have their own layouts in the house theme.
+- **Plates.** The 11 charts and diagrams with no spec are listed under `plates:` in `charts/spec-map.yaml`. The build marks each with a `data-plate` attribute, and the page frames it (decision 5).
+- **Skills and docs.** `/article`, `/post`, and `/publish` use the house theme for published files, run `web/charts.py`, and check for stale variants. `charts/README.md` and `CLAUDE.md` describe the result.
+
+**Built differently from the plan**
+
+- **Post charts use the house theme on the site**, not `legacy-navy`. Decision 7 said to wait for the post pages to be redesigned, and they were redesigned the same day.
+- **A mid-width variant** (`.m.webp`) was added for charts in a `::: wide` block. The page serves it up to 1240 px, where the essay has one column.
+- **`charts/spec-map.yaml` replaced the one-time fix of old specs.** Old post specs keep their names. The map pairs each one with the image it made and supplies a missing `template`. An article chart is still found by a spec with the same base name. A post chart is found only through the map.
+- **Old hex colors in specs are mapped to roles at render time.** No spec was edited.
+- **Plates are an attribute on the image** (`data-plate`), not a `<figure class="plate">`. Light charts get a backing color, not `mix-blend-mode: multiply`.
+- **A failed contrast check does not stop the render.** The validator switches the highlight and prints what it did.
+
+**Not built**
+
+- Local copies of Chart.js and the fonts (`charts/vendor/`). Rendering still needs network access.
+- The `render: {width, height, scale}` block and the `summary` field in specs. The size comes from `--size`. `alt` is read when the page has no alt text of its own.
+- A text list for `flow`, `feature-compare`, and `timeline` charts. Only the five number templates get a data table.
+- A fixed categorical set checked for color blindness, and a sequential ramp. Charts use one highlight and tints of the `rest` color.
+- An HTML table for the text table inside `autonomy-dial`.
+- Specs for the 8 older light charts (decision 5: not now).
+- A check of the Substack import, and a build flag to serve the social export during an import (section 7). `/publish` tells the owner what to check in the imported draft.
+
+**Where the code is**
+
+| Part | Files |
+|---|---|
+| Renderer, themes, templates | `charts/render.mjs`, `charts/theme.js`, `charts/templates/`, `charts/README.md` |
+| Pairs and plates | `charts/spec-map.yaml` |
+| Variants, figures, data tables | `web/charts.py` |
+| Figure and plate styles | `web/css/charts.css` |
+| Build hooks | `web/build.py`: `_essay_body()`, `_post_media()`, `_post_chart_html()`, `_post_figure_html()`, `copy_media()`, `copy_article_media()` |
+| Examples made for the decisions | `design/chart-examples/` |
+| Workflow | `.claude/commands/article.md`, `post.md`, `publish.md` |
+
 
 ## Summary
 

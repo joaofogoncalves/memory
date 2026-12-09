@@ -141,6 +141,10 @@ const FRAME_THIN = 0.5, FRAME_BOOST = 1.3;
 const BARE_CSS = `
   .bare .title, .bare .subtitle, .bare .caption, .bare .header { display: none !important; }
 `;
+const TRANSPARENT_CSS = `
+  html, body { background: transparent !important; }
+  #chart-container { background: transparent !important; }
+`;
 // Social frames: the chart takes the height the frame has for it. Each template says which part stretches.
 const FIT_CSS = `
   .fit #chart-container { height: var(--fit-h) !important; min-height: 0 !important; box-sizing: border-box; }
@@ -285,6 +289,7 @@ async function renderFramed(browser, { job, theme, data, spec, htmlRaw, template
     const frame = await frameCtx.newPage();
     await frame.setContent(frameHtml(theme, spec, { W, H, signature, logoSvg: await loadLogo() }), { waitUntil: 'networkidle' });
     await frame.evaluate(() => document.fonts.ready);
+    if (job.transparent) await frame.addStyleTag({ content: TRANSPARENT_CSS });
     const slot = await frame.evaluate(() => { const r = document.getElementById('slot').getBoundingClientRect(); return { w: r.width, h: r.height }; });
 
     // Measure the chart's natural height at each candidate width and keep the best fit.
@@ -358,9 +363,10 @@ async function renderFramed(browser, { job, theme, data, spec, htmlRaw, template
     await settle(chart);
     await chart.waitForTimeout(200);
     if (failed.length) console.warn(`  network loads failed (fonts or Chart.js may be missing): ${failed.join(', ')}`);
+    if (job.transparent) await chart.addStyleTag({ content: TRANSPARENT_CSS });
     const container = await chart.$('#chart-container');
     const box = await container.boundingBox();
-    const png = await container.screenshot({ type: 'png' });
+    const png = await container.screenshot({ type: 'png', omitBackground: !!job.transparent });
     const z = Math.min(best.z, slot.h / box.height);
 
     await frame.evaluate(({ src, w, h }) => new Promise((done) => {
@@ -372,7 +378,7 @@ async function renderFramed(browser, { job, theme, data, spec, htmlRaw, template
       document.getElementById('slot').appendChild(img);
     }), { src: `data:image/png;base64,${png.toString('base64')}`, w: box.width * z, h: box.height * z });
     await frame.waitForTimeout(50);
-    return await frame.screenshot({ type: 'png', clip: { x: 0, y: 0, width: W, height: H } });
+    return await frame.screenshot({ type: 'png', clip: { x: 0, y: 0, width: W, height: H }, omitBackground: !!job.transparent });
   } finally {
     await frameCtx.close();
     await measureCtx.close();
@@ -386,11 +392,14 @@ async function stampSignature(page, theme, k) {
   await page.evaluate(({ logoSvg, siteUrl, ink, mark, weight, k }) => {
     const container = document.getElementById('chart-container');
     if (!container) return;
-    if (getComputedStyle(container).position === 'static') container.style.position = 'relative';
+    // A template can give the signature a place in its own layout: a visible [data-sig-slot].
+    // Without one it sits over the bottom-right corner.
+    const slot = [...container.querySelectorAll('[data-sig-slot]')].find((e) => e.offsetParent !== null);
+    if (!slot && getComputedStyle(container).position === 'static') container.style.position = 'relative';
     const sig = document.createElement('div');
     sig.setAttribute('data-signature', '');
     sig.style.cssText = [
-      'position:absolute', `right:${48 * k}px`, `bottom:${40 * k}px`,
+      ...(slot ? [] : ['position:absolute', `right:${48 * k}px`, `bottom:${40 * k}px`]),
       'display:flex', 'align-items:center', `gap:${18 * k}px`,
       'font-family:"Inter",sans-serif', `font-size:${30 * k}px`, `font-weight:${weight}`,
       `color:${ink}`, 'opacity:0.92', 'pointer-events:none',
@@ -409,7 +418,7 @@ async function stampSignature(page, theme, k) {
     url.textContent = siteUrl;
     url.style.cssText = 'letter-spacing:0.02em;';
     sig.appendChild(url);
-    container.appendChild(sig);
+    (slot || container).appendChild(sig);
   }, { logoSvg, siteUrl, ink: theme.sigInk, mark: theme.sigMark, weight: theme.sigWeight, k });
   await page.waitForTimeout(100);
 }
@@ -448,9 +457,12 @@ async function renderJob(browser, job) {
     data.assets = { ...(data.assets || {}), ...(await loadAssetsAsDataUrls(job.asset)) };
   }
 
+  const sigScale = preset.social ? width / 1600 : 1;
   const render = {
     template: templateName.endsWith('.html') ? 'custom' : templateName,
     layout, bare, social: !!preset.social, width, height, size: job.size || null,
+    // For templates that place the signature themselves: whether one comes, and its scale.
+    signature, sigScale,
   };
   await mkdir(dirname(outPath), { recursive: true });
   const kind = outputKind(outPath);
@@ -487,14 +499,9 @@ async function renderJob(browser, job) {
     await page.waitForTimeout(200);
     if (failed.length) console.warn(`  network loads failed (fonts or Chart.js may be missing): ${failed.join(', ')}`);
 
-    if (job.transparent) {
-      await page.addStyleTag({ content: `
-        html, body { background: transparent !important; }
-        #chart-container { background: transparent !important; }
-      `});
-    }
+    if (job.transparent) await page.addStyleTag({ content: TRANSPARENT_CSS });
 
-    if (signature) await stampSignature(page, theme, preset.social ? width / 1600 : 1);
+    if (signature) await stampSignature(page, theme, sigScale);
 
     const container = await page.$('#chart-container');
     if (!container) throw new Error('#chart-container not found in template');

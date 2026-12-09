@@ -256,6 +256,8 @@ function deriveTheme(raw) {
     fontTitle: title, titleWeight: String(f.titleWeight ?? 700), titleStretch: f.titleStretch || '112%', titleCase: f.titleCase || 'none',
     fontHead: title, headStretch: f.titleStretch || '112%',
     fontDisplay: label, fontBody: label, fontSvg: label, fontMono: MONO,
+    // Italic serif for the second voice on cards: subtitles and quoted lines.
+    fontSerif: stack(f.serif || 'Instrument Serif'),
     fontsUrl: raw.fontsUrl || MODERN_FONTS_URL,
     radiusCard: `${radius}px`, radiusBox: String(Math.max(0, radius - 1)), radiusBar: String(Math.min(radius, 2)),
     // Old specs carry legacy hex values. Each maps to a role; see mapSpecColors().

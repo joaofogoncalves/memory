@@ -187,6 +187,8 @@ node charts/render.mjs \
 
 Data shape: `{ eyebrow?, title, subtitle? }`. The hero image is passed via `--asset hero=<path>` (the renderer inlines it as a data URL, so the path resolves at render time, not in the data file). Title font size auto-adapts to length (3 stops). Use this for short-form promo posts that drive readers to a published article — replaces Substack's auto-generated card so the canonical visual lives in the repo.
 
+This describes the `legacy-navy` card. Under `--theme house` the card has its own layout: see [Social frames](#social-frames).
+
 ### `quote-card` — internet/personal pull-quote card (X-style header)
 
 Use for quotes that live on the social web — your own one-liner, or someone else's tweet/post you don't have a clean screenshot of. X-style header (round avatar, name, `@handle`) sits above the quote so attribution is unambiguous. Quote text renders verbatim — no auto curly-quote wrap, since the header already does the framing. **1440×900** to fit the site ratio.
@@ -202,6 +204,8 @@ node charts/render.mjs \
 
 Data shape: `{ quote, name, handle? }`. The avatar is passed via `--asset avatar=<path>` (use `web/img/headshot.jpg` for your own quotes; pass a different file for someone else's quote). The `@` in `handle` is auto-prepended if missing. Quote font auto-adapts to length across 5 stops (≤80, ≤140, ≤220, ≤320, longer). Legacy fields `attribution`/`author` are accepted as aliases for `name`.
 
+This describes the `legacy-navy` card. Under `--theme house` the card has its own layout: see [Social frames](#social-frames).
+
 ### `quote-classic` — famous / editorial pull-quote card
 
 Use for famous quotes and historical lines (Steve Jobs, Einstein, classic literature). Big curly-quote glyph as a backdrop, large display quote, attribution with a thin rule and an optional muted source line. No avatar. **1440×900**.
@@ -215,6 +219,8 @@ node charts/render.mjs \
 ```
 
 Data shape: `{ quote, name?, source? }`. Quote auto-wraps in curly quotation marks unless your text already starts with one. Source is the small fade after the name — use it for venue/date (e.g. `Stanford commencement, 2005`).
+
+This describes the `legacy-navy` card. Under `--theme house` the card has its own layout: see [Social frames](#social-frames).
 
 ## CLI flags
 
@@ -293,9 +299,9 @@ import { resolveTheme, themeFromWorld, validateTheme, toCSSVars } from './charts
 | `site` | 720 px, height follows content | 2 | Site variant in the reading column. Bare. |
 | `site-wide` | 880 px, height follows content | 2 | Site variant in a `::: wide` block. Bare. |
 | `site-narrow` | 360 px, height follows content | 3 | Site variant for phones. Bare. |
-| `social-wide` | 1600 × 900 | 2 | X and inline images. Title and signature baked in. |
-| `social-square` | 1200 × 1200 | 2 | LinkedIn. Title and signature baked in. |
-| `social-portrait` | 1080 × 1350 | 2 | LinkedIn. Title and signature baked in. |
+| `social-wide` | 1600 × 900 | 2 | X and inline images. Title, source line, and signature baked in. |
+| `social-square` | 1200 × 1200 | 2 | LinkedIn. Title, source line, and signature baked in. |
+| `social-portrait` | 1080 × 1350 | 2 | LinkedIn, and charts with many rows. Title, source line, and signature baked in. |
 
 Without `--size`, a template uses its classic layout in the frame you give it with `--width` and `--height`.
 
@@ -304,21 +310,49 @@ The site sizes use a separate layout in each template. The chart is drawn at the
 | Template | `site` | `site-narrow` |
 |---|---|---|
 | `feature-compare`, `stat-compare` | Two cards side by side | Cards stacked |
-| `grid-diff` | Two columns a side | Sides stacked |
+| `grid-diff` | Two columns a side (three in a layout wider than about 990 px) | Sides stacked |
 | `cards` | As many columns as fit | One column |
-| `flow` | Rows that wrap when boxes get too narrow | One column per track, stages run down |
+| `flow` | Rows. A track wraps when a box would get too narrow or could not hold its longest word, and a connector turns it onto the next row. | One column per track, stages run down |
 | `quadrant` | HTML grid | HTML grid, smaller type |
 | `bar` | Labels wrap under the bars | Bars turn sideways when labels don't fit |
 | `line`, `stacked-bar` | Fixed plot height | Shorter plot, fewer ticks |
 | `radar` | Compact panels, axis names in one line above | Two panels a row |
 | `timeline` | Labels placed so they never overlap | None. The page scrolls the `site` variant sideways. |
 
-The social sizes prove the export path, but not every template fills every frame yet. `quadrant` overflows `social-wide`, and `radar` and `stat-compare` are cramped in `social-square`. Check the render before you post it.
+### Social frames
+
+A social size is an exact frame. Use `--theme house` for anything you post.
+
+**Charts** (every template except the three cards). The renderer builds the frame around the chart:
+
+- The spec's `title` and `subtitle` go at the top in the theme's type. `caption` and `source` go in a line at the bottom, with the signature beside it.
+- The chart itself is the template's site layout, or its narrow layout when the frame isn't wide. The renderer measures the layout at several widths and keeps the one that fills the frame with the largest type. Then it draws that layout once more at the frame's pixel density.
+- Templates that can stretch take the height the frame has left: `bar`, `line`, `stacked-bar`, `radar`, `quadrant`, `stat-compare`, `feature-compare`, and `cards`. The renderer passes the target as `R.fit` and `--fit-h`.
+- A chart with many rows gets small type in a short frame, and the renderer says so (`this chart is dense for a 1600x900 frame`). Use `social-square` or `social-portrait` for those.
+
+One render takes about 5 seconds, because of the measuring passes.
+
+**Cards** (`article-card`, `quote-card`, `quote-classic`). The template draws the whole frame. Under `house` and the world themes, each card has its own printed layout, and a frame taller than about 5:4 stacks it:
+
+- `article-card`: the title, the italic subtitle, and the signature sit on the ground color. The hero sits beside them in a plate with a top bar, or above them in a tall frame. The text never sits on the photo, so the card reads the same with a dark hero and a light one. Pass the hero with `--asset hero=<path>`. Without one, the card is text only. `eyebrow` shows as a small label over the title.
+- `quote-card`: the quote in the display face, under a large mark in the second color. The name and handle sit under a full-width rule, with the signature on the same line. The avatar shows only when you pass `--asset avatar=<path>`.
+- `quote-classic`: the same frame, with the quote in the italic serif and the name and source under the rule.
+
+Title and quote sizes start from the text's length and step down until the text fits.
+
+A template can place the signature itself: the renderer puts it in a visible `[data-sig-slot]` element when there is one, and over the bottom-right corner when there isn't. `R.signature` and `R.sigScale` tell the template whether a signature comes and how large.
+
+`legacy-navy` cards keep the photo-with-scrim layout, and renders without `--size` keep the classic layouts.
 
 ```bash
-# Social export in the house theme
+# A chart for social, in the house theme
 node charts/render.mjs --data <spec>.json --output charts/out/<name>-social.webp \
   --theme house --size social-wide
+
+# An article card with its hero
+node charts/render.mjs --template article-card --data <spec>.json \
+  --asset hero=content/articles/<path>/media/hero.jpg \
+  --output charts/out/<name>-card.webp --theme house --size social-wide
 ```
 
 ## Site variants
@@ -326,7 +360,8 @@ node charts/render.mjs --data <spec>.json --output charts/out/<name>-social.webp
 Published chart files never change. The website shows themed copies instead:
 
 - `media/<name>.webp` is the published original. RSS, Open Graph, and `posts.json` keep pointing at it.
-- `media/site/<name>.<hash8>.webp` is the wide site variant, and `media/site/<name>.<hash8>.n.webp` the narrow one.
+- `media/site/<name>.<hash8>.webp` is the wide site variant, and `media/site/<name>.<hash8>.n.webp` the narrow one (up to 640 px).
+- A chart in a `::: wide` or `::: full` block is drawn at 880 px. It also gets `media/site/<name>.<hash8>.m.webp`, drawn at 720 px, which the page serves up to 1240 px, where the essay has one column and no breakout.
 - An essay's charts take the essay's world. Post charts take `house`.
 - The hash covers the spec, the template file, the theme, and the renderer version in `package.json`. Bump that version when you change `render.mjs` in a way that changes output.
 
@@ -340,5 +375,7 @@ uv run python web/charts.py --only <text>   # only charts whose path contains <t
 ```
 
 Commit the files under `media/site/`. When a variant is missing or stale, the build shows the published image and prints a warning.
+
+The figure, caption, data table, and plate styles are in `web/css/charts.css`. It reads its own `--fig-*` properties, which two rules at its top map to the essay sheet and to house pages. A page that shows chart figures loads it after its own stylesheet.
 
 An article spec sits next to its image with the same base name and needs a `template` key. `spec-map.yaml` holds what file names don't give: the template for a spec that has none, which spec made which post image, and the list of older charts with no spec.

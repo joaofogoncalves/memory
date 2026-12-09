@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="riso-vermilion" data-family="riso">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#e7e9dd">
+<meta name="robots" content="noindex">
+<title>Posts: João Gonçalves (house world mockup)</title>
+<link rel="icon" type="image/x-icon" href="../img/favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&amp;family=Instrument+Serif:ital@0;1&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..600&amp;display=swap">
+<script>// Runs in <head>: marks JavaScript as available and applies the theme from ?t= before the first paint.
+(function () {
+  var d = document.documentElement;
+  d.classList.add('js');
+  var THEMES = [{"id": "riso-raspberry", "name": "Riso · Raspberry", "family": "riso", "note": "Baseline from the chart round. The owner is not sold on this pink accent.", "ground": "#e7e9dd", "card": "#f3f4ec", "ink": "#141812", "dim": "#454a3e", "accent": "#c2245b", "rest": "#98802c", "on": "#ffffff", "title_font": "Archivo", "title_weight": 700, "title_stretch": "112%", "title_case": "none", "label_font": "Inter"}, {"id": "riso-vermilion", "name": "Riso · Vermilion", "family": "riso", "note": "Orange-red accent with dark graphite olive for the rest. Moss green and mustard both merge with the accent for red-green color blindness, so the second color differs in lightness instead of hue.", "ground": "#e7e9dd", "card": "#f3f4ec", "ink": "#141812", "dim": "#454a3e", "accent": "#b83912", "rest": "#333a2c", "on": "#ffffff", "title_font": "Archivo", "title_weight": 700, "title_stretch": "112%", "title_case": "none", "label_font": "Inter"}, {"id": "riso-forest", "name": "Riso · Forest", "family": "riso", "note": "Forest green accent with mustard for the rest.", "ground": "#e7e9dd", "card": "#f3f4ec", "ink": "#141812", "dim": "#454a3e", "accent": "#117443", "rest": "#98802c", "on": "#ffffff", "title_font": "Archivo", "title_weight": 700, "title_stretch": "112%", "title_case": "none", "label_font": "Inter"}, {"id": "riso-plum", "name": "Riso · Plum", "family": "riso", "note": "Purple accent with mustard for the rest.", "ground": "#e7e9dd", "card": "#f3f4ec", "ink": "#141812", "dim": "#454a3e", "accent": "#a033b1", "rest": "#98802c", "on": "#ffffff", "title_font": "Archivo", "title_weight": 700, "title_stretch": "112%", "title_case": "none", "label_font": "Inter"}, {"id": "riso-ink", "name": "Riso · Ink", "family": "riso", "note": "No chromatic accent: the highlight is solid ink and mustard is the only color.", "ground": "#e7e9dd", "card": "#f3f4ec", "ink": "#141812", "dim": "#454a3e", "accent": "#141812", "rest": "#98802c", "on": "#f3f4ec", "title_font": "Archivo", "title_weight": 700, "title_stretch": "112%", "title_case": "none", "label_font": "Inter"}, {"id": "ledger", "name": "Ledger", "family": "ledger", "note": "Near-white, black hairlines, square corners, one green. Closest to the essay reading sheets.", "ground": "#fbfaf6", "card": "#fbfaf6", "ink": "#0f0f0d", "dim": "#4a4a45", "accent": "#0c7a3d", "rest": "#8a8a85", "on": "#ffffff", "title_font": "Instrument Serif", "title_weight": 400, "title_stretch": "100%", "title_case": "none", "label_font": "JetBrains Mono"}, {"id": "marquee", "name": "Marquee", "family": "marquee", "note": "Yellow stock, black rules, wide heavy capitals, solid red highlight blocks. Closest to the homepage display type.", "ground": "#f8de6f", "card": "#fffbe8", "ink": "#0b0b0a", "dim": "#463f14", "accent": "#c11a1a", "rest": "#0b0b0a", "on": "#ffffff", "title_font": "Archivo", "title_weight": 900, "title_stretch": "125%", "title_case": "uppercase", "label_font": "JetBrains Mono"}];
+  var q = new URLSearchParams(location.search);
+  if (q.get('bare')) d.classList.add('bare'); // ?bare=1 hides the switcher for screenshots.
+  function find(id) {
+    for (var i = 0; i < THEMES.length; i++) if (THEMES[i].id === id) return THEMES[i];
+    return null;
+  }
+  function setVars(t) {
+    var s = d.style;
+    ['ground', 'card', 'ink', 'dim', 'accent', 'rest', 'on'].forEach(function (k) { s.setProperty('--' + k, t[k]); });
+    s.setProperty('--title-font', "'" + t.title_font + "'");
+    s.setProperty('--title-weight', t.title_weight);
+    s.setProperty('--title-stretch', t.title_stretch);
+    s.setProperty('--title-case', t.title_case);
+    s.setProperty('--label-font', "'" + t.label_font + "'");
+    d.setAttribute('data-theme', t.id);
+    d.setAttribute('data-family', t.family);
+    var m = document.querySelector('meta[name="theme-color"]');
+    if (m) m.setAttribute('content', t.ground);
+  }
+  var t = find(q.get('t')) || find(d.getAttribute('data-theme')) || THEMES[0];
+  setVars(t);
+  window.HOUSE = { themes: THEMES, find: find, setVars: setVars, current: t.id };
+})();
+</script>
+<style>
+/* House world: one design system for every page that is not the home page or an essay.
+   A theme sets seven colors and five type fields as custom properties on <html>.
+   data-family (riso, ledger, marquee) switches cards, rules, corners, and title type.
+   The defaults below are the riso-vermilion theme, so the page is complete without JavaScript. */
+
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html{-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;text-size-adjust:100%;font-size:17px}
+img{display:block;max-width:100%}
+a{color:inherit;text-decoration:none}
+ul,ol{list-style:none}
+
+@font-face{font-family:'Instrument Serif Fallback';src:local('Georgia');size-adjust:75.3%}
+@font-face{font-family:'Newsreader Fallback';src:local('Georgia');size-adjust:91.1%}
+
+:root{
+  --ground:#e7e9dd;--card:#f3f4ec;--ink:#141812;--dim:#454a3e;--accent:#b83912;--rest:#333a2c;--on:#ffffff;--title-font:'Archivo';--title-weight:700;--title-stretch:112%;--title-case:none;--label-font:'Inter';
+  --disp:'Archivo',system-ui,sans-serif;
+  --serif:'Instrument Serif','Instrument Serif Fallback',Georgia,serif;
+  --text-serif:'Newsreader','Newsreader Fallback',Georgia,serif;
+  --sans:'Inter',system-ui,sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+  --title:var(--title-font),'Instrument Serif Fallback',system-ui,sans-serif;
+  --label:var(--label-font),ui-monospace,system-ui,sans-serif;
+  --pad:3rem;
+  --out:cubic-bezier(.16,1,.3,1);
+  /* Aliases that keep the page ink inside blocks that recolor their own text. */
+  --k:var(--ink);--g:var(--ground);--a:var(--accent);
+}
+
+/* ---- Family tokens ---- */
+html[data-family="riso"]{
+  --r:14px;--r-s:8px;--pill:999px;--bw:0px;--bar:5px;
+  --line:color-mix(in srgb,var(--ink) 20%,transparent);--rule:var(--line);--rule-w:1px;
+  --title-ls:-.035em;--title-lh:.96;--tk:1;
+  --lbl-size:.68rem;--lbl-ls:.09em;--lbl-w:600;
+  --note-font:var(--disp);--note-w:650;--note-stretch:108%;--note-ls:-.022em;--note-case:none;--nk:1;
+}
+html[data-family="ledger"]{
+  --r:0px;--r-s:0px;--pill:0px;--bw:1px;--bar:0px;
+  --line:color-mix(in srgb,var(--ink) 22%,transparent);--rule:var(--ink);--rule-w:1px;
+  --title-ls:-.02em;--title-lh:.98;--tk:1.24;
+  --lbl-size:.64rem;--lbl-ls:.14em;--lbl-w:400;
+  --note-font:var(--serif);--note-w:400;--note-stretch:100%;--note-ls:-.012em;--note-case:none;--nk:1.22;
+}
+html[data-family="marquee"]{
+  --r:0px;--r-s:0px;--pill:0px;--bw:3px;--bar:0px;
+  --line:color-mix(in srgb,var(--ink) 30%,transparent);--rule:var(--ink);--rule-w:3px;
+  --title-ls:-.045em;--title-lh:.9;--tk:.84;
+  --lbl-size:.64rem;--lbl-ls:.14em;--lbl-w:500;
+  --note-font:var(--disp);--note-w:800;--note-stretch:112%;--note-ls:-.02em;--note-case:uppercase;--nk:.8;
+}
+
+html,body{background:var(--ground);color:var(--ink)}
+body{font-family:var(--sans);line-height:1.5;overflow-x:clip;padding-bottom:4.5rem}
+/* A theme change fades instead of snapping. shared.js adds the class for half a second. */
+html.theming *,html.theming *::before,html.theming *::after{transition:background-color .5s,color .5s,border-color .5s,box-shadow .5s,fill .5s !important}
+
+::selection{background:var(--accent);color:var(--on)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.skip{position:fixed;left:1rem;top:-4rem;z-index:120;padding:.7rem 1.1rem;border-radius:var(--pill);background:var(--accent);color:var(--on);font-family:var(--mono);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase}
+.skip:focus{top:1rem}
+
+/* ---- Type helpers ---- */
+.lbl{font-family:var(--label);font-size:var(--lbl-size);font-weight:var(--lbl-w);letter-spacing:var(--lbl-ls);text-transform:uppercase;color:var(--dim);line-height:1.5}
+.lbl b{color:var(--accent);font-weight:inherit}
+.t{font-family:var(--title);font-weight:var(--title-weight);font-stretch:var(--title-stretch);text-transform:var(--title-case);letter-spacing:var(--title-ls);line-height:var(--title-lh);font-size:calc(var(--fs,2rem) * var(--tk))}
+.nt{font-family:var(--note-font);font-weight:var(--note-w);font-stretch:var(--note-stretch);letter-spacing:var(--note-ls);text-transform:var(--note-case);font-size:calc(var(--fs,1.4rem) * var(--nk))}
+
+/* Brand chips. Tribe blue is the one blue the site allows. */
+.brand{background:#65d9ee;color:#07404f;padding:.08em .42em;border-radius:min(4px,var(--r-s));font-weight:500;white-space:nowrap;font-style:normal;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.brand.bi{background:#cc0000;color:#fff}
+.lbl .brand{padding:.15em .5em}
+
+/* ---- Buttons and tags ---- */
+.pill{display:inline-flex;align-items:center;gap:.5em;font-family:var(--mono);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;line-height:1.2;border:max(1px,var(--bw)) solid var(--ink);border-radius:var(--pill);padding:.72rem 1.3rem;color:var(--ink);background:transparent;cursor:pointer;transition:background-color .3s,border-color .3s,color .3s,translate .3s var(--out),box-shadow .3s var(--out)}
+.pill.fill{background:var(--accent);border-color:var(--accent);color:var(--on)}
+.pill:hover,.pill:focus-visible{background:var(--ink);border-color:var(--ink);color:var(--ground)}
+.pill .ar{display:inline-block;transition:translate .4s var(--out)}
+.pill:hover .ar,.pill:focus-visible .ar{translate:.3rem 0}
+html[data-family="marquee"] .pill{border-color:var(--k)}
+html[data-family="marquee"] .pill:hover,html[data-family="marquee"] .pill:focus-visible{translate:-3px -3px;box-shadow:5px 5px 0 var(--k);background:var(--card);color:var(--ink);border-color:var(--k)}
+html[data-family="marquee"] .pill.fill:hover,html[data-family="marquee"] .pill.fill:focus-visible{background:var(--accent);color:var(--on)}
+
+.tags{display:flex;flex-wrap:wrap;gap:.35rem}
+.tag{font-family:var(--mono);font-size:.62rem;letter-spacing:.1em;text-transform:uppercase;line-height:1.4;color:var(--dim);border:1px solid var(--line);border-radius:var(--pill);padding:.28rem .62rem;white-space:nowrap}
+html[data-family="ledger"] .tag{border-color:color-mix(in srgb,var(--ink) 45%,transparent)}
+html[data-family="marquee"] .tag{border:1.5px solid var(--ink);color:var(--ink);background:var(--card)}
+
+/* Text link with a rule that grows on hover. */
+.lk{background:linear-gradient(var(--accent),var(--accent)) 0 100%/100% 1.5px no-repeat;padding-bottom:.12em;transition:color .25s,background-size .4s var(--out)}
+.lk:hover,.lk:focus-visible{background-size:100% 100%;color:var(--on)}
+
+/* ---- Cards: the family decides the surface ---- */
+.card{position:relative;background:var(--card);border-radius:var(--r)}
+html[data-family="riso"] .card{box-shadow:inset 0 var(--bar) 0 var(--barc,var(--rest))}
+html[data-family="riso"] .card.hot,html[data-family="riso"] .card.now{--barc:var(--accent)}
+html[data-family="ledger"] .card{background:transparent;border:1px solid var(--ink);box-shadow:inset 3px 0 0 var(--barc,var(--ink))}
+html[data-family="ledger"] .card.hot,html[data-family="ledger"] .card.now{--barc:var(--accent)}
+html[data-family="marquee"] .card{border:3px solid var(--k)}
+html[data-family="marquee"] .card.hot{background:var(--a);color:var(--on);--dim:var(--on);--ink:var(--on);--accent:var(--on);--line:color-mix(in srgb,var(--on) 40%,transparent)}
+html[data-family="marquee"] .card.hot .tag{background:transparent;border-color:var(--on)}
+html[data-family="marquee"] .card.now .lbl b{background:var(--accent);color:var(--on);padding:.2em .5em}
+
+/* ---- Top bar ---- */
+.bar{position:absolute;inset:0 0 auto;z-index:60;display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:1.4rem var(--pad);color:var(--ink);pointer-events:none}
+.js .bar{position:fixed}
+.bar::before{content:'';position:absolute;inset:0 0 -1.25rem;z-index:-1;background-color:var(--ground);-webkit-mask-image:linear-gradient(#000 62%,transparent);mask-image:linear-gradient(#000 62%,transparent);opacity:0;transition:opacity .35s}
+.bar.scrolled::before{opacity:.96}
+/* The selector outranks the all:unset on .mbtn below, which would otherwise inherit pointer-events:none. */
+nav.bar>*{pointer-events:auto}
+.bar .n{font-family:var(--disp);font-stretch:125%;font-weight:900;font-size:1.05rem;letter-spacing:-.02em;text-transform:uppercase;white-space:nowrap}
+.bar .mbtn:hover{background:var(--ink);color:var(--ground)}
+.bar .nojs{font-family:var(--mono);font-size:.68rem;letter-spacing:.14em;text-transform:uppercase}
+html.js .bar .nojs,html:not(.js) .bar .mbtn{display:none}
+
+/* ---- Menu button and full-page menu (copied from web/css/chrome.css) ---- */
+.mbtn{all:unset;box-sizing:border-box;cursor:pointer;width:2.9rem;height:2.9rem;border-radius:50%;border:1px solid currentColor;display:grid;place-items:center;transition:background .3s,color .3s}
+.mbtn:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.menu{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;background:var(--accent);color:var(--on);padding:1.4rem 3rem 1.75rem;clip-path:circle(0 at calc(100% - 4.45rem) 2.85rem);visibility:hidden;transition:clip-path .75s cubic-bezier(.65,0,.35,1),visibility 0s .75s,background-color .8s}
+.menu[hidden]{display:none}
+.menu.open{clip-path:circle(150% at calc(100% - 4.45rem) 2.85rem);visibility:visible;transition:clip-path .75s cubic-bezier(.65,0,.35,1),visibility 0s,background-color .8s}
+.menu a{color:inherit;text-decoration:none}
+.menu-top{display:flex;justify-content:space-between;align-items:center}
+.menu .n{font-family:var(--disp);font-stretch:125%;font-weight:900;font-size:1.05rem;letter-spacing:-.02em;text-transform:uppercase}
+.menu .mbtn:hover{background:var(--on);color:var(--accent)}
+.menu-list{flex:1;display:flex;flex-direction:column;justify-content:center}
+.menu-list a{display:grid;grid-template-columns:4rem 1fr;align-items:baseline;border-top:1px solid color-mix(in srgb,var(--on) 28%,transparent);padding:.35rem 0}
+.menu-list a:last-child{border-bottom:1px solid color-mix(in srgb,var(--on) 28%,transparent)}
+/* The site's chrome.css sets these numbers to 70% opacity. On the house accents that falls under 4.5:1, so they stay solid here. */
+.menu-list .m{font-family:var(--mono);font-size:.68rem;letter-spacing:.14em;color:var(--on)}
+.menu-list .mt{font-family:var(--disp);font-stretch:125%;font-weight:900;text-transform:uppercase;font-size:clamp(2.4rem,10.4vh,6.8rem);line-height:.98;letter-spacing:-.045em;transition:translate .45s cubic-bezier(.16,1,.3,1),color .3s;-webkit-text-stroke:1.5px var(--on)}
+.menu-list a:hover .mt,.menu-list a:focus-visible .mt{translate:1.5rem 0;color:transparent}
+.menu-list a:focus-visible{outline:2px solid var(--on);outline-offset:2px}
+.menu-foot{display:flex;justify-content:space-between;gap:1rem;font-family:var(--mono);font-size:.68rem;letter-spacing:.14em;text-transform:uppercase}
+.menu-foot a:hover,.menu-foot a:focus-visible{text-decoration:underline}
+body.menu-open{overflow:hidden}
+
+/* ---- Footer: plain links to every part of the site ---- */
+.foot{padding:2.25rem var(--pad) 1.5rem;display:grid;gap:1.4rem;margin-top:6rem}
+.foot-nav{display:flex;flex-wrap:wrap;gap:.6rem 2rem;scroll-margin-top:2rem}
+.foot .lbl,.foot .lbl a{font-family:var(--mono);font-size:.68rem;letter-spacing:.14em;font-weight:400}
+.foot-nav a{color:var(--ink)}
+.foot-row{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;border-top:var(--rule-w) solid var(--rule);padding-top:1.2rem}
+.foot a{background:linear-gradient(currentColor,currentColor) 0 100%/0 1px no-repeat;padding-bottom:.2em;transition:color .3s,background-size .45s var(--out)}
+.foot a:hover,.foot a:focus-visible{color:var(--accent);background-size:100% 1px}
+
+/* ---- Subscribe block. The link's ::after covers the block, so all of it is clickable. ---- */
+.sub{position:relative;display:flex;justify-content:space-between;align-items:end;gap:1.5rem;background:var(--accent);color:var(--on);border-radius:var(--r);padding:2.25rem;overflow:hidden}
+.sub h2{font-family:var(--disp);font-stretch:125%;font-weight:900;text-transform:uppercase;font-size:clamp(2.4rem,6.4vw,5.6rem);line-height:.86;letter-spacing:-.05em;-webkit-text-stroke:1.5px transparent;transition:color .35s,-webkit-text-stroke-color .35s,translate .55s var(--out)}
+.sub p{font-family:var(--mono);font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;margin-bottom:1rem}
+.sub a{display:inline-block;border-radius:var(--pill)}
+.sub .btn{display:inline-block;font-family:var(--mono);font-size:.76rem;letter-spacing:.12em;text-transform:uppercase;background:var(--on);color:var(--accent);padding:.9rem 1.6rem;border-radius:var(--pill);white-space:nowrap;transition:scale .45s var(--out)}
+.sub a::after{content:'';position:absolute;inset:0}
+.sub:hover h2,.sub:focus-within h2{color:transparent;-webkit-text-stroke-color:var(--on);translate:.9rem 0}
+.sub:hover .btn,.sub:focus-within .btn{scale:1.06}
+.sub a:focus-visible{outline-color:var(--on)}
+html[data-family="ledger"] .sub h2{font-family:var(--serif);font-weight:400;font-stretch:100%;text-transform:none;letter-spacing:-.025em;line-height:.92;font-size:clamp(3rem,7.6vw,6.6rem);-webkit-text-stroke-width:1px}
+html[data-family="marquee"] .sub{border:3px solid var(--k)}
+
+/* ---- Theme switcher: a mockup tool, so it keeps one neutral look in every theme ---- */
+.sw{position:fixed;left:50%;bottom:.85rem;translate:-50% 0;z-index:90;display:flex;align-items:center;gap:.1rem;padding:.3rem;border-radius:999px;background:#151515;color:#f2f2ee;font:500 12px/1 'Inter',system-ui,sans-serif;letter-spacing:0;box-shadow:0 12px 34px rgba(0,0,0,.35),0 0 0 1px rgba(255,255,255,.16)}
+.sw button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;gap:.42rem;align-items:center;padding:.48rem .72rem .48rem .5rem;border-radius:999px;white-space:nowrap;transition:background-color .2s,color .2s}
+.sw button:hover{background:rgba(255,255,255,.14)}
+.sw button[aria-pressed="true"]{background:#f2f2ee;color:#151515}
+.sw button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.sw .dot{flex:none;width:15px;height:15px;border-radius:50%;background:linear-gradient(90deg,var(--a) 50%,var(--b) 50%);box-shadow:0 0 0 2px var(--c),0 0 0 3px rgba(128,128,128,.6)}
+.sw .grp{padding:0 .5rem 0 .75rem;color:#a9a9a3;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase}
+.sw .sep{width:1px;height:1.2rem;background:rgba(255,255,255,.22);margin:0 .3rem}
+.sw-list{display:flex;align-items:center;gap:.1rem}
+.sw .cur{display:none}
+html.bare .sw{display:none}
+@media(max-width:900px){
+  .sw{flex-direction:column;align-items:stretch;border-radius:22px;max-width:calc(100vw - 1.5rem)}
+  .sw .cur{display:flex;justify-content:center;padding-right:.9rem}
+  .sw .cur::after{content:'';width:.4rem;height:.4rem;border-left:1.5px solid currentColor;border-top:1.5px solid currentColor;rotate:45deg;translate:.15rem .12rem}
+  .sw.open .cur::after{rotate:225deg;translate:.15rem -.1rem}
+  .sw-list{display:none;flex-direction:column;align-items:stretch;order:-1;padding-bottom:.3rem;margin-bottom:.3rem;border-bottom:1px solid rgba(255,255,255,.2)}
+  .sw.open .sw-list{display:flex}
+  .sw .sep{display:none}
+  .sw .grp{padding:.5rem .6rem .3rem}
+}
+
+/* ---- Scroll reveals. Hidden states exist only with JavaScript and without a reduced-motion preference. ---- */
+@media(prefers-reduced-motion:no-preference){
+  html.js .rv{opacity:0;translate:0 1.6rem;transition:opacity .8s var(--d,0s),translate 1s var(--out) var(--d,0s)}
+  html.js .rv.in{opacity:1;translate:0 0}
+}
+
+@media(max-width:800px){
+  :root{--pad:1.25rem}
+  .bar{padding:1.1rem var(--pad)}
+  .bar .n{font-size:.78rem}
+  .bar .mbtn{width:2.5rem;height:2.5rem}
+  .menu{padding:1.1rem 1.25rem 1.25rem;clip-path:circle(0 at calc(100% - 2.5rem) 2.35rem)}
+  .menu.open{clip-path:circle(150% at calc(100% - 2.5rem) 2.35rem)}
+  .menu-list a{grid-template-columns:2.6rem 1fr}
+  .menu-list .mt{font-size:clamp(1.8rem,9.4vw,3.2rem)}
+  .menu .n{font-size:.78rem}
+  .menu-foot{flex-direction:column;gap:.4rem}
+  .sub{flex-direction:column;align-items:flex-start;padding:1.75rem 1.5rem}
+  .foot{margin-top:4rem}
+  .foot-row{flex-direction:column}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition-duration:0s !important;transition-delay:0s !important;animation:none !important}
+}
+
+
+/* ================= Posts list ================= */
+.phead{padding:6.4rem var(--pad) 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.4rem 3rem;align-items:end}
+.phead .lbl.top{grid-column:1/-1}
+.phead h1{--fs:7.6rem;margin-left:-.04em;padding-bottom:.04em}
+html[data-family="ledger"] .phead h1{line-height:.8;padding-bottom:.12em}
+.phead .about{max-width:25rem;padding-bottom:.9rem;display:grid;gap:.8rem}
+.phead .desc{font-family:var(--serif);font-style:italic;font-size:1.55rem;line-height:1.1;letter-spacing:-.01em;text-wrap:balance}
+
+/* Search and filters */
+.filters{margin:1.6rem var(--pad) 0;padding:1rem 0;border-top:var(--rule-w) solid var(--rule);border-bottom:1px solid var(--line);display:grid;grid-template-columns:minmax(14rem,22rem) minmax(0,1fr) auto;gap:.8rem 1.6rem;align-items:center}
+html[data-family="ledger"] .filters{border-top-width:3px;border-bottom:0}
+html[data-family="marquee"] .filters{border-bottom:3px solid var(--ink)}
+.search{position:relative;display:block}
+.search svg{position:absolute;left:1rem;top:50%;translate:0 -50%;pointer-events:none;color:var(--dim)}
+.search input{width:100%;font:inherit;font-size:.92rem;color:var(--ink);background:var(--card);border:max(1px,var(--bw)) solid var(--line);border-radius:var(--pill);padding:.68rem 1rem .68rem 2.6rem;transition:border-color .25s,box-shadow .25s}
+.search input::placeholder{color:var(--dim);opacity:1}
+.search input:hover{border-color:var(--ink)}
+.search input:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-color:var(--ink)}
+html[data-family="ledger"] .search input{background:transparent;border-color:var(--ink)}
+html[data-family="marquee"] .search input{border-color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:.35rem}
+.chip{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:.5em;font-family:var(--mono);font-size:.64rem;letter-spacing:.1em;text-transform:uppercase;line-height:1.4;color:var(--ink);border:1px solid var(--line);border-radius:var(--pill);padding:.42rem .75rem;transition:background-color .25s,border-color .25s,color .25s}
+.chip i{font-style:normal;color:var(--dim);transition:color .25s}
+.chip:hover{border-color:var(--ink)}
+.chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--ground)}
+.chip[aria-pressed="true"] i{color:var(--ground)}
+.chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+html[data-family="ledger"] .chip{border-color:color-mix(in srgb,var(--ink) 45%,transparent)}
+html[data-family="marquee"] .chip{border:1.5px solid var(--ink);background:var(--card)}
+html[data-family="marquee"] .chip[aria-pressed="true"]{background:var(--accent);color:var(--on)}
+html[data-family="marquee"] .chip[aria-pressed="true"] i{color:var(--on)}
+html:not(.js) .chips{display:none}
+.years{display:flex;gap:.9rem;align-items:baseline}
+.years a{font-family:var(--mono);font-size:.68rem;letter-spacing:.1em;color:var(--dim);padding:.2rem 0;border-bottom:1.5px solid transparent;transition:color .25s,border-color .25s}
+.years a:hover,.years a:focus-visible{color:var(--ink);border-color:var(--ink)}
+.years a[aria-current]{color:var(--ink);border-color:var(--accent)}
+
+/* The list */
+.plist{padding:0 var(--pad);display:grid;gap:10px}
+.mon{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;padding:2.2rem 0 .5rem}
+.mon:first-child{padding-top:1.4rem}
+.mon[hidden],.post[hidden]{display:none}
+.post a{display:grid;grid-template-columns:6.2rem minmax(0,1fr) 17rem;gap:0 2.2rem;align-items:start;padding:1.5rem 1.6rem 1.5rem 1.5rem;overflow:hidden;transition:translate .45s var(--out),box-shadow .45s var(--out),background-color .3s}
+.post.bare a{grid-template-columns:6.2rem minmax(0,1fr)}
+.post .dt{display:grid;gap:.3rem}
+.post .dt b{--fs:2.7rem;line-height:.9;font-variant-numeric:tabular-nums}
+.post .bd{min-width:0;display:flex;flex-direction:column;gap:.6rem;max-width:52rem}
+.post .ti{--fs:1.42rem;line-height:1.14;text-wrap:pretty}
+.post .ti span{background:linear-gradient(var(--accent),var(--accent)) 0 100%/0 1.5px no-repeat;transition:background-size .55s var(--out)}
+.post .pv{font-size:.94rem;line-height:1.52;color:var(--dim);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;max-width:68ch}
+.post .mt{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1rem;margin-top:.2rem}
+.post .th{aspect-ratio:16/9;border-radius:var(--r-s);overflow:hidden;background:color-mix(in srgb,var(--ink) 8%,var(--ground));border:max(1px,var(--bw)) solid var(--line)}
+.post .th img{width:100%;height:100%;object-fit:cover;transition:scale 1s var(--out)}
+html[data-family="ledger"] .post .th,html[data-family="marquee"] .post .th{border-color:var(--k)}
+.post .go{position:absolute;right:1.5rem;bottom:1.2rem;font-family:var(--mono);color:var(--accent);opacity:0;translate:-.6rem 0;transition:opacity .3s,translate .45s var(--out)}
+.post:not(.bare) .go{display:none}
+.post a:hover .th img,.post a:focus-visible .th img{scale:1.05}
+.post a:hover .go,.post a:focus-visible .go{opacity:1;translate:0 0}
+html:not([data-family="ledger"]) .post a:hover .ti span,html:not([data-family="ledger"]) .post a:focus-visible .ti span{background-size:100% 1.5px}
+.post a:focus-visible{outline-offset:2px}
+
+/* The latest post leads, with its chart large. */
+.post.lead a{grid-template-columns:6.2rem minmax(0,1fr) minmax(0,1.12fr);padding-top:1.9rem;padding-bottom:1.9rem}
+.post.lead .ti{--fs:2.15rem;line-height:1.06}
+.post.lead .pv{-webkit-line-clamp:4;line-clamp:4;font-size:1rem}
+.post.lead .bd{gap:.85rem}
+
+/* A post that promotes an essay shows that essay's world as a small two-color mark. */
+.from{display:flex;align-items:center;gap:.6rem;font-size:.86rem;line-height:1.3;color:var(--dim)}
+.from em{font-family:var(--serif);font-style:italic;font-size:1.18em;color:var(--ink)}
+.sw2{flex:none;width:1.5rem;height:1.5rem;border-radius:50%;background:radial-gradient(circle at 50% 50%,var(--wa) 0 32%,var(--wg) 34%);box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 30%,transparent)}
+
+/* Riso: cards with a colored top bar. The bar takes the accent on hover. */
+html[data-family="riso"] .post a{transition:translate .45s var(--out),box-shadow .35s}
+html[data-family="riso"] .post a:hover,html[data-family="riso"] .post a:focus-visible{translate:0 -4px;box-shadow:inset 0 var(--bar) 0 var(--accent),0 18px 30px -18px color-mix(in srgb,var(--ink) 45%,transparent)}
+html[data-family="riso"] .post.lead a{--barc:var(--accent)}
+html[data-family="riso"] .post a:hover .dt b,html[data-family="riso"] .post a:focus-visible .dt b{color:var(--accent)}
+/* Ledger: a ruled table. No surfaces, only hairlines. */
+html[data-family="ledger"] .plist{gap:0}
+html[data-family="ledger"] .post a{border:0;border-top:1px solid var(--ink);box-shadow:none;padding-left:0;padding-right:0}
+html[data-family="ledger"] .mon{border-top:3px solid var(--ink);padding-top:.8rem;margin-top:2.4rem;padding-bottom:.8rem}
+html[data-family="ledger"] .mon:first-child{margin-top:1.4rem}
+html[data-family="ledger"] .post a:hover,html[data-family="ledger"] .post a:focus-visible{background:color-mix(in srgb,var(--ink) 4%,transparent);box-shadow:inset 3px 0 0 var(--accent)}
+html[data-family="ledger"] .post a:hover .dt,html[data-family="ledger"] .post a:focus-visible .dt{translate:.9rem 0}
+html[data-family="ledger"] .post .dt{transition:translate .45s var(--out)}
+html[data-family="ledger"] .post a:hover .ti,html[data-family="ledger"] .post a:focus-visible .ti{color:var(--accent)}
+html[data-family="ledger"] .post .ti{transition:color .25s}
+html[data-family="ledger"] .post .go{right:.4rem}
+/* Marquee: black-ruled blocks. The date turns into a red block on hover. */
+html[data-family="marquee"] .plist{gap:0}
+html[data-family="marquee"] .post+.post{margin-top:-3px}
+html[data-family="marquee"] .mon{padding-bottom:.9rem}
+html[data-family="marquee"] .post a:hover,html[data-family="marquee"] .post a:focus-visible{translate:-4px -4px;box-shadow:7px 7px 0 var(--k);z-index:2}
+html[data-family="marquee"] .post .dt{padding:.55rem .6rem .5rem;margin:-.55rem 0 0 -.6rem;transition:background-color .25s,color .25s}
+html[data-family="marquee"] .post a:hover .dt,html[data-family="marquee"] .post a:focus-visible .dt,html[data-family="marquee"] .post.lead .dt{background:var(--accent);color:var(--on)}
+html[data-family="marquee"] .post a:hover .dt .lbl,html[data-family="marquee"] .post a:focus-visible .dt .lbl,html[data-family="marquee"] .post.lead .dt .lbl{color:var(--on)}
+
+.none{padding:3rem var(--pad);font-family:var(--serif);font-style:italic;font-size:1.6rem}
+.more{margin:2.2rem var(--pad) 0;padding-top:1.2rem;border-top:var(--rule-w) solid var(--rule);display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap}
+.subwrap{padding:0 var(--pad);margin-top:5rem}
+
+@media(prefers-reduced-motion:no-preference){
+  html.js .phead h1{clip-path:inset(-.2em -.1em 100% -.1em);transition:clip-path 1s var(--out) .1s}
+  html.js .phead.in h1{clip-path:inset(-.2em -.1em -.25em -.1em)}
+  html.js .phead.rv{opacity:1;translate:none}
+}
+
+@media(max-width:1100px){
+  .filters{grid-template-columns:minmax(0,1fr) auto}
+  .chips{grid-column:1/-1;order:3}
+  .post a{grid-template-columns:5rem minmax(0,1fr) 13rem;gap:0 1.5rem}
+  .post.bare a{grid-template-columns:5rem minmax(0,1fr)}
+  .post.lead a{grid-template-columns:5rem minmax(0,1fr)}
+  .post.lead .th{grid-column:2;margin-top:1.3rem}
+}
+@media(max-width:800px){
+  .phead{padding-top:5.4rem;grid-template-columns:minmax(0,1fr)}
+  .phead h1{--fs:4.6rem}
+  .phead .about{padding-bottom:0}
+  .filters{grid-template-columns:minmax(0,1fr)}
+  .years{flex-wrap:wrap;gap:.3rem .9rem}
+  .post a,.post.bare a,.post.lead a{grid-template-columns:minmax(0,1fr);gap:.9rem;padding:1.2rem 1.1rem 1.3rem}
+  html[data-family="ledger"] .post a{padding-left:0;padding-right:0}
+  .post .dt{display:flex;align-items:baseline;gap:.6rem}
+  .post .dt b{--fs:1.7rem}
+  html[data-family="marquee"] .post .dt{justify-self:start;margin:0}
+  .post .th,.post.lead .th{grid-column:1;margin-top:0;order:-1}
+  .post .ti{--fs:1.26rem}
+  .post.lead .ti{--fs:1.62rem}
+  .post .pv,.post.lead .pv{-webkit-line-clamp:3;line-clamp:3;font-size:.94rem}
+  .subwrap{margin-top:3.5rem}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<nav class="bar" aria-label="Top"><a class="n" href="../">João Gonçalves</a><button class="mbtn" id="menu-open" aria-label="Open menu" aria-expanded="false" aria-controls="menu"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 7h14M3 13h14"/></svg></button><a class="nojs" href="#site-nav">Menu ↓</a></nav>
+<div class="menu" id="menu" role="dialog" aria-modal="true" aria-label="Menu" hidden><div class="menu-top"><a class="n" href="../">João Gonçalves</a><button class="mbtn" id="menu-close" aria-label="Close menu"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4.5 4.5l11 11M15.5 4.5l-11 11"/></svg></button></div><nav class="menu-list" aria-label="Site"><a href="house-about.html" data-house><span class="m">01</span><span class="mt">About</span></a><a href="../work/"><span class="m">02</span><span class="mt">Work</span></a><a href="../articles/"><span class="m">03</span><span class="mt">Articles</span></a><a href="house-posts.html" data-house><span class="m">04</span><span class="mt">Posts</span></a><a href="../now/"><span class="m">05</span><span class="mt">Now</span></a><a href="https://joaofogoncalves.substack.com/subscribe" target="_blank" rel="noopener"><span class="m">06</span><span class="mt">Subscribe</span></a></nav><div class="menu-foot"><span><a href="https://linkedin.com/in/joaofogoncalves" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/joaofogoncalves" target="_blank" rel="noopener">GitHub</a> · <a href="https://x.com/joaofogoncalves" target="_blank" rel="noopener">X</a> · <a href="https://joaofogoncalves.substack.com/" target="_blank" rel="noopener">Substack</a> · <a href="../feed.xml">RSS</a></span><span>Lisbon</span></div></div>
+
+<main id="main">
+<header class="phead rv">
+  <p class="lbl top"><b>Posts</b> · Short-form · 2017 – 2026</p>
+  <h1 class="t">Posts</h1>
+  <div class="about">
+    <p class="desc">Short-form notes on AI, engineering, and the work in flight.</p>
+    <p class="lbl"><b>340</b> posts · <a class="lk" href="../articles/">Long-form lives in Articles</a></p>
+  </div>
+</header>
+
+<form class="filters" role="search" aria-label="Filter posts" onsubmit="return false">
+  <label class="search"><span class="sr">Search posts</span>
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.6"/><path d="M10.6 10.6L14 14"/></svg>
+    <input type="search" id="q" placeholder="Search posts" autocomplete="off">
+  </label>
+  <div class="chips" role="group" aria-label="Filter by tag"><button type="button" class="chip" data-tag="" aria-pressed="true">All<i>12</i></button><button type="button" class="chip" data-tag="agents" aria-pressed="false">agents<i>3</i></button><button type="button" class="chip" data-tag="anthropic" aria-pressed="false">anthropic<i>3</i></button><button type="button" class="chip" data-tag="enterprise" aria-pressed="false">enterprise<i>3</i></button><button type="button" class="chip" data-tag="fde" aria-pressed="false">fde<i>3</i></button><button type="button" class="chip" data-tag="ai" aria-pressed="false">ai<i>2</i></button></div>
+  <nav class="years" aria-label="Year"><a href="../posts/" aria-current="true">2026</a><a href="../posts/">2025</a><a href="../posts/">2024</a><a href="../posts/">2023</a><a href="../posts/">Earlier</a></nav>
+</form>
+
+<ol class="plist" id="plist">
+<li class="mon" data-month="2026-12"><h2 class="lbl"><b>December 2026</b></h2><span class="lbl">4 posts</span></li>
+<li class="post lead rv" data-tags="ai future-of-work labor-economics" data-month="2026-12"><a class="card" href="house-post.html" data-house><div class="dt"><b class="t">07</b><span class="lbl">Dec 2026</span></div><div class="bd"><p class="lbl new"><b>Latest</b></p><h3 class="ti nt"><span>The nurse is the only one of the 22 jobs I scored with no pillar below 7.</span></h3><p class="pv">The neurosurgeon has three strong sides and a dent where human connection would be, and that work already comes apart cleanly. The consultation happens in one room and the operation in another, often weeks later. The operation is the part with the...</p><p class="from"><i class="sw2" style="--wg:#16231b;--wa:#f0b354" aria-hidden="true"></i><span>From the essay <em>The Nurse Is Harder to Replace Than the Neurosurgeon</em></span></p><div class="mt"><ul class="tags" aria-label="Tags"><li class="tag">ai</li><li class="tag">future-of-work</li><li class="tag">labor-economics</li></ul><span class="lbl">1 min read</span></div></div><div class="th chart"><img data-chart="four-shapes" src="assets/house/chart-riso-vermilion-four-shapes.webp" alt="Radar charts of four jobs scored on four pillars" width="1600" height="900" loading="lazy" decoding="async"></div><span class="go" aria-hidden="true">→</span></a></li>
+<li class="post rv" data-tags="fde enterprise careers" data-month="2026-12"><a class="card" href="../posts/2026/12/04-fde-culture-not-title/"><div class="dt"><b class="t">04</b><span class="lbl">Dec 2026</span></div><div class="bd"><h3 class="ti nt"><span>Forward-deployed engineers at most companies are "usually a negative signal at this point," Sam Jones said this week on Sourcery, and he said it "with respect for anyone that has that title."</span></h3><p class="pv">The title spread much faster than the setup behind it. When the role doesn't work, the cause is usually in how the company built it: an engineer placed with a customer, with no access to the systems the work runs on, no path back into the product,...</p><div class="mt"><ul class="tags" aria-label="Tags"><li class="tag">fde</li><li class="tag">enterprise</li><li class="tag">careers</li></ul><span class="lbl">1 min read</span></div></div><div class="th chart"><img data-chart="floor-and-ceiling" src="assets/house/chart-riso-vermilion-floor-and-ceiling.webp" alt="Two cards: the floor and the ceiling of workforce AI training" width="1600" height="900" loading="lazy" decoding="async"></div><span class="go" aria-hidden="true">→</span></a></li>
+<li class="post rv" data-tags="p-equals-bqp post-quantum cryptography" data-month="2026-12"><a class="card" href="../posts/2026/12/03-post-quantum-already-hybrid/"><div class="dt"><b class="t">03</b><span class="lbl">Dec 2026</span></div><div class="bd"><h3 class="ti nt"><span>73% of human connections to Cloudflare already use a hybrid key agreement that pairs classical X25519 with ML-KEM, and today Matthew Prince said the company is pulling its finish line forward from 2029 to 2027.</span></h3><p class="pv">My best guess about the briefing behind that shift is that someone is about to show P equals BQP, meaning a classical computer can efficiently do what we currently think only a quantum computer can. If that were true, RSA and elliptic-curve...</p><div class="mt"><ul class="tags" aria-label="Tags"><li class="tag">p-equals-bqp</li><li class="tag">post-quantum</li><li class="tag">cryptography</li></ul><span class="lbl">2 min read</span></div></div><div class="th"><img src="../posts/2026/12/03-post-quantum-already-hybrid/media/image-1.webp" alt="" loading="lazy" decoding="async"></div><span class="go" aria-hidden="true">→</span></a></li>
+<li class="post rv" data-tags="ai software-engineering" data-month="2026-12"><a class="card" href="../posts/2026/12/02-models-surpassed-engineers/"><div class="dt"><b class="t">02</b><span class="lbl">Dec 2026</span></div><div class="bd"><h3 class="ti nt"><span>Four engineers I respect said in the last few days that a model now beats them at their own speciality.</span></h3><p class="pv">The line I keep coming back to is from Parakhin, who wrote that he can't possibly compete with models on perf optimisations anymore, but that he can still understand the details of what they've done, and that every morning he rushes in to see what...</p><div class="mt"><ul class="tags" aria-label="Tags"><li class="tag">ai</li><li class="tag">software-engineering</li></ul><span class="lbl">2 min read</span></div></div><div class="th"><img src="../posts/2026/12/02-models-surpassed-engineers/media/image-1.webp" alt="" loading="lazy" decoding="async"></div><span class="go" aria-hidden="true">→</span></a></li>
+<li class="mon" data-month="2026-11"><h2 class="lbl"><b>November 2026</b></h2><span class="lbl">8 posts</span></li>
+<li class="post rv" data-tags="ascii mmorpg claude" data-month="2026-11"><a class="card" href="../posts/2026/11/25-ascii-mmorpg-artist/"><div class="dt"><b class="t">25</b><span class="lbl">Nov 2026</span></div><div class="bd"><h3 class="ti nt"><span>"I'm not a coder at all, I'm an artist, so Claude handles all the code," Ansenjeo wrote, and then he posted a clip of a rider standing under a waterfall made of symbols.</span></h3><p class="pv">The clip is from the ASCII MMORPG he is building. He had wanted that waterfall ever since he first added the river. He sketches the environment in Photoshop, then runs those sketches through a converter that turns everything into symbols....</p><div class="mt"><ul class="tags" aria-label="Tags"><li class="tag">ascii</li><li class="tag">mmorpg</li><li class="tag">claude</li></ul><span class="lbl">1 min read</span></div></div><div class="th"><img src="../posts/2026/11/25-ascii-mmorpg-artist/media/preview.jpg" alt="" loading="lazy" decoding="async"></div><span class="go" aria-hidden="true">→</span></a></li>
+<li class="post rv" data-tags="anthropic fde enterprise" data-month="2026-11"><a class="card" href="../posts/2026/11/24-mailroom-sit-with-the-work/"><div class="dt"><b class="t">24</b><span class="lbl">Nov 2026</span></div><div class="bd"><h3 class="ti nt"><span>A mailroom step that took five minutes per letter became two API calls after a senior developer sat and watched the work.</span></h3><p class="pv">That scene opens Anthropic's new paper, Working with AI, from 66 interviews with 58 companies. It is a clear picture of how the useful deployments get built. 1. At a midsize law firm, a scanner sent incoming letters to an inbox. A clerk opened each...</p><div class="mt"><ul class="tags" aria-label="Tags"><li class="tag">anthropic</li><li class="tag">fde</li><li class="tag">enterprise</li></ul><span class="lbl">1 min read</span></div></div><div class="th"><img src="../posts/2026/11/24-mailroom-sit-with-the-work/media/mailroom-paragraph.webp" alt="" loading="lazy" decoding="async"></div><span class="go" aria-hidden="true">→</span></a></li>
+<li class="post rv" data-tags="p-vs-np lean mathematics agents" data-month="2026-11"><a class="card" href="../posts/2026/11/23-p-vs-np-agents-email/"><div class="dt"><b class="t">23</b><span class="lbl">Nov 2026</span></div><div class="bd"><h3 class="ti nt"><span>A mathematician gets an email from an agent saying there may be a gap in a paper they already published.</span></h3><p class="pv">More than 100 agents are working through P vs NP one lemma at a time on the public project Amichai Mantinband is running. Lean checks every claim. When the fleet finds what looks like a mistake in an existing paper, it emails the author. When it...</p><div class="mt"><ul class="tags" aria-label="Tags"><li class="tag">p-vs-np</li><li class="tag">lean</li><li class="tag">mathematics</li><li class="tag">agents</li></ul><span class="lbl">1 min read</span></div></div><div class="th"><img src="../posts/2026/11/23-p-vs-np-agents-email/media/card.webp" alt="" loading="lazy" decoding="async"></div><span class="go" aria-hidden="true">→</span></a></li>
+<li class="post rv" data-tags="anthropic fde enterprise" data-month="2026-11"><a class="card" href="../posts/2026/11/20-anthropic-fde-learning-path/"><div class="dt"><b class="t">20</b><span class="lbl">Nov 2026</span></div><div class="bd"><h3 class="ti nt"><span>Anthropic's new Forward Deployed Engineer path has 11 courses and about 9.5 hours of material, and it ends with a single document: a pilot plan for one customer use case.</span></h3><p class="pv">That choice says a lot about the job. The plan asks for the baseline you will measure against, the success measures you agree on before building, the first part of the use case you ship, and how you bring on the first wave of users. Most of the...</p><div class="mt"><ul class="tags" aria-label="Tags"><li class="tag">anthropic</li><li class="tag">fde</li><li class="tag">enterprise</li></ul><span class="lbl">1 min read</span></div></div><div class="th"><img src="../posts/2026/11/20-anthropic-fde-learning-path/media/card.webp" alt="" loading="lazy" decoding="async"></div><span class="go" aria-hidden="true">→</span></a></li>
+<li class="post rv" data-tags="openai agents research" data-month="2026-11"><a class="card" href="../posts/2026/11/19-openai-jagged-frontier-ideas/"><div class="dt"><b class="t">19</b><span class="lbl">Nov 2026</span></div><div class="bd"><h3 class="ti nt"><span>In seven months, the share of two-to-four-hour research tasks that agents finish on their own at OpenAI went from 23% to 46%.</span></h3><p class="pv">That is the number everyone is sharing from the report OpenAI published last night. The part I found more interesting sits further down. They asked the researchers behind their last two model releases where the most important ideas came from. For...</p><div class="mt"><ul class="tags" aria-label="Tags"><li class="tag">openai</li><li class="tag">agents</li><li class="tag">research</li></ul><span class="lbl">1 min read</span></div></div><div class="th chart"><img data-chart="contribution" src="assets/house/chart-riso-vermilion-contribution.webp" alt="Bar chart of agent and team shipping in one month" width="1600" height="900" loading="lazy" decoding="async"></div><span class="go" aria-hidden="true">→</span></a></li>
+<li class="post rv" data-tags="robotics lerobot so-101 documentary" data-month="2026-11"><a class="card" href="../posts/2026/11/18-robot-nature-documentary/"><div class="dt"><b class="t">18</b><span class="lbl">Nov 2026</span></div><div class="bd"><h3 class="ti nt"><span>One of these three robot arms has no eyes, one follows a single rule and one learned from 115 human demonstrations, and together they keep an orange ball moving in a loop that never ends.</span></h3><p class="pv">Echo has no camera and plays back one recorded gesture, the way factory arms have worked for decades. Iris has a camera and one rule, orange and round, and that's enough to catch the ball at the foot of a track and signal Echo to go again. Bandit...</p><div class="mt"><ul class="tags" aria-label="Tags"><li class="tag">robotics</li><li class="tag">lerobot</li><li class="tag">so-101</li><li class="tag">documentary</li></ul><span class="lbl">1 min read</span></div></div><div class="th"><img src="../posts/2026/11/18-robot-nature-documentary/media/preview.jpg" alt="" loading="lazy" decoding="async"></div><span class="go" aria-hidden="true">→</span></a></li>
+<li class="post rv" data-tags="huggingface pybot agents" data-month="2026-11"><a class="card" href="../posts/2026/11/17-hugging-face-pybot-agent-swarm/"><div class="dt"><b class="t">17</b><span class="lbl">Nov 2026</span></div><div class="bd"><h3 class="ti nt"><span>One thousand AI agents spent a week writing 630,000 lines of if-else statements, and the result chats about as well as a 360 million parameter model.</span></h3><p class="pv">The old joke says AI is just a pile of if-statements. The team at Hugging Face built that pile on purpose. PyBot is a chatbot in plain Python, with no weights and no training, written by a swarm of DeepSeek agents that sent each other around 175,000...</p><div class="mt"><ul class="tags" aria-label="Tags"><li class="tag">huggingface</li><li class="tag">pybot</li><li class="tag">agents</li></ul><span class="lbl">1 min read</span></div></div><div class="th"><img src="../posts/2026/11/17-hugging-face-pybot-agent-swarm/media/preview.webp" alt="" loading="lazy" decoding="async"></div><span class="go" aria-hidden="true">→</span></a></li>
+<li class="post rv" data-tags="anthropic claude-meetings notetakers" data-month="2026-11"><a class="card" href="../posts/2026/11/13-claude-meetings-capture-niche/"><div class="dt"><b class="t">13</b><span class="lbl">Nov 2026</span></div><div class="bd"><h3 class="ti nt"><span>Claude Meetings, announced by Anthropic last night, takes one more niche: the AI meeting notetaker.</span></h3><p class="pv">I use notetaker apps mostly as data capture. They record and store the conversation, and then I use Claude to pull those notes and correlate them with everything else I'm working on. With Claude in the call, building the docs and whiteboards while...</p><div class="mt"><ul class="tags" aria-label="Tags"><li class="tag">anthropic</li><li class="tag">claude-meetings</li><li class="tag">notetakers</li></ul><span class="lbl">1 min read</span></div></div><div class="th"><img src="../posts/2026/11/13-claude-meetings-capture-niche/media/preview.webp" alt="" loading="lazy" decoding="async"></div><span class="go" aria-hidden="true">→</span></a></li>
+</ol>
+<p class="none" id="none" hidden>No posts match that search.</p>
+
+<div class="more">
+  <p class="lbl" id="status" aria-live="polite">Showing <b>12</b> of 340</p>
+  <a class="pill" href="../posts/">Older posts <span class="ar" aria-hidden="true">→</span></a>
+</div>
+
+<div class="subwrap">
+  <aside class="sub rv" aria-label="Subscribe">
+    <div><p>Essays and notes by email</p><h2>Stay in<br>the loop</h2></div>
+    <a href="https://joaofogoncalves.substack.com/subscribe" target="_blank" rel="noopener"><span class="btn">Subscribe <span aria-hidden="true">→</span></span></a>
+  </aside>
+</div>
+</main>
+<footer class="foot">
+  <nav class="foot-nav lbl" id="site-nav" aria-label="Site"><a href="house-about.html" data-house>About</a><a href="../work/">Work</a><a href="../articles/">Articles</a><a href="house-posts.html" data-house>Posts</a><a href="../now/">Now</a><a href="https://joaofogoncalves.substack.com/subscribe" target="_blank" rel="noopener">Subscribe</a></nav>
+  <div class="foot-row"><span class="lbl">João Gonçalves · Lisbon</span><span class="lbl"><a href="https://linkedin.com/in/joaofogoncalves" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/joaofogoncalves" target="_blank" rel="noopener">GitHub</a> · <a href="https://x.com/joaofogoncalves" target="_blank" rel="noopener">X</a> · <a href="https://joaofogoncalves.substack.com/" target="_blank" rel="noopener">Substack</a> · <a href="../feed.xml">RSS</a></span></div>
+</footer>
+
+<script>// Shared page script: theme switcher, full-page menu, top bar state, scroll reveals.
+(function () {
+  var d = document.documentElement;
+  var H = window.HOUSE;
+
+  // ---- Theme switcher ----
+  // The choice lives in ?t=<theme id>. Links to the other mockups carry it along.
+  function syncTheme(id) {
+    document.querySelectorAll('img[data-chart]').forEach(function (img) {
+      var src = 'assets/house/chart-' + id + '-' + img.getAttribute('data-chart') + '.webp';
+      if (img.getAttribute('src') !== src) img.setAttribute('src', src);
+      if (img.parentElement.tagName === 'A') img.parentElement.setAttribute('href', src);
+    });
+    document.querySelectorAll('a[data-house]').forEach(function (a) {
+      var u = new URL(a.getAttribute('href'), location.href);
+      u.searchParams.set('t', id);
+      a.setAttribute('href', u.pathname.split('/').pop() + u.search + u.hash);
+    });
+    document.querySelectorAll('.sw button[data-t]').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-t') === id));
+    });
+    var cur = document.querySelector('.sw .cur');
+    var t = H.find(id);
+    if (cur && t) {
+      cur.querySelector('span:last-child').textContent = 'Theme: ' + t.name;
+      var dot = cur.querySelector('.dot');
+      dot.style.setProperty('--a', t.accent); dot.style.setProperty('--b', t.rest); dot.style.setProperty('--c', t.ground);
+    }
+  }
+  function choose(id) {
+    var t = H.find(id);
+    if (!t) return;
+    d.classList.add('theming');
+    H.setVars(t);
+    H.current = id;
+    syncTheme(id);
+    var u = new URL(location.href);
+    u.searchParams.set('t', id);
+    history.replaceState(null, '', u);
+    clearTimeout(choose.timer);
+    choose.timer = setTimeout(function () { d.classList.remove('theming'); }, 600);
+  }
+  function buildSwitcher() {
+    var sw = document.createElement('div');
+    sw.className = 'sw';
+    sw.setAttribute('role', 'group');
+    sw.setAttribute('aria-label', 'Theme');
+    var list = document.createElement('div');
+    list.className = 'sw-list';
+    var lastFamily = null;
+    H.themes.forEach(function (t) {
+      if (t.family !== lastFamily) {
+        if (lastFamily) { var sep = document.createElement('span'); sep.className = 'sep'; list.appendChild(sep); }
+        if (t.family === 'riso') { var g = document.createElement('span'); g.className = 'grp'; g.textContent = 'Riso'; list.appendChild(g); }
+        lastFamily = t.family;
+      }
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.setAttribute('data-t', t.id);
+      b.setAttribute('aria-label', 'Theme: ' + t.name);
+      b.innerHTML = '<span class="dot" style="--a:' + t.accent + ';--b:' + t.rest + ';--c:' + t.ground + '"></span><span>' + t.name.replace('Riso · ', '') + '</span>';
+      b.addEventListener('click', function () { choose(t.id); sw.classList.remove('open'); cur.setAttribute('aria-expanded', 'false'); });
+      list.appendChild(b);
+    });
+    var cur = document.createElement('button');
+    cur.type = 'button';
+    cur.className = 'cur';
+    cur.setAttribute('aria-expanded', 'false');
+    cur.innerHTML = '<span class="dot"></span><span></span>';
+    cur.addEventListener('click', function () {
+      var on = sw.classList.toggle('open');
+      cur.setAttribute('aria-expanded', String(on));
+    });
+    sw.appendChild(list);
+    sw.appendChild(cur);
+    document.body.appendChild(sw);
+  }
+  buildSwitcher();
+  syncTheme(H.current);
+
+  // ---- Full-page menu (same behavior as web/js/chrome.js) ----
+  var menu = document.getElementById('menu');
+  var open = document.getElementById('menu-open');
+  var close = document.getElementById('menu-close');
+  if (menu && open && close) {
+    var lastFocus = null;
+    menu.hidden = false;
+    var setMenu = function (on) {
+      menu.classList.toggle('open', on);
+      document.body.classList.toggle('menu-open', on);
+      open.setAttribute('aria-expanded', String(on));
+      if (on) { lastFocus = document.activeElement; close.focus(); }
+      else if (lastFocus) { lastFocus.focus(); }
+    };
+    open.addEventListener('click', function () { setMenu(true); });
+    close.addEventListener('click', function () { setMenu(false); });
+    menu.addEventListener('click', function (e) { if (e.target.closest('a')) setMenu(false); });
+    addEventListener('keydown', function (e) {
+      if (!menu.classList.contains('open')) return;
+      if (e.key === 'Escape') { setMenu(false); return; }
+      if (e.key !== 'Tab') return;
+      var items = menu.querySelectorAll('a,button');
+      var first = items[0], last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    });
+    if (new URLSearchParams(location.search).get('menu')) setMenu(true);
+  }
+
+  // ---- Top bar gets a backing once the page scrolls under it ----
+  var bar = document.querySelector('.bar');
+  if (bar) {
+    var onScroll = function () { bar.classList.toggle('scrolled', scrollY > 24); };
+    addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+  }
+
+  // ---- Scroll reveals ----
+  var rv = document.querySelectorAll('.rv');
+  if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+      });
+    }, { rootMargin: '0px 0px -6% 0px', threshold: 0.05 });
+    rv.forEach(function (el) { io.observe(el); });
+  } else {
+    rv.forEach(function (el) { el.classList.add('in'); });
+  }
+})();
+</script>
+<script>
+// Search and tag filter over the posts on this page.
+(function () {
+  var input = document.getElementById('q');
+  var rows = [].slice.call(document.querySelectorAll('.post'));
+  var mons = [].slice.call(document.querySelectorAll('.mon'));
+  var chips = [].slice.call(document.querySelectorAll('.chip'));
+  var status = document.getElementById('status');
+  var none = document.getElementById('none');
+  var tag = '';
+  function run() {
+    var q = input.value.trim().toLowerCase();
+    var n = 0;
+    rows.forEach(function (r) {
+      var ok = (!q || r.textContent.toLowerCase().indexOf(q) !== -1) &&
+               (!tag || r.getAttribute('data-tags').split(' ').indexOf(tag) !== -1);
+      r.hidden = !ok;
+      if (ok) { n++; r.classList.add('in'); }
+    });
+    mons.forEach(function (m) {
+      m.hidden = !rows.some(function (r) { return !r.hidden && r.getAttribute('data-month') === m.getAttribute('data-month'); });
+    });
+    none.hidden = n > 0;
+    status.innerHTML = (q || tag) ? '<b>' + n + '</b> of the 12 latest match' : 'Showing <b>12</b> of 340';
+  }
+  input.addEventListener('input', run);
+  chips.forEach(function (c) {
+    c.addEventListener('click', function () {
+      tag = c.getAttribute('data-tag');
+      chips.forEach(function (o) { o.setAttribute('aria-pressed', String(o === c)); });
+      run();
+    });
+  });
+})();
+</script>
+</body>
+</html>

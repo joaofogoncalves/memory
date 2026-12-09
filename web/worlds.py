@@ -58,6 +58,10 @@ def _load() -> Dict[str, dict]:
     if _cache is None:
         data = yaml.safe_load(WORLDS_FILE.read_text(encoding='utf-8')) if WORLDS_FILE.exists() else {}
         _cache = (data or {}).get('worlds') or {}
+        for entry in _cache.values():
+            # YAML 1.1 reads the unquoted key `on` as the boolean True.
+            if True in entry:
+                entry['on'] = entry.pop(True)
     return _cache
 
 

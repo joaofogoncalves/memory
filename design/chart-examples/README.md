@@ -87,6 +87,12 @@ None of these four specs carries its own hex colors, so remapping colors inside 
 
 If the choice were mine, I'd pick A, because a chart shared outside the site has to be recognizable without the essay around it, and B's best feature (the bold background) is also what makes its highlights weakest.
 
+## Round 2: house theme candidates
+
+The owner chose option A. `house/` holds five candidate house themes on the same four charts. Start with `house/themes.png` and `house/thumbs.png`, then read `house/README.md`.
+
 ## Source scripts
 
 `src/` holds the scratch scripts that made these renders (`render-themed.mjs`, `themes.mjs`, `sheets.mjs`, `all.sh`). They are examples, not the real chart theming. They contain absolute paths from the session that wrote them, so adjust the paths before you run them.
+
+Round 2 added `house-themes.mjs`, `render-house.mjs`, and `house-sheets.mjs`. `render-house.mjs` writes its full-size renders to the system temp folder unless you set `HOUSE_OUT`.

@@ -220,3 +220,13 @@ The examples for decision 2 are in `design/chart-examples/`. Making them showed 
 - **The signature is broken today.** `web/img/logo.webp` no longer exists, so `charts/render.mjs` stamps the URL with no monogram. Inlining `web/img/logo.svg` fixes it and lets the mark take the accent color.
 
 Also: `wordc` works well as the card color on a world's page palette, but the reading palette has no equivalent, so site variants need a derived surface color.
+
+## 9. Findings from the house theme candidates (2026-12-09)
+
+Five candidates are in `design/chart-examples/house/`. Making them showed:
+
+- **The two accent rules leave a narrow band.** An accent must be 4.5:1 from the ground and 3:1 from the ink. So a light ground must be pale, and on a dark ground the accent must be a mid-tone. The validator needs both checks.
+- **A theme is more than five color roles.** A solid highlight needs a "text on highlight" color, and a two-ink theme needs "rest" as its own color. With fonts and corner radius, a theme is about 12 colors plus five font slots.
+- **Title typography is easy to theme.** Every template has `.title`, `.subtitle`, and `.caption`, and reads `--font-display` and `--font-sans`.
+- **Label typography is not.** `flow`, `bar`, and `radar` keep font names in JavaScript constants. The flow template wraps box labels by character count, so a wider font overflows the boxes.
+- **Existing bug: Chart.js axis labels are not in Inter.** Chart.js draws before the web fonts load, so the published charts' axis and value labels are Helvetica. The renderer must wait for fonts before the chart script runs.

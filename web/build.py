@@ -16,7 +16,7 @@ import re
 import shutil
 from datetime import datetime, timezone
 from email.utils import format_datetime as _fmt_rfc2822
-from html import escape
+from html import escape, unescape
 from pathlib import Path
 from typing import Optional
 
@@ -24,6 +24,7 @@ import markdown
 import yaml
 from dotenv import load_dotenv
 from PIL import Image
+from slugify import slugify
 
 import worlds
 
@@ -1517,55 +1518,333 @@ def generate_articles_archive(articles: list[dict], topics: list[dict]) -> str:
 </html>'''
 
 
+# ---- Essay pages: the "worlds" design ----
+
+# Sets the `js` class before first paint. Every state that hides or pins content
+# is scoped to it in essay.css, so the page stays readable without JavaScript.
+_ESSAY_JS_GATE = '<script>document.documentElement.classList.add("js")</script>'
+
+# Ids already used by the essay page chrome. Section ids must not collide with them.
+_ESSAY_RESERVED_IDS = {'menu', 'menu-open', 'menu-close', 'essay', 'top', 'chip', 'chip-panel', 'next-title'}
+
+# Margin objects on wide screens: horizontal offset (%), width (rem) and drift factor, cycled.
+_SPEC_X = [8, 46, 20, 54, 4, 38, 26]
+_SPEC_W = [7.5, 6, 8.5, 6.5, 8, 6, 7]
+_SPEC_K = [0.6, 1.1, 1.6]
+
+_ICON_LINK = ('<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+              'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+              '<path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/>'
+              '<path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg>')
+
+_essay_sequence_cache: Optional[list] = None
+_image_size_cache: dict = {}  # Image facts read from disk, keyed by path.
+
+
+def _essay_sequence() -> list[dict]:
+    """Return the public essays, newest first, for numbering and the next-essay link.
+
+    Drafts are left out, so a draft never appears as anyone's next essay.
+    """
+    global _essay_sequence_cache
+    if _essay_sequence_cache is None:
+        public = [a for a in parse_all_articles() if not a.get('draft')]
+        public.sort(key=lambda a: (a['date'], a['slug']), reverse=True)
+        _essay_sequence_cache = public
+    return _essay_sequence_cache
+
+
+def _essay_date(date_str: str) -> str:
+    """Format an ISO date as '7 Dec 2026'. Returns the input when it does not parse."""
+    try:
+        dt = datetime.strptime(date_str, '%Y-%m-%d')
+    except ValueError:
+        return date_str
+    return f'{dt.day} {dt.strftime("%b %Y")}'
+
+
+def _image_size(path: Path) -> Optional[tuple[int, int]]:
+    """Return (width, height) of an image file, or None when it cannot be read."""
+    key = str(path)
+    if key not in _image_size_cache:
+        try:
+            with Image.open(path) as im:
+                _image_size_cache[key] = im.size
+        except Exception:
+            _image_size_cache[key] = None
+    return _image_size_cache[key]
+
+
+def _has_transparency(path: Path) -> bool:
+    """Return True when an image file has see-through pixels."""
+    key = f'alpha:{path}'
+    if key not in _image_size_cache:
+        try:
+            with Image.open(path) as im:
+                if im.mode in ('RGBA', 'LA'):
+                    _image_size_cache[key] = im.getchannel('A').getextrema()[0] < 255
+                else:
+                    _image_size_cache[key] = im.mode == 'P' and 'transparency' in im.info
+        except Exception:
+            _image_size_cache[key] = False
+    return _image_size_cache[key]
+
+
+def _size_attrs(path: Path) -> str:
+    """Return ' width="W" height="H"' for an image file, or '' when the size is unknown."""
+    size = _image_size(path)
+    return f' width="{size[0]}" height="{size[1]}"' if size else ''
+
+
+def _media_source(article: dict, src: str) -> Optional[Path]:
+    """Find the source file behind a body image `src` such as 'media/chart.webp'.
+
+    The build converts JPG and PNG to WebP, so the lookup matches on the file stem.
+    """
+    if not src.startswith('media/'):
+        return None
+    media_dir = Path(article['source_dir']) / 'media'
+    stem = os.path.splitext(src[len('media/'):])[0]
+    for fname in article.get('media', []):
+        if os.path.splitext(fname)[0] == stem:
+            return media_dir / fname
+    return None
+
+
+def _essay_body(article: dict, world: dict, prefix: str) -> tuple[str, list[tuple[str, str, str]]]:
+    """Render the article markdown for the reading sheet.
+
+    Runs the same pipeline the article page always used (wide fences, markdown,
+    bare-URL links, brand colors, WebP image names, external-link attributes), then
+    reshapes the HTML for the essay design: numbered h2s with ids, framed images
+    with dimensions, and scrollable tables.
+
+    Returns:
+        The body HTML and the contents list as ``(id, number, label)`` tuples.
+    """
+    md_renderer.reset()
+    body = externalize_links(_rewrite_img_to_webp(style_bridge_in(autolink_urls(
+        md_renderer.convert(expand_wide_fences(article['content']))))))
+
+    # Images: lazy loading and intrinsic dimensions, so the page does not jump as they load.
+    def _img(m: 're.Match') -> str:
+        attrs = m.group(1).rstrip().rstrip('/')
+        src = re.search(r'\ssrc="([^"]*)"', attrs)
+        extra = ''
+        if 'loading=' not in attrs:
+            extra += ' loading="lazy"'
+        if 'decoding=' not in attrs:
+            extra += ' decoding="async"'
+        source = _media_source(article, src.group(1)) if src else None
+        if source and 'width=' not in attrs:
+            extra += _size_attrs(source)
+        # Images with see-through areas were drawn with dark ink. They get a light backing.
+        if source and 'class=' not in attrs and _has_transparency(source):
+            extra += ' class="clear"'
+        return f'<img{attrs}{extra}>'
+    body = re.sub(r'<img\b([^>]*)>', _img, body)
+
+    # A paragraph that holds only an image becomes a figure. An italic line in the
+    # same paragraph becomes its caption.
+    def _figure(m: 're.Match') -> str:
+        caption = f'<figcaption>{m.group(2)}</figcaption>' if m.group(2) else ''
+        return f'<figure class="fig">{m.group(1)}{caption}</figure>'
+    body = re.sub(r'<p>\s*(<img\b[^>]*>)\s*(?:<br\s*/?>\s*)?(?:<em>(.*?)</em>)?\s*</p>',
+                  _figure, body, flags=re.DOTALL)
+
+    # Tables scroll sideways inside their own box on narrow screens.
+    body = body.replace('<table>', '<div class="tbl" role="region" aria-label="Table" tabindex="0"><table>')
+    body = body.replace('</table>', '</table></div>')
+
+    # Numbered h2s with stable ids. On narrow screens each heading also carries one
+    # of the world's objects, which sits in the gap above the heading rule.
+    sprites = worlds.sprite_layout(world, limit=9)
+    starts_with_heading = body.lstrip().startswith('<h2')
+    toc: list[tuple[str, str, str]] = []
+    used = set(_ESSAY_RESERVED_IDS)
+
+    def _h2(m: 're.Match') -> str:
+        n = len(toc) + 1
+        inner = re.sub(r'^\s*\d+[.)]\s+', '', m.group(1).strip())
+        label = re.sub(r'<[^>]+>', '', inner).strip()
+        base = slugify(label, max_length=60) or f'section-{n}'
+        sid, i = base, 2
+        while sid in used:
+            sid, i = f'{base}-{i}', i + 1
+        used.add(sid)
+        toc.append((sid, f'{n:02d}', label))
+        ornament = ''
+        if sprites and not (n == 1 and starts_with_heading):
+            s = sprites[(n - 1) % len(sprites)]
+            size = _size_attrs(worlds.WORLDS_IMG / world['key'] / s['f'])
+            ornament = (f'<img class="orn" src="{worlds.asset_url(world, s["f"], prefix)}" alt="" aria-hidden="true"'
+                        f'{size} loading="lazy" decoding="async" data-k="{_SPEC_K[n % len(_SPEC_K)]}" '
+                        f'style="--r:{(n * 13) % 40 - 20}deg">')
+        return f'<h2 id="{sid}"><span class="num">{n:02d}</span><span>{inner}</span>{ornament}</h2>'
+    body = re.sub(r'<h2>(.*?)</h2>', _h2, body, flags=re.DOTALL)
+    return body, toc
+
+
+def _essay_toc_html(toc: list[tuple[str, str, str]]) -> str:
+    """Return the contents list as an ordered list of plain anchor links."""
+    if not toc:
+        return ''
+    rows = ''.join(f'<li><a href="#{sid}"><span>{num}</span>{label}</a></li>' for sid, num, label in toc)
+    return f'<ol>{rows}</ol>'
+
+
+def _essay_plate_html(article: dict, world: dict, prefix: str) -> str:
+    """Return the hero plate: the essay's hero image, plus depth layers when the world has them.
+
+    The hero image loads first and has its dimensions set. Depth layers load lazily
+    and essay.js shows them together once all of them are ready.
+    """
+    if not article.get('hero_image'):
+        return ''
+    hero_src = _webp_name(article['hero_image'])
+    size = _size_attrs(Path(article['source_dir']) / article['hero_image'])
+    layers = worlds.layer_stack(world)
+    layers_html = ''.join(
+        f'<img class="pl" src="{worlds.asset_url(world, fname, prefix)}" alt="" aria-hidden="true"'
+        f'{_size_attrs(worlds.WORLDS_IMG / world["key"] / fname)} loading="lazy" decoding="async" style="--k:{k}">'
+        for fname, k in layers)
+    cls = 'plate layered' if layers else 'plate'
+    return (f'<div class="{cls}"><img class="base" src="{hero_src}" alt=""{size} '
+            f'fetchpriority="high" decoding="async">{layers_html}</div>')
+
+
+def _essay_sprites_html(world: dict, prefix: str) -> str:
+    """Return the world's objects scattered around the hero plate."""
+    out = []
+    for s in worlds.sprite_layout(world):
+        # Spread the sheet layout a little past the plate edges so objects peek out from behind it.
+        left = 50 + (s['cx'] - 0.5) * 114
+        top = 50 + (s['cy'] - 0.5) * 124
+        width = min(19.0, max(8.0, s['size'] * 115))
+        cls = f'sp {s["cls"]}'.strip()
+        size = _size_attrs(worlds.WORLDS_IMG / world['key'] / s['f'])
+        out.append(
+            f'<img class="{cls}" src="{worlds.asset_url(world, s["f"], prefix)}" alt="" aria-hidden="true"'
+            f'{size} loading="lazy" decoding="async" style="left:{left:.1f}%;top:{top:.1f}%;width:{width:.1f}%;'
+            f'--k:{s["k"]};--r:{s["r"]}deg;--dl:{0.25 + s["dl"]:.2f}s">')
+    return ''.join(out)
+
+
+def _essay_spec_html(article: dict, world: dict, prefix: str) -> str:
+    """Return the objects that drift down the right margin of the reading sheet on wide screens.
+
+    Positions are a percentage of the sheet height, so the objects spread over the
+    whole essay whatever its length. The count follows the word count.
+    """
+    sprites = worlds.sprite_layout(world, limit=9)
+    if not sprites:
+        return ''
+    count = min(14, max(3, round(article.get('word_count', 0) / 420)))
+    out = []
+    for i in range(count):
+        s = sprites[i % len(sprites)]
+        size = _size_attrs(worlds.WORLDS_IMG / world['key'] / s['f'])
+        out.append(
+            f'<img src="{worlds.asset_url(world, s["f"], prefix)}" alt=""{size} loading="lazy" decoding="async" '
+            f'data-k="{_SPEC_K[i % len(_SPEC_K)]}" style="--x:{_SPEC_X[i % len(_SPEC_X)]}%;'
+            f'--y:{(i + 0.5) / count * 100:.1f}%;--w:{_SPEC_W[i % len(_SPEC_W)]}rem;--r:{(i * 13) % 40 - 20}deg">')
+    return f'<div class="spec" aria-hidden="true">{"".join(out)}</div>'
+
+
+def _essay_next_html(nxt: dict, number: int, world: dict, prefix: str) -> str:
+    """Return the full-bleed 'Next essay' block, in the next essay's world colors."""
+    href = prefix + nxt['url'].lstrip('/')
+    plate = ''
+    if nxt.get('hero_image'):
+        img_src = f"{href}{_webp_name(nxt['hero_image'])}"
+        size = _size_attrs(Path(nxt['source_dir']) / nxt['hero_image'])
+        plate = f'<div class="np"><img src="{img_src}" alt=""{size} loading="lazy" decoding="async"></div>'
+    sub = nxt.get('subtitle') or nxt.get('description') or ''
+    sub_html = f'<p>{escape(sub)}</p>' if sub else ''
+    return (
+        f'<section class="next" style="{worlds.world_vars(world)}" aria-labelledby="next-title">'
+        f'<div class="word" aria-hidden="true">{escape(world["word"])}</div>{plate}'
+        f'<div class="in"><p class="lbl"><b>Next essay</b> · {number:02d} · '
+        f'<time datetime="{nxt["date"]}">{_essay_date(nxt["date"])}</time> · {nxt["reading_time"]}</p>'
+        f'<h2 id="next-title"><a href="{href}">{escape(nxt["title"])}</a></h2>{sub_html}'
+        f'<span class="go" aria-hidden="true">Keep reading →</span></div>'
+        f'<a class="cover" href="{href}" tabindex="-1" aria-hidden="true"></a></section>')
+
+
+def _essay_footer_html(prefix: str, style: str) -> str:
+    """Return the page footer: plain site links (the menu needs JavaScript) and social links."""
+    pages = [('Home', prefix or './'), ('About', f'{prefix}about/')]
+    if WORK_FILE.exists():
+        pages.append(('Work', f'{prefix}work/'))
+    pages.append(('Articles', f'{prefix}articles/'))
+    pages.append(('Posts', f'{prefix}posts/'))
+    if SITE.get('topics'):
+        pages.append(('Topics', f'{prefix}topics/'))
+    if NOW_FILE.exists():
+        pages.append(('Now', f'{prefix}now/'))
+    socials = [(label, href) for label, href in (
+        ('LinkedIn', LINKEDIN), ('GitHub', GITHUB), ('X', TWITTER), ('Substack', SUBSTACK)) if href]
+    if SITE.get('newsletter_url'):
+        socials.append(('Subscribe', SITE['newsletter_url']))
+    pages_html = ''.join(f'<a href="{href}">{label}</a>' for label, href in pages)
+    socials_html = ''.join(
+        f'<a href="{escape(href)}" target="_blank" rel="noopener">{label}</a>' for label, href in socials)
+    socials_html += f'<a href="{prefix}feed.xml">RSS</a>'
+    return (
+        f'<footer class="site-foot" style="{style}">'
+        f'<nav class="lbl" aria-label="Site">{pages_html}</nav>'
+        f'<div class="site-foot-row"><span class="lbl">{escape(SITE["footer_text"])}</span>'
+        f'<span class="lbl site-foot-links">{socials_html}</span></div></footer>')
+
+
 def generate_article_page(article: dict, topics: list[dict], depth: Optional[int] = None) -> str:
-    """Generate an individual article page."""
+    """Generate an individual article page in the essay "worlds" design.
+
+    The page opens with a hero in the essay's world colors. The article body sits
+    on a reading sheet that slides up over the hero, with a contents rail, a
+    reading-progress readout, and a block that leads to the next essay.
+
+    Args:
+        article: Parsed article from ``parse_all_articles``, with ``topics`` assigned.
+        topics: Site topics. Unused here; the article already carries its own.
+        depth: Directory depth of the page below the site root. Defaults to 4 for
+            public articles and 3 for drafts.
+
+    Returns:
+        The complete HTML document.
+    """
     is_draft = bool(article.get('draft'))
     # Public articles live at /articles/YYYY/MM/slug/ (depth=4).
     # Drafts live at /articles/drafts/{token}/ (depth=3).
     if depth is None:
         depth = 3 if is_draft else 4
+    prefix = '../' * depth
 
-    md_renderer.reset()
-    body_html = externalize_links(_rewrite_img_to_webp(style_bridge_in(autolink_urls(md_renderer.convert(expand_wide_fences(article['content']))))))
+    world = worlds.get_world(article['slug'], article['title'])
+    body_html, toc = _essay_body(article, world, prefix)
+    toc_html = _essay_toc_html(toc)
+    # The drop cap is set in a heavy sans, where a capital I is a plain bar.
+    # An essay that opens with I or J gets a serif drop cap instead.
+    first_para = re.search(r'<p>(.*?)</p>', body_html, re.DOTALL)
+    first_letter = re.search(r'[^\W_]', unescape(re.sub(r'<[^>]+>', '', first_para.group(1)))) if first_para else None
+    body_cls = 'body body--serifcap' if first_letter and first_letter.group(0) in 'IJ' else 'body'
 
-    tags_html = render_tags_html(article['tags'])
-
-    # Topic badges
-    article_topics = article.get('topics', [])
-    topics_html = ''
-    if article_topics:
-        prefix_topics = '../' * depth
-        topics_html = ''.join(
-            f'<a href="{prefix_topics}topics/{t["slug"]}/" class="topic-badge">{escape(t["name"])}</a>'
-            for t in article_topics
-        )
-        topics_html = f'<div class="post-topics">{topics_html}</div>'
-
-    # Hero image
-    hero_html = ''
-    if article.get('hero_image'):
-        hero_html = f'<img class="article-hero" src="{_webp_name(article["hero_image"])}" alt="" loading="lazy">'
-
-    # Substack link
-    substack_link = ''
-    if article.get('substack_url'):
-        substack_link = f'<a href="{article["substack_url"]}" class="post-original-link" target="_blank" rel="noopener">Also published on Substack →</a>'
-
-    # Subtitle
-    subtitle_html = ''
-    if article.get('subtitle'):
-        subtitle_html = f'<p class="article-subtitle">{escape(article["subtitle"])}</p>'
-
-    # Draft banner — visual reminder that the page is unlisted
-    draft_banner = ''
-    if is_draft:
-        draft_banner = (
-            '<div class="draft-banner" style="background:#2a1a1a;border:1px solid #cc0000;'
-            'color:#ffb3b3;padding:12px 16px;margin-top:80px;margin-bottom:24px;'
-            'font-family:JetBrains Mono,monospace;font-size:13px;border-radius:2px;">'
-            'DRAFT — unlisted review link. Do not share publicly.'
-            '</div>'
-        )
+    # Numbering and the next essay: newest essay is 01, the next one is the next older
+    # public essay, and the oldest wraps around to the newest. Drafts get no number.
+    sequence = _essay_sequence()
+    position = next((i for i, a in enumerate(sequence) if a['slug'] == article['slug']), None)
+    number_label = 'Draft' if position is None else f'{position + 1:02d}'
+    nxt = None
+    if sequence:
+        next_position = 0 if position is None else (position + 1) % len(sequence)
+        if sequence[next_position]['slug'] != article['slug']:
+            nxt = sequence[next_position]
+    if nxt:
+        next_world = worlds.get_world(nxt['slug'], nxt['title'])
+        next_html = _essay_next_html(nxt, next_position + 1, next_world, prefix)
+    else:
+        next_world = world
+        next_html = ''
 
     # OG image (relative path used for the meta tag; absolute used for JSON-LD)
     og_image = ''
@@ -1594,59 +1873,117 @@ def generate_article_page(article: dict, topics: list[dict], depth: Optional[int
         if faq_jsonld:
             article_jsonld = article_jsonld + '\n  ' + faq_jsonld
 
-    return f'''{head_html(article['title'][:60], depth=depth,
-        description=description,
-        og_type='article',
-        og_image=og_image,
-        large_image=bool(og_image),
-        canonical_path=canonical_path,
-        jsonld=article_jsonld,
-        noindex=is_draft)}
-<body>
-<div class="noise-overlay" aria-hidden="true"></div>
-<div id="reading-progress" class="reading-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-hidden="true"></div>
-{nav_html(active='articles', depth=depth)}
+    # World colors for this page, plus the colors the top bar takes over the next-essay block.
+    page_vars = (f'<style>:root{{{worlds.world_vars(world)}{worlds.read_vars(world)}'
+                 f'--nground:{next_world["ground"]};--ntext:{next_world["text"]};}}</style>')
 
-<div class="page-container article-page">
-  {draft_banner}
-  <div class="post-header"{ ' style="padding-top:0"' if is_draft else ''}>
-    <h1 class="article-title">{escape(article['title'])}</h1>
-    {subtitle_html}
-    <div class="post-meta">
-      <span class="post-date">{article['date']}</span>
-      <span class="post-reading-time">{article['reading_time']}</span>
-    </div>
-    <div class="post-tags">{tags_html}</div>
-  </div>
+    # Hero
+    title_len = len(article['title'])
+    title_cls = ' class="xl"' if title_len >= 65 else (' class="l"' if title_len >= 55 else '')
+    draft_note = ('<div class="draft-note">Draft. Unlisted review link. Do not share publicly.</div>'
+                  if is_draft else '')
+    tag_html = f'<p class="tag">{escape(world["tag"])}</p>' if world.get('tag') else ''
+    subtitle_html = f'<p class="sub">{escape(article["subtitle"])}</p>' if article.get('subtitle') else ''
+    plate_html = _essay_plate_html(article, world, prefix)
+    orbit_html = (f'<div class="orbit">{_essay_sprites_html(world, prefix)}{plate_html}</div>'
+                  if plate_html else '')
+    hero_cls = 'hero' if plate_html else 'hero hero--bare'
+    meta_html = (f'<p class="lbl"><b>{number_label}</b> · Essay · '
+                 f'<time datetime="{article["date"]}">{_essay_date(article["date"])}</time> · '
+                 f'{article["reading_time"]}</p>')
 
-  {hero_html}
+    # Contents rail (wide screens) and the progress chip that opens the same list (narrow screens)
+    mini_html = ''
+    if article.get('hero_image'):
+        mini_html = (f'<div class="mini"><img src="{_webp_name(article["hero_image"])}" alt="" '
+                     f'loading="lazy" decoding="async"></div>')
+    rail_cls = 'rail rail--long' if len(toc) > 9 else 'rail'
+    rail_nav = (f'<p class="lbl"><b>{number_label}</b> · In this essay</p>'
+                f'<nav aria-label="Contents">{toc_html}</nav>' if toc else '')
+    rail_html = (f'<aside class="{rail_cls}">{mini_html}{rail_nav}'
+                 f'<div class="read"><p class="lbl">Read</p><div class="pct">00%</div></div></aside>')
+    chip_panel = (f'<nav class="chip-panel" id="chip-panel" aria-label="Contents" hidden>'
+                  f'<p class="lbl"><b>{number_label}</b> · In this essay</p>{toc_html}</nav>' if toc else '')
+    chip_attrs = ' aria-expanded="false" aria-controls="chip-panel"' if toc else ' disabled'
+    chip_html = (f'<button class="chip" id="chip" type="button" aria-label="Contents and reading progress"'
+                 f'{chip_attrs}><span class="chip-sec"></span><span class="chip-pct">00%</span></button>')
 
-  <div class="post-content article-content">
-    {body_html}
-  </div>
+    # End row: tags, topics, Substack link, copy link, subscribe
+    tags_html = ''.join(f'<li>{escape(str(t))}</li>' for t in article['tags'][:5])
+    tags_html = f'<ul class="tags" aria-label="Tags">{tags_html}</ul>' if tags_html else ''
+    topics_html = ''.join(
+        f'<a href="{prefix}topics/{t["slug"]}/" class="topic">{escape(t["name"])}</a>'
+        for t in article.get('topics', []))
+    if topics_html:
+        topics_html = f'<p class="topics"><span class="lbl">Filed under</span>{topics_html}</p>'
+    substack_link = ''
+    if article.get('substack_url'):
+        substack_link = (f'<a href="{article["substack_url"]}" target="_blank" rel="noopener">'
+                         'Also published on Substack →</a>')
+    subscribe_html = ''
+    if SITE.get('newsletter_url'):
+        subscribe_html = (f'<a class="pill" href="{SITE["newsletter_url"]}" target="_blank" rel="noopener">'
+                          'If this resonates, subscribe →</a>')
+    end_html = (
+        f'<div class="endrow">{tags_html}{subscribe_html}</div>'
+        f'<div class="endmeta">{topics_html}<p class="actions">{substack_link}'
+        f'<button class="copy-link" type="button">{_ICON_LINK}<span>Copy link</span></button>'
+        f'<a href="#top">Back to top ↑</a></p></div>')
 
-  <div class="post-footer">
-    {topics_html}
-    <div class="post-actions">
-      {substack_link}
-      <button class="copy-link-btn" aria-label="Copy link">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg>
-        <span>Copy link</span>
-      </button>
-    </div>
-    {newsletter_cta_html()}
-  </div>
+    head = head_html(article['title'][:60], depth=depth,
+                     description=description,
+                     og_type='article',
+                     og_image=og_image,
+                     large_image=bool(og_image),
+                     canonical_path=canonical_path,
+                     jsonld=article_jsonld,
+                     noindex=is_draft,
+                     extra_head=page_vars + _ESSAY_JS_GATE,
+                     world_css=['chrome.css', 'essay.css'],
+                     theme_color=world['ground'])
+
+    return f'''{head}
+<body id="top">
+<a class="skip" href="#essay">Skip to the essay</a>
+<div class="prog" aria-hidden="true"></div>
+<div class="bar">
+  <a class="n" href="{prefix}">{escape(SITE_NAME)}</a>
+  <div class="bar-r">{chip_html}{worlds.MENU_BUTTON}</div>
+  {chip_panel}
 </div>
-
-{footer_html()}
-<script>
-document.querySelector('.copy-link-btn')?.addEventListener('click', function() {{
-  navigator.clipboard.writeText(window.location.href).then(() => {{
-    this.querySelector('span').textContent = 'Copied!';
-    setTimeout(() => this.querySelector('span').textContent = 'Copy link', 2000);
-  }});
-}});
-</script>
+{world_menu_html(depth)}
+<main>
+<article class="wrap">
+<header class="{hero_cls}">
+  <div class="word" aria-hidden="true">{escape(world['word'])}</div>
+  {orbit_html}
+  <div class="copy">
+    {draft_note}
+    {meta_html}
+    <h1{title_cls}>{escape(article['title'])}</h1>
+    {tag_html}
+    {subtitle_html}
+  </div>
+  <div class="foot">
+    <div class="by"><span class="av"><img src="{prefix}img/headshot.jpg" alt="" width="80" height="80" decoding="async"></span><span><span class="lbl">Written by</span><strong>{escape(SITE_NAME)}</strong></span></div>
+    <a class="lbl cue" href="#essay">Scroll to read ↓</a>
+  </div>
+</header>
+<div class="sheet" id="essay">
+  {rail_html}
+  <div class="{body_cls}">
+    {draft_note}
+    {body_html}
+    {end_html}
+  </div>
+  {_essay_spec_html(article, world, prefix)}
+</div>
+</article>
+</main>
+{next_html}
+{_essay_footer_html(prefix, worlds.world_vars(next_world))}
+<script src="{prefix}js/chrome.js?v={asset_ver('js', 'chrome.js')}" defer></script>
+<script src="{prefix}js/essay.js?v={asset_ver('js', 'essay.js')}" defer></script>
 </body>
 </html>'''
 

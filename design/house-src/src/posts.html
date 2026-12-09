@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en" {{HTML_ATTRS}}>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#e7e9dd">
+<meta name="robots" content="noindex">
+<title>Posts: João Gonçalves (house world mockup)</title>
+<link rel="icon" type="image/x-icon" href="../img/favicon.ico">
+{{FONTS}}
+<script>{{HEAD_JS}}</script>
+<style>
+{{SHARED_CSS}}
+
+/* ================= Posts list ================= */
+.phead{padding:6.4rem var(--pad) 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.4rem 3rem;align-items:end}
+.phead .lbl.top{grid-column:1/-1}
+.phead h1{--fs:7.6rem;margin-left:-.04em;padding-bottom:.04em}
+html[data-family="ledger"] .phead h1{line-height:.8;padding-bottom:.12em}
+.phead .about{max-width:25rem;padding-bottom:.9rem;display:grid;gap:.8rem}
+.phead .desc{font-family:var(--serif);font-style:italic;font-size:1.55rem;line-height:1.1;letter-spacing:-.01em;text-wrap:balance}
+
+/* Search and filters */
+.filters{margin:1.6rem var(--pad) 0;padding:1rem 0;border-top:var(--rule-w) solid var(--rule);border-bottom:1px solid var(--line);display:grid;grid-template-columns:minmax(14rem,22rem) minmax(0,1fr) auto;gap:.8rem 1.6rem;align-items:center}
+html[data-family="ledger"] .filters{border-top-width:3px;border-bottom:0}
+html[data-family="marquee"] .filters{border-bottom:3px solid var(--ink)}
+.search{position:relative;display:block}
+.search svg{position:absolute;left:1rem;top:50%;translate:0 -50%;pointer-events:none;color:var(--dim)}
+.search input{width:100%;font:inherit;font-size:.92rem;color:var(--ink);background:var(--card);border:max(1px,var(--bw)) solid var(--line);border-radius:var(--pill);padding:.68rem 1rem .68rem 2.6rem;transition:border-color .25s,box-shadow .25s}
+.search input::placeholder{color:var(--dim);opacity:1}
+.search input:hover{border-color:var(--ink)}
+.search input:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-color:var(--ink)}
+html[data-family="ledger"] .search input{background:transparent;border-color:var(--ink)}
+html[data-family="marquee"] .search input{border-color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:.35rem}
+.chip{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:.5em;font-family:var(--mono);font-size:.64rem;letter-spacing:.1em;text-transform:uppercase;line-height:1.4;color:var(--ink);border:1px solid var(--line);border-radius:var(--pill);padding:.42rem .75rem;transition:background-color .25s,border-color .25s,color .25s}
+.chip i{font-style:normal;color:var(--dim);transition:color .25s}
+.chip:hover{border-color:var(--ink)}
+.chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--ground)}
+.chip[aria-pressed="true"] i{color:var(--ground)}
+.chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+html[data-family="ledger"] .chip{border-color:color-mix(in srgb,var(--ink) 45%,transparent)}
+html[data-family="marquee"] .chip{border:1.5px solid var(--ink);background:var(--card)}
+html[data-family="marquee"] .chip[aria-pressed="true"]{background:var(--accent);color:var(--on)}
+html[data-family="marquee"] .chip[aria-pressed="true"] i{color:var(--on)}
+html:not(.js) .chips{display:none}
+.years{display:flex;gap:.9rem;align-items:baseline}
+.years a{font-family:var(--mono);font-size:.68rem;letter-spacing:.1em;color:var(--dim);padding:.2rem 0;border-bottom:1.5px solid transparent;transition:color .25s,border-color .25s}
+.years a:hover,.years a:focus-visible{color:var(--ink);border-color:var(--ink)}
+.years a[aria-current]{color:var(--ink);border-color:var(--accent)}
+
+/* The list */
+.plist{padding:0 var(--pad);display:grid;gap:10px}
+.mon{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;padding:2.2rem 0 .5rem}
+.mon:first-child{padding-top:1.4rem}
+.mon[hidden],.post[hidden]{display:none}
+.post a{display:grid;grid-template-columns:6.2rem minmax(0,1fr) 17rem;gap:0 2.2rem;align-items:start;padding:1.5rem 1.6rem 1.5rem 1.5rem;overflow:hidden;transition:translate .45s var(--out),box-shadow .45s var(--out),background-color .3s}
+.post.bare a{grid-template-columns:6.2rem minmax(0,1fr)}
+.post .dt{display:grid;gap:.3rem}
+.post .dt b{--fs:2.7rem;line-height:.9;font-variant-numeric:tabular-nums}
+.post .bd{min-width:0;display:flex;flex-direction:column;gap:.6rem;max-width:52rem}
+.post .ti{--fs:1.42rem;line-height:1.14;text-wrap:pretty}
+.post .ti span{background:linear-gradient(var(--accent),var(--accent)) 0 100%/0 1.5px no-repeat;transition:background-size .55s var(--out)}
+.post .pv{font-size:.94rem;line-height:1.52;color:var(--dim);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;max-width:68ch}
+.post .mt{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1rem;margin-top:.2rem}
+.post .th{aspect-ratio:16/9;border-radius:var(--r-s);overflow:hidden;background:color-mix(in srgb,var(--ink) 8%,var(--ground));border:max(1px,var(--bw)) solid var(--line)}
+.post .th img{width:100%;height:100%;object-fit:cover;transition:scale 1s var(--out)}
+html[data-family="ledger"] .post .th,html[data-family="marquee"] .post .th{border-color:var(--k)}
+.post .go{position:absolute;right:1.5rem;bottom:1.2rem;font-family:var(--mono);color:var(--accent);opacity:0;translate:-.6rem 0;transition:opacity .3s,translate .45s var(--out)}
+.post:not(.bare) .go{display:none}
+.post a:hover .th img,.post a:focus-visible .th img{scale:1.05}
+.post a:hover .go,.post a:focus-visible .go{opacity:1;translate:0 0}
+html:not([data-family="ledger"]) .post a:hover .ti span,html:not([data-family="ledger"]) .post a:focus-visible .ti span{background-size:100% 1.5px}
+.post a:focus-visible{outline-offset:2px}
+
+/* The latest post leads, with its chart large. */
+.post.lead a{grid-template-columns:6.2rem minmax(0,1fr) minmax(0,1.12fr);padding-top:1.9rem;padding-bottom:1.9rem}
+.post.lead .ti{--fs:2.15rem;line-height:1.06}
+.post.lead .pv{-webkit-line-clamp:4;line-clamp:4;font-size:1rem}
+.post.lead .bd{gap:.85rem}
+
+/* A post that promotes an essay shows that essay's world as a small two-color mark. */
+.from{display:flex;align-items:center;gap:.6rem;font-size:.86rem;line-height:1.3;color:var(--dim)}
+.from em{font-family:var(--serif);font-style:italic;font-size:1.18em;color:var(--ink)}
+.sw2{flex:none;width:1.5rem;height:1.5rem;border-radius:50%;background:radial-gradient(circle at 50% 50%,var(--wa) 0 32%,var(--wg) 34%);box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 30%,transparent)}
+
+/* Riso: cards with a colored top bar. The bar takes the accent on hover. */
+html[data-family="riso"] .post a{transition:translate .45s var(--out),box-shadow .35s}
+html[data-family="riso"] .post a:hover,html[data-family="riso"] .post a:focus-visible{translate:0 -4px;box-shadow:inset 0 var(--bar) 0 var(--accent),0 18px 30px -18px color-mix(in srgb,var(--ink) 45%,transparent)}
+html[data-family="riso"] .post.lead a{--barc:var(--accent)}
+html[data-family="riso"] .post a:hover .dt b,html[data-family="riso"] .post a:focus-visible .dt b{color:var(--accent)}
+/* No chromatic accent: the hovered date gets a band of the second color, and the current year a thick rule. */
+html[data-mono] .post .dt b{justify-self:start;padding:0 .08em;margin-left:-.08em;background:linear-gradient(transparent 58%,color-mix(in srgb,var(--rest) 60%,transparent) 0) 0 0/0 100% no-repeat;transition:background-size .45s var(--out)}
+html[data-mono] .post a:hover .dt b,html[data-mono] .post a:focus-visible .dt b,html[data-mono] .post.lead .dt b{background-size:100% 100%}
+html[data-mono] .years a{border-bottom-color:var(--line)}
+html[data-mono] .years a:hover,html[data-mono] .years a:focus-visible{border-bottom-color:var(--ink)}
+html[data-mono] .years a[aria-current]{font-weight:500;border-bottom:3px solid var(--rest)}
+html[data-mono] .chip:hover{background:var(--rest);border-color:var(--rest)}
+html[data-mono] .chip:hover i{color:var(--ink)}
+html[data-mono] .chip[aria-pressed="true"]:hover{background:var(--ink);border-color:var(--ink)}
+html[data-mono] .chip[aria-pressed="true"]:hover i{color:var(--ground)}
+/* Ledger: a ruled table. No surfaces, only hairlines. */
+html[data-family="ledger"] .plist{gap:0}
+html[data-family="ledger"] .post a{border:0;border-top:1px solid var(--ink);box-shadow:none;padding-left:0;padding-right:0}
+html[data-family="ledger"] .mon{border-top:3px solid var(--ink);padding-top:.8rem;margin-top:2.4rem;padding-bottom:.8rem}
+html[data-family="ledger"] .mon:first-child{margin-top:1.4rem}
+html[data-family="ledger"] .post a:hover,html[data-family="ledger"] .post a:focus-visible{background:color-mix(in srgb,var(--ink) 4%,transparent);box-shadow:inset 3px 0 0 var(--accent)}
+html[data-family="ledger"] .post a:hover .dt,html[data-family="ledger"] .post a:focus-visible .dt{translate:.9rem 0}
+html[data-family="ledger"] .post .dt{transition:translate .45s var(--out)}
+html[data-family="ledger"] .post a:hover .ti,html[data-family="ledger"] .post a:focus-visible .ti{color:var(--accent)}
+html[data-family="ledger"] .post .ti{transition:color .25s}
+html[data-family="ledger"] .post .go{right:.4rem}
+/* Marquee: black-ruled blocks. The date turns into a red block on hover. */
+html[data-family="marquee"] .plist{gap:0}
+html[data-family="marquee"] .post+.post{margin-top:-3px}
+html[data-family="marquee"] .mon{padding-bottom:.9rem}
+html[data-family="marquee"] .post a:hover,html[data-family="marquee"] .post a:focus-visible{translate:-4px -4px;box-shadow:7px 7px 0 var(--k);z-index:2}
+html[data-family="marquee"] .post .dt{padding:.55rem .6rem .5rem;margin:-.55rem 0 0 -.6rem;transition:background-color .25s,color .25s}
+html[data-family="marquee"] .post a:hover .dt,html[data-family="marquee"] .post a:focus-visible .dt,html[data-family="marquee"] .post.lead .dt{background:var(--accent);color:var(--on)}
+html[data-family="marquee"] .post a:hover .dt .lbl,html[data-family="marquee"] .post a:focus-visible .dt .lbl,html[data-family="marquee"] .post.lead .dt .lbl{color:var(--on)}
+
+.none{padding:3rem var(--pad);font-family:var(--serif);font-style:italic;font-size:1.6rem}
+.more{margin:2.2rem var(--pad) 0;padding-top:1.2rem;border-top:var(--rule-w) solid var(--rule);display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap}
+.subwrap{padding:0 var(--pad);margin-top:5rem}
+
+@media(prefers-reduced-motion:no-preference){
+  html.js .phead h1{clip-path:inset(-.2em -.1em 100% -.1em);transition:clip-path 1s var(--out) .1s}
+  html.js .phead.in h1{clip-path:inset(-.2em -.1em -.25em -.1em)}
+  html.js .phead.rv{opacity:1;translate:none}
+}
+
+@media(max-width:1100px){
+  .filters{grid-template-columns:minmax(0,1fr) auto}
+  .chips{grid-column:1/-1;order:3}
+  .post a{grid-template-columns:5rem minmax(0,1fr) 13rem;gap:0 1.5rem}
+  .post.bare a{grid-template-columns:5rem minmax(0,1fr)}
+  .post.lead a{grid-template-columns:5rem minmax(0,1fr)}
+  .post.lead .th{grid-column:2;margin-top:1.3rem}
+}
+@media(max-width:800px){
+  .phead{padding-top:5.4rem;grid-template-columns:minmax(0,1fr)}
+  .phead h1{--fs:4.6rem}
+  .phead .about{padding-bottom:0}
+  .filters{grid-template-columns:minmax(0,1fr)}
+  .years{flex-wrap:wrap;gap:.3rem .9rem}
+  .post a,.post.bare a,.post.lead a{grid-template-columns:minmax(0,1fr);gap:.9rem;padding:1.2rem 1.1rem 1.3rem}
+  html[data-family="ledger"] .post a{padding-left:0;padding-right:0}
+  .post .dt{display:flex;align-items:baseline;gap:.6rem}
+  .post .dt b{--fs:1.7rem}
+  html[data-family="marquee"] .post .dt{justify-self:start;margin:0}
+  .post .th,.post.lead .th{grid-column:1;margin-top:0;order:-1}
+  .post .ti{--fs:1.26rem}
+  .post.lead .ti{--fs:1.62rem}
+  .post .pv,.post.lead .pv{-webkit-line-clamp:3;line-clamp:3;font-size:.94rem}
+  .subwrap{margin-top:3.5rem}
+}
+</style>
+</head>
+<body>
+{{CHROME}}
+<main id="main">
+<header class="phead rv">
+  <p class="lbl top"><b>Posts</b> · Short-form · 2017 – 2026</p>
+  <h1 class="t">Posts</h1>
+  <div class="about">
+    <p class="desc">Short-form notes on AI, engineering, and the work in flight.</p>
+    <p class="lbl"><b class="n">340</b> posts · <a class="lk" href="../articles/">Long-form lives in Articles</a></p>
+  </div>
+</header>
+
+<form class="filters" role="search" aria-label="Filter posts" onsubmit="return false">
+  <label class="search"><span class="sr">Search posts</span>
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.6"/><path d="M10.6 10.6L14 14"/></svg>
+    <input type="search" id="q" placeholder="Search posts" autocomplete="off">
+  </label>
+  <div class="chips" role="group" aria-label="Filter by tag"><button type="button" class="chip" data-tag="" aria-pressed="true">All<i>12</i></button>{{TAG_CHIPS}}</div>
+  <nav class="years" aria-label="Year"><a href="../posts/" aria-current="true">2026</a><a href="../posts/">2025</a><a href="../posts/">2024</a><a href="../posts/">2023</a><a href="../posts/">Earlier</a></nav>
+</form>
+
+<ol class="plist" id="plist">
+{{POST_ROWS}}
+</ol>
+<p class="none" id="none" hidden>No posts match that search.</p>
+
+<div class="more">
+  <p class="lbl" id="status" aria-live="polite">Showing <b class="n">12</b> of 340</p>
+  <a class="pill" href="../posts/">Older posts <span class="ar" aria-hidden="true">→</span></a>
+</div>
+
+<div class="subwrap">
+  <aside class="sub rv" aria-label="Subscribe">
+    <div><p>Essays and notes by email</p><h2>Stay in<br>the loop</h2></div>
+    <a href="https://joaofogoncalves.substack.com/subscribe" target="_blank" rel="noopener"><span class="btn">Subscribe <span aria-hidden="true">→</span></span></a>
+  </aside>
+</div>
+</main>
+{{FOOTER}}
+<script>{{SHARED_JS}}</script>
+<script>
+// Search and tag filter over the posts on this page.
+(function () {
+  var input = document.getElementById('q');
+  var rows = [].slice.call(document.querySelectorAll('.post'));
+  var mons = [].slice.call(document.querySelectorAll('.mon'));
+  var chips = [].slice.call(document.querySelectorAll('.chip'));
+  var status = document.getElementById('status');
+  var none = document.getElementById('none');
+  var tag = '';
+  function run() {
+    var q = input.value.trim().toLowerCase();
+    var n = 0;
+    rows.forEach(function (r) {
+      var ok = (!q || r.textContent.toLowerCase().indexOf(q) !== -1) &&
+               (!tag || r.getAttribute('data-tags').split(' ').indexOf(tag) !== -1);
+      r.hidden = !ok;
+      if (ok) { n++; r.classList.add('in'); }
+    });
+    mons.forEach(function (m) {
+      m.hidden = !rows.some(function (r) { return !r.hidden && r.getAttribute('data-month') === m.getAttribute('data-month'); });
+    });
+    none.hidden = n > 0;
+    status.innerHTML = (q || tag) ? '<b class="n">' + n + '</b> of the 12 latest match' : 'Showing <b class="n">12</b> of 340';
+  }
+  input.addEventListener('input', run);
+  chips.forEach(function (c) {
+    c.addEventListener('click', function () {
+      tag = c.getAttribute('data-tag');
+      chips.forEach(function (o) { o.setAttribute('aria-pressed', String(o === c)); });
+      run();
+    });
+  });
+})();
+</script>
+</body>
+</html>

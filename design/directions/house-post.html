@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="riso-vermilion" data-family="riso">
+<html lang="en" data-theme="riso-ink" data-family="riso" data-mono>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -29,6 +29,8 @@
     s.setProperty('--label-font', "'" + t.label_font + "'");
     d.setAttribute('data-theme', t.id);
     d.setAttribute('data-family', t.family);
+    // No chromatic accent: the pages switch to underlines, ink blocks, and second-color marks.
+    d.toggleAttribute('data-mono', t.accent.toLowerCase() === t.ink.toLowerCase());
     var m = document.querySelector('meta[name="theme-color"]');
     if (m) m.setAttribute('content', t.ground);
   }
@@ -41,7 +43,7 @@
 /* House world: one design system for every page that is not the home page or an essay.
    A theme sets seven colors and five type fields as custom properties on <html>.
    data-family (riso, ledger, marquee) switches cards, rules, corners, and title type.
-   The defaults below are the riso-vermilion theme, so the page is complete without JavaScript. */
+   build.py writes the default theme (riso-ink) into :root below, so the page is complete without JavaScript. */
 
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
 html{-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;text-size-adjust:100%;font-size:17px}
@@ -53,7 +55,7 @@ ul,ol{list-style:none}
 @font-face{font-family:'Newsreader Fallback';src:local('Georgia');size-adjust:91.1%}
 
 :root{
-  --ground:#e7e9dd;--card:#f3f4ec;--ink:#141812;--dim:#454a3e;--accent:#b83912;--rest:#333a2c;--on:#ffffff;--title-font:'Archivo';--title-weight:700;--title-stretch:112%;--title-case:none;--label-font:'Inter';
+  --ground:#e7e9dd;--card:#f3f4ec;--ink:#141812;--dim:#454a3e;--accent:#141812;--rest:#98802c;--on:#f3f4ec;--title-font:'Archivo';--title-weight:700;--title-stretch:112%;--title-case:none;--label-font:'Inter';
   --disp:'Archivo',system-ui,sans-serif;
   --serif:'Instrument Serif','Instrument Serif Fallback',Georgia,serif;
   --text-serif:'Newsreader','Newsreader Fallback',Georgia,serif;
@@ -221,6 +223,24 @@ html.bare .sw{display:none}
   .sw .grp{padding:.5rem .6rem .3rem}
 }
 
+/* ---- No chromatic accent (Riso Ink) ----
+   When the accent equals the ink, color cannot mark a link, a highlight, or an active state.
+   head.js sets data-mono on <html>. Emphasis then uses underlines, solid ink blocks with the
+   "on" color, and the second color for marks, rules, bands, and hover fills. The second color
+   never colors text: where it sits behind text, the text is ink (4.67:1 on the mustard). */
+html{--mark:var(--accent)}
+/* Head rules (sections, filter bar, footer) are printed in the second color. */
+html[data-mono]{--mark:var(--rest);--rule:var(--rest);--rule-w:2px}
+html[data-mono] ::selection{background:var(--rest);color:var(--ink)}
+html[data-mono] .lbl>b:first-child:not(.n)::before{content:'';display:inline-block;width:.62em;height:.62em;margin-right:.55em;background:var(--rest)}
+html[data-mono] .pill:hover,html[data-mono] .pill:focus-visible{background:var(--rest);border-color:var(--rest);color:var(--ink)}
+html[data-mono] .lk:hover,html[data-mono] .lk:focus-visible{background-image:linear-gradient(var(--rest),var(--rest));color:var(--ink)}
+html[data-mono] .sub .btn{background:var(--rest);color:var(--ink)}
+html[data-mono] .foot a{background-image:linear-gradient(var(--line),var(--line)),linear-gradient(var(--rest),var(--rest));background-size:100% 1px,0 2px;background-position:0 100%,0 100%;background-repeat:no-repeat}
+html[data-mono] .foot a:hover,html[data-mono] .foot a:focus-visible{color:var(--ink);background-size:100% 1px,100% 2px}
+/* A band of the second color behind words: the highlight for this theme. */
+html[data-mono] .hl{background:linear-gradient(transparent 60%,color-mix(in srgb,var(--rest) 55%,transparent) 0);-webkit-box-decoration-break:clone;box-decoration-break:clone}
+
 /* ---- Scroll reveals. Hidden states exist only with JavaScript and without a reduced-motion preference. ---- */
 @media(prefers-reduced-motion:no-preference){
   html.js .rv{opacity:0;translate:0 1.6rem;transition:opacity .8s var(--d,0s),translate 1s var(--out) var(--d,0s)}
@@ -273,6 +293,15 @@ html[data-family="marquee"] .nhead h1{line-height:1.02}
 html[data-family="ledger"] .nhead .av,html[data-family="marquee"] .nhead .av{border-radius:0;background:none;border:max(1px,var(--bw)) solid var(--ink)}
 html[data-family="ledger"] .nhead .av img,html[data-family="marquee"] .nhead .av img{mix-blend-mode:normal}
 
+.nhead .dek a{color:var(--ink);text-decoration:underline;text-decoration-color:var(--mark);text-decoration-thickness:1.5px;text-underline-offset:3px}
+.nhead .dek a:hover,.nhead .dek a:focus-visible{text-decoration-color:var(--ink)}
+/* No chromatic accent: links are underlined, and hover fills use the second color. */
+html[data-mono] .crumb .back{text-decoration:underline;text-decoration-color:var(--rest);text-decoration-thickness:2px;text-underline-offset:4px}
+html[data-mono] .meta dd a{transition:background-size .35s var(--out)}
+html[data-mono] .meta dd a:hover,html[data-mono] .meta dd a:focus-visible{background-image:linear-gradient(var(--rest),var(--rest));background-size:100% 100%}
+html[data-mono] .copy:hover{background:var(--rest);border-color:var(--rest)}
+html[data-mono] .pn a:hover .ti,html[data-mono] .pn a:focus-visible .ti{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px;text-decoration-color:var(--rest)}
+html[data-mono] .nfig figcaption b{align-self:start;color:var(--ink);box-shadow:inset 0 -.5em 0 color-mix(in srgb,var(--rest) 55%,transparent)}
 .nbody{padding-top:1.9rem}
 .nbody p{font-family:var(--text-serif);font-size:1.2rem;line-height:1.62;margin-bottom:1.15em;max-width:36em;text-wrap:pretty}
 .nbody p.close{font-family:var(--serif);font-style:italic;font-size:1.75rem;line-height:1.12;letter-spacing:-.012em;padding-left:1.2rem;border-left:3px solid var(--accent);margin:1.5em 0 0;max-width:22em}
@@ -382,11 +411,11 @@ html[data-family="ledger"] .subwrap,html[data-family="marquee"] .subwrap{margin-
   <div class="ngrid">
     <header class="nhead rv">
       <h1 class="nt">The nurse is the only one of the 22 jobs I scored with no pillar below 7.</h1>
-      <p class="dek"><span class="av"><img src="../img/headshot.jpg" alt="" width="64" height="64"></span><span class="lbl">By <a href="house-about.html" data-house style="color:var(--ink)">João Gonçalves</a></span></p>
+      <p class="dek"><span class="av"><img src="../img/headshot.jpg" alt="" width="64" height="64"></span><span class="lbl">By <a href="house-about.html" data-house>João Gonçalves</a></span></p>
     </header>
 
     <figure class="nfig rv">
-      <div class="frame"><a href="assets/house/chart-riso-vermilion-four-shapes.webp" aria-label="Open the chart at full size"><img data-chart="four-shapes" src="assets/house/chart-riso-vermilion-four-shapes.webp" alt="Radar charts of the nurse and the neurosurgeon, plus the software developer and the notary, scored on technical skill, physicality, human connection and regulation" width="1600" height="900" decoding="async"></a></div>
+      <div class="frame"><a href="assets/house/chart-riso-ink-four-shapes.webp" aria-label="Open the chart at full size"><img data-chart="four-shapes" src="assets/house/chart-riso-ink-four-shapes.webp" alt="Radar charts of the nurse and the neurosurgeon, plus the software developer and the notary, scored on technical skill, physicality, human connection and regulation" width="1600" height="900" decoding="async"></a></div>
       <figcaption><b>Fig. 1</b><span>Four jobs on the same four pillars, each scored 0 to 10. The scores are my judgment, not measured data.</span></figcaption>
     </figure>
 

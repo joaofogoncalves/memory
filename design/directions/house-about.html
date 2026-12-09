@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="riso-vermilion" data-family="riso">
+<html lang="en" data-theme="riso-ink" data-family="riso" data-mono>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -29,6 +29,8 @@
     s.setProperty('--label-font', "'" + t.label_font + "'");
     d.setAttribute('data-theme', t.id);
     d.setAttribute('data-family', t.family);
+    // No chromatic accent: the pages switch to underlines, ink blocks, and second-color marks.
+    d.toggleAttribute('data-mono', t.accent.toLowerCase() === t.ink.toLowerCase());
     var m = document.querySelector('meta[name="theme-color"]');
     if (m) m.setAttribute('content', t.ground);
   }
@@ -41,7 +43,7 @@
 /* House world: one design system for every page that is not the home page or an essay.
    A theme sets seven colors and five type fields as custom properties on <html>.
    data-family (riso, ledger, marquee) switches cards, rules, corners, and title type.
-   The defaults below are the riso-vermilion theme, so the page is complete without JavaScript. */
+   build.py writes the default theme (riso-ink) into :root below, so the page is complete without JavaScript. */
 
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
 html{-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;text-size-adjust:100%;font-size:17px}
@@ -53,7 +55,7 @@ ul,ol{list-style:none}
 @font-face{font-family:'Newsreader Fallback';src:local('Georgia');size-adjust:91.1%}
 
 :root{
-  --ground:#e7e9dd;--card:#f3f4ec;--ink:#141812;--dim:#454a3e;--accent:#b83912;--rest:#333a2c;--on:#ffffff;--title-font:'Archivo';--title-weight:700;--title-stretch:112%;--title-case:none;--label-font:'Inter';
+  --ground:#e7e9dd;--card:#f3f4ec;--ink:#141812;--dim:#454a3e;--accent:#141812;--rest:#98802c;--on:#f3f4ec;--title-font:'Archivo';--title-weight:700;--title-stretch:112%;--title-case:none;--label-font:'Inter';
   --disp:'Archivo',system-ui,sans-serif;
   --serif:'Instrument Serif','Instrument Serif Fallback',Georgia,serif;
   --text-serif:'Newsreader','Newsreader Fallback',Georgia,serif;
@@ -221,6 +223,24 @@ html.bare .sw{display:none}
   .sw .grp{padding:.5rem .6rem .3rem}
 }
 
+/* ---- No chromatic accent (Riso Ink) ----
+   When the accent equals the ink, color cannot mark a link, a highlight, or an active state.
+   head.js sets data-mono on <html>. Emphasis then uses underlines, solid ink blocks with the
+   "on" color, and the second color for marks, rules, bands, and hover fills. The second color
+   never colors text: where it sits behind text, the text is ink (4.67:1 on the mustard). */
+html{--mark:var(--accent)}
+/* Head rules (sections, filter bar, footer) are printed in the second color. */
+html[data-mono]{--mark:var(--rest);--rule:var(--rest);--rule-w:2px}
+html[data-mono] ::selection{background:var(--rest);color:var(--ink)}
+html[data-mono] .lbl>b:first-child:not(.n)::before{content:'';display:inline-block;width:.62em;height:.62em;margin-right:.55em;background:var(--rest)}
+html[data-mono] .pill:hover,html[data-mono] .pill:focus-visible{background:var(--rest);border-color:var(--rest);color:var(--ink)}
+html[data-mono] .lk:hover,html[data-mono] .lk:focus-visible{background-image:linear-gradient(var(--rest),var(--rest));color:var(--ink)}
+html[data-mono] .sub .btn{background:var(--rest);color:var(--ink)}
+html[data-mono] .foot a{background-image:linear-gradient(var(--line),var(--line)),linear-gradient(var(--rest),var(--rest));background-size:100% 1px,0 2px;background-position:0 100%,0 100%;background-repeat:no-repeat}
+html[data-mono] .foot a:hover,html[data-mono] .foot a:focus-visible{color:var(--ink);background-size:100% 1px,100% 2px}
+/* A band of the second color behind words: the highlight for this theme. */
+html[data-mono] .hl{background:linear-gradient(transparent 60%,color-mix(in srgb,var(--rest) 55%,transparent) 0);-webkit-box-decoration-break:clone;box-decoration-break:clone}
+
 /* ---- Scroll reveals. Hidden states exist only with JavaScript and without a reduced-motion preference. ---- */
 @media(prefers-reduced-motion:no-preference){
   html.js .rv{opacity:0;translate:0 1.6rem;transition:opacity .8s var(--d,0s),translate 1s var(--out) var(--d,0s)}
@@ -268,8 +288,17 @@ html[data-theme="riso-vermilion"] .name h1{text-shadow:.02em .02em 0 var(--accen
 .hero-row{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,3fr) minmax(0,3fr);gap:2.75rem;align-items:start}
 .pitch .say{font-family:var(--serif);font-style:italic;font-size:clamp(1.5rem,2.25vw,1.95rem);line-height:1.14;letter-spacing:-.012em;text-wrap:pretty;max-width:31em}
 .pitch .say em{font-style:italic;color:var(--accent)}
-/* Riso Ink has no chromatic accent, so emphasis is a band of the second ink behind the words. */
-html[data-theme="riso-ink"] .pitch .say em,html[data-theme="riso-ink"] .thesis .q em{background:linear-gradient(transparent 62%,color-mix(in srgb,var(--rest) 50%,transparent) 0);-webkit-box-decoration-break:clone;box-decoration-break:clone}
+/* No chromatic accent: emphasis is a band of the second color behind the words. */
+html[data-mono] .pitch .say em,html[data-mono] .thesis .q em{background:linear-gradient(transparent 60%,color-mix(in srgb,var(--rest) 55%,transparent) 0);-webkit-box-decoration-break:clone;box-decoration-break:clone}
+html[data-mono] .stat.hot b,html[data-mono] .rcpt li:nth-child(2) b{width:fit-content;background:linear-gradient(transparent 58%,color-mix(in srgb,var(--rest) 60%,transparent) 0);padding:0 .08em;margin-left:-.08em}
+html[data-mono] .sec-h .num{justify-self:start;background:var(--rest);color:var(--ink);padding:.3rem .45rem;translate:0 -.35rem}
+html[data-mono] .rail li a[aria-current]{font-weight:600}
+html[data-mono] .rail li a[aria-current] span{justify-self:start;background:var(--rest);color:var(--ink);padding:.12rem .3rem;margin:-.12rem 0 0 -.3rem;font-weight:500}
+html[data-mono] .role summary span{text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:4px}
+html[data-mono] .role summary::before{background:var(--rest);border-color:var(--rest)}
+html[data-mono] .open .pill.fill{background:var(--rest);border-color:var(--rest);color:var(--k)}
+html[data-mono] .open .pill:hover,html[data-mono] .open .pill:focus-visible{background:var(--rest);border-color:var(--rest);color:var(--k)}
+html[data-mono] .open .pill.fill:hover,html[data-mono] .open .pill.fill:focus-visible{background:var(--on);border-color:var(--on);color:var(--k)}
 .pitch .row{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1.7rem}
 
 /* Portrait. Each family prints it its own way. */
@@ -350,7 +379,7 @@ html[data-family="marquee"] .thesis .q em{font-style:normal;background:var(--acc
 .job .tags{margin-top:1.3rem}
 .dash{margin:1.1rem 0 0;display:grid;gap:.55rem}
 .dash li{position:relative;padding-left:1.5rem;font-size:.98rem;line-height:1.5}
-.dash li::before{content:'';position:absolute;left:0;top:.72em;width:.8rem;height:2px;background:var(--accent)}
+.dash li::before{content:'';position:absolute;left:0;top:.72em;width:.8rem;height:2px;background:var(--mark)}
 .wide{grid-column:1/-1}
 html[data-family="ledger"] .job+.job{margin-top:-1px}
 html[data-family="marquee"] .job+.job{margin-top:-3px}
@@ -374,7 +403,7 @@ html[data-family="ledger"] .fig .frame,html[data-family="marquee"] .fig .frame{b
 .fig figcaption{margin-top:.7rem;font-family:var(--mono);font-size:.64rem;line-height:1.6;letter-spacing:.06em;color:var(--dim)}
 
 /* 03 Timeline */
-.roles{border-bottom:1px solid var(--line)}
+.roles{position:relative;border-bottom:1px solid var(--line)}
 .role{display:grid;grid-template-columns:11.5rem minmax(0,4fr) minmax(0,7fr);gap:.6rem 2rem;padding:1.5rem 0 1.6rem;border-top:1px solid var(--line);position:relative}
 .role:first-child{border-top:0;padding-top:.2rem}
 .role .when span{display:block;opacity:.8}
@@ -390,6 +419,11 @@ html[data-family="ledger"] .fig .frame,html[data-family="marquee"] .fig .frame{b
 .role details[open] summary::before{content:'−'}
 .role details .dash{margin-top:.8rem}
 .role details .dash li{font-size:.92rem;color:color-mix(in srgb,var(--ink) 86%,var(--ground))}
+/* Riso: a line in the second color runs down the timeline, with a ring at each role. */
+html[data-family="riso"] .roles{--tx:calc(11.5rem + 1rem)}
+html[data-family="riso"] .roles::before{content:'';position:absolute;left:calc(var(--tx) - 1px);top:.9rem;bottom:1.6rem;width:2px;background:var(--rest)}
+html[data-family="riso"] .role::after{content:'';position:absolute;left:calc(var(--tx) - 6px);top:1.95rem;width:12px;height:12px;border-radius:50%;background:var(--ground);border:2px solid var(--rest)}
+html[data-family="riso"] .role:first-child::after{top:.62rem;background:var(--ink);border-color:var(--ink)}
 html[data-family="ledger"] .roles,html[data-family="ledger"] .role,html[data-family="marquee"] .roles,html[data-family="marquee"] .role{border-color:var(--ink)}
 html[data-family="marquee"] .role{border-top-width:3px}
 html[data-family="marquee"] .roles{border-bottom-width:3px}
@@ -453,6 +487,7 @@ html[data-family="marquee"] .open .pill:hover,html[data-family="marquee"] .open 
   .hero-row{grid-template-columns:minmax(0,7fr) minmax(0,4fr)}
   .facts{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;column-gap:2.75rem}
   .role,.early li{grid-template-columns:9.5rem minmax(0,4fr) minmax(0,7fr);gap:.6rem 1.4rem}
+  html[data-family="riso"] .roles{--tx:calc(9.5rem + .7rem)}
 }
 @media(max-width:900px){
   .hero{padding-top:5.6rem}
@@ -486,6 +521,7 @@ html[data-family="marquee"] .open .pill:hover,html[data-family="marquee"] .open 
   .sec-h h2{--fs:1.9rem}
   .job{padding:1.5rem 1.2rem 1.5rem}
   .role,.early li{grid-template-columns:minmax(0,1fr)}
+  html[data-family="riso"] .roles::before,html[data-family="riso"] .role::after{display:none}
   .role .how,.early li p{grid-column:1}
   .role .when span{display:inline}
   .role .when span::before{content:' · '}
@@ -603,7 +639,7 @@ html[data-family="marquee"] .open .pill:hover,html[data-family="marquee"] .open 
 
         <div class="proof wide">
           <figure class="fig">
-            <div class="frame"><img data-chart="contribution" src="assets/house/chart-riso-vermilion-contribution.webp" alt="Bar chart: 30 PRs authored autonomously by the agent against 69 issues shipped by the three-person engineering team in the same month." width="1600" height="900" loading="lazy" decoding="async"></div>
+            <div class="frame"><img data-chart="contribution" src="assets/house/chart-riso-ink-contribution.webp" alt="Bar chart: 30 PRs authored autonomously by the agent against 69 issues shipped by the three-person engineering team in the same month." width="1600" height="900" loading="lazy" decoding="async"></div>
             <figcaption>The agent carried roughly 30% of the month's shipping. BIOS engineering team, April 6 to May 4, 2026.</figcaption>
           </figure>
           <div class="prose">
@@ -617,12 +653,12 @@ html[data-family="marquee"] .open .pill:hover,html[data-family="marquee"] .open 
     <section class="sec" id="path" aria-labelledby="h-path">
       <div class="sec-h"><span class="num" aria-hidden="true">03</span><h2 class="t" id="h-path">How I got here</h2><p class="aside">Fifteen years before <span class="brand">Tribe AI</span>.</p></div>
       <ol class="roles rv">
-        <li class="role" style="--i:0"><p class="when lbl">Jul 2026 – Present<span>Lisbon, Portugal · Remote</span></p><div class="what"><h3 class="t"><span class="brand">Tribe AI</span></h3><p class="rl">Forward Deployed AI Product Engineer</p></div><div class="how"><p class="lead">Building production AI systems side-by-side with Fortune 1000 teams as part of Tribe's forward-deployed model.</p><ul class="tags" aria-label="Highlights"><li class="tag">Forward-deployed AI</li><li class="tag">Agentic development</li><li class="tag">Fortune 1000 teams</li></ul><details><summary>All 4 points</summary><ul class="dash"><li>Building production AI systems side-by-side with Fortune 1000 teams as part of Tribe's forward-deployed model.</li><li>Partnering directly with enterprise teams to design and ship AI products with $100M+ in enterprise value on the line.</li><li>Working as part of Tribe's platform + services model, closing the gap between frontier models and production-grade applications.</li><li>Helping enterprise teams become AI-native, rethinking how they create value and how their people work in an AI-first world.</li></ul></details></div></li>
-        <li class="role" style="--i:1"><p class="when lbl">Nov 2025 – Jul 2026<span>Lisbon, Portugal</span></p><div class="what"><h3 class="t"><span class="brand bi">BRIDGE IN</span></h3><p class="rl">Founding Engineer</p></div><div class="how"><p class="lead">Building the BRIDGE IN Operating System from the ground up, and operating a 14-agent AI orchestration system that plans, implements, tests, and delivers full-stack features end-to-end with minimal human intervention.</p><ul class="tags" aria-label="Highlights"><li class="tag">14-agent orchestration</li><li class="tag">27 custom skills</li><li class="tag">Django + React</li><li class="tag">4 EU markets</li></ul><details><summary>All 6 points</summary><ul class="dash"><li>Building the BRIDGE IN Operating System from the ground up. A full-stack platform (Django, React) centralizing payroll, accounting, HR, legal, and tax compliance for international companies across four European markets.</li><li>Designing and operating a 14-agent AI orchestration system where specialized agents coordinate through a 4-phase workflow to plan, implement, test, and deliver full-stack features end-to-end with minimal human intervention.</li><li>Authoring 27 custom development skills that automate the entire engineering pipeline: from Sentry error triage and Slack feedback processing to autonomous issue creation, CI failure resolution, implementation, and production deployment.</li><li>Operating AI agents that autonomously monitor production errors, triage user feedback, implement high-priority fixes, and generate release reports, functioning as a permanent member of the engineering team.</li><li>Establishing the entire product development function from zero — CI/CD, quality gates, error monitoring, and release cadence in under 3 months.</li><li>Operating the system at 97% agent autonomy in a recent month (29 of 30 agent-authored PRs merged with no human commits), with autonomous Sentry triage and a 4.9-hour median from reported feedback to shipped fix.</li></ul></details></div></li>
-        <li class="role" style="--i:2"><p class="when lbl">Jan 2024 – Nov 2025<span>Lisbon, Portugal</span></p><div class="what"><h3 class="t">Altium</h3><p class="rl">Director of Software Engineering</p></div><div class="how"><p class="lead">Directing the team that built a production RAG assistant inside the Valispace requirements platform, surfaced to roughly 200 enterprise customers. I owned the architecture and the technical calls.</p><ul class="tags" aria-label="Highlights"><li class="tag">Production RAG assistant</li><li class="tag">~200 enterprise customers</li><li class="tag">Engineering doubled</li><li class="tag">90% retention post-merger</li></ul><details><summary>All 5 points</summary><ul class="dash"><li>Integrating Valispace as an Altium 365 app and ensuring continuity and merging capabilities in the aftermath of a high-profile acquisition.</li><li>Directing the team that built a production RAG assistant inside the Valispace requirements platform: retrieval over engineering requirements, test data, component trees, and company-specific authoring standards, surfaced to roughly 200 enterprise customers, the largest with over 1GB of requirements text. GPT in the cloud, Llama for on-prem. I owned the architecture and the technical calls.</li><li>Doubling the engineering department's size and coaching new team leads to own all operations, encompassing project management, system architecture, and software development.</li><li>Interfacing cross-departmentally to identify and implement technology solutions that directly impact business growth, streamline processes, and optimize data analytics capabilities, notably equipping DevOps with improved Kubernetes infrastructure to accommodate a surge in demand.</li><li>Cultivating a healthy, productive, and meritocratic department culture that retained 90% of its staff post-merger.</li></ul></details></div></li>
-        <li class="role" style="--i:3"><p class="when lbl">Aug 2022 – Feb 2024<span>Lisbon, Portugal</span></p><div class="what"><h3 class="t">Valispace</h3><p class="rl">Head of Technology &amp; Interim CTO</p></div><div class="how"><p class="lead">Positioned Valispace, a fast-growing startup, as an attractive asset for a $20M acquisition by Altium, and directed all due diligence to ensure a frictionless transaction.</p><ul class="tags" aria-label="Highlights"><li class="tag">$20M acquisition</li><li class="tag">25+ engineers across 3 teams</li><li class="tag">ISO-27001</li><li class="tag">Aerospace clients</li></ul><details><summary>All 4 points</summary><ul class="dash"><li>Positioned Valispace, a fast-growing startup, as an attractive asset for a $20M acquisition by Altium, and directed all due diligence to ensure a frictionless transaction and transition to new ownership.</li><li>Partnered with the CEO &amp; CPO to orient the company's strategic direction and pioneered AI's early adoption.</li><li>Orchestrated an engineering department's 25+ staff on three teams to successfully implement cloud computing and other emerging technologies, notably operating a complex global cloud environment with only three engineers.</li><li>Implemented ISO-27001 to access untapped and highly regulated opportunities in the aerospace sector, such as Airbus, Clearspace, and iSpace.</li></ul></details></div></li>
-        <li class="role" style="--i:4"><p class="when lbl">Oct 2020 – Aug 2022<span>Lisbon, Portugal</span></p><div class="what"><h3 class="t">Valispace</h3><p class="rl">Head of DevOps</p></div><div class="how"><p class="lead">Owned a robust continuous integration and deployment pipeline that accelerated time-to-market for software releases by 88.89%.</p><ul class="tags" aria-label="Highlights"><li class="tag">100+ deployments</li><li class="tag">88% faster releases</li><li class="tag">4-person ops team</li></ul><details><summary>All 3 points</summary><ul class="dash"><li>Oversaw an operations team of four responsible for 100+ cloud-based &amp; on-premise deployments with maintenance &amp; support.</li><li>Owned a robust continuous integration and deployment pipeline that accelerated time-to-market for software releases by 88.89%.</li><li>Established and maintained strong relationships with external vendors and stakeholders to ensure the successful integration of third-party tools and services.</li></ul></details></div></li>
-        <li class="role" style="--i:5"><p class="when lbl">Aug 2018 – Oct 2020<span>Lisbon, Portugal</span></p><div class="what"><h3 class="t">Valispace</h3><p class="rl">Senior Developer</p></div><div class="how"><p class="lead">Developed, maintained, and improved both the backend REST API and the Frontend app.</p><ul class="tags" aria-label="Highlights"><li class="tag">Backend REST + frontend</li><li class="tag">Agile + automated testing</li></ul><details><summary>All 2 points</summary><ul class="dash"><li>Performed in-depth code reviews, amplified team productivity, reduced software defects, and streamlined development processes by introducing Agile and automated testing frameworks.</li><li>Developed, maintained, and improved both the backend REST API and the Frontend app.</li></ul></details></div></li>
+        <li class="role" style="--i:0"><p class="when lbl">Jul 2026 – Present<span>Lisbon, Portugal · Remote</span></p><div class="what"><h3 class="t"><span class="brand">Tribe AI</span></h3><p class="rl">Forward Deployed AI Product Engineer</p></div><div class="how"><p class="lead">Building production AI systems side-by-side with Fortune 1000 teams as part of Tribe's forward-deployed model.</p><ul class="tags" aria-label="Highlights"><li class="tag">Forward-deployed AI</li><li class="tag">Agentic development</li><li class="tag">Fortune 1000 teams</li></ul><details><summary><span>All 4 points</span></summary><ul class="dash"><li>Building production AI systems side-by-side with Fortune 1000 teams as part of Tribe's forward-deployed model.</li><li>Partnering directly with enterprise teams to design and ship AI products with $100M+ in enterprise value on the line.</li><li>Working as part of Tribe's platform + services model, closing the gap between frontier models and production-grade applications.</li><li>Helping enterprise teams become AI-native, rethinking how they create value and how their people work in an AI-first world.</li></ul></details></div></li>
+        <li class="role" style="--i:1"><p class="when lbl">Nov 2025 – Jul 2026<span>Lisbon, Portugal</span></p><div class="what"><h3 class="t"><span class="brand bi">BRIDGE IN</span></h3><p class="rl">Founding Engineer</p></div><div class="how"><p class="lead">Building the BRIDGE IN Operating System from the ground up, and operating a 14-agent AI orchestration system that plans, implements, tests, and delivers full-stack features end-to-end with minimal human intervention.</p><ul class="tags" aria-label="Highlights"><li class="tag">14-agent orchestration</li><li class="tag">27 custom skills</li><li class="tag">Django + React</li><li class="tag">4 EU markets</li></ul><details><summary><span>All 6 points</span></summary><ul class="dash"><li>Building the BRIDGE IN Operating System from the ground up. A full-stack platform (Django, React) centralizing payroll, accounting, HR, legal, and tax compliance for international companies across four European markets.</li><li>Designing and operating a 14-agent AI orchestration system where specialized agents coordinate through a 4-phase workflow to plan, implement, test, and deliver full-stack features end-to-end with minimal human intervention.</li><li>Authoring 27 custom development skills that automate the entire engineering pipeline: from Sentry error triage and Slack feedback processing to autonomous issue creation, CI failure resolution, implementation, and production deployment.</li><li>Operating AI agents that autonomously monitor production errors, triage user feedback, implement high-priority fixes, and generate release reports, functioning as a permanent member of the engineering team.</li><li>Establishing the entire product development function from zero — CI/CD, quality gates, error monitoring, and release cadence in under 3 months.</li><li>Operating the system at 97% agent autonomy in a recent month (29 of 30 agent-authored PRs merged with no human commits), with autonomous Sentry triage and a 4.9-hour median from reported feedback to shipped fix.</li></ul></details></div></li>
+        <li class="role" style="--i:2"><p class="when lbl">Jan 2024 – Nov 2025<span>Lisbon, Portugal</span></p><div class="what"><h3 class="t">Altium</h3><p class="rl">Director of Software Engineering</p></div><div class="how"><p class="lead">Directing the team that built a production RAG assistant inside the Valispace requirements platform, surfaced to roughly 200 enterprise customers. I owned the architecture and the technical calls.</p><ul class="tags" aria-label="Highlights"><li class="tag">Production RAG assistant</li><li class="tag">~200 enterprise customers</li><li class="tag">Engineering doubled</li><li class="tag">90% retention post-merger</li></ul><details><summary><span>All 5 points</span></summary><ul class="dash"><li>Integrating Valispace as an Altium 365 app and ensuring continuity and merging capabilities in the aftermath of a high-profile acquisition.</li><li>Directing the team that built a production RAG assistant inside the Valispace requirements platform: retrieval over engineering requirements, test data, component trees, and company-specific authoring standards, surfaced to roughly 200 enterprise customers, the largest with over 1GB of requirements text. GPT in the cloud, Llama for on-prem. I owned the architecture and the technical calls.</li><li>Doubling the engineering department's size and coaching new team leads to own all operations, encompassing project management, system architecture, and software development.</li><li>Interfacing cross-departmentally to identify and implement technology solutions that directly impact business growth, streamline processes, and optimize data analytics capabilities, notably equipping DevOps with improved Kubernetes infrastructure to accommodate a surge in demand.</li><li>Cultivating a healthy, productive, and meritocratic department culture that retained 90% of its staff post-merger.</li></ul></details></div></li>
+        <li class="role" style="--i:3"><p class="when lbl">Aug 2022 – Feb 2024<span>Lisbon, Portugal</span></p><div class="what"><h3 class="t">Valispace</h3><p class="rl">Head of Technology &amp; Interim CTO</p></div><div class="how"><p class="lead">Positioned Valispace, a fast-growing startup, as an attractive asset for a $20M acquisition by Altium, and directed all due diligence to ensure a frictionless transaction.</p><ul class="tags" aria-label="Highlights"><li class="tag">$20M acquisition</li><li class="tag">25+ engineers across 3 teams</li><li class="tag">ISO-27001</li><li class="tag">Aerospace clients</li></ul><details><summary><span>All 4 points</span></summary><ul class="dash"><li>Positioned Valispace, a fast-growing startup, as an attractive asset for a $20M acquisition by Altium, and directed all due diligence to ensure a frictionless transaction and transition to new ownership.</li><li>Partnered with the CEO &amp; CPO to orient the company's strategic direction and pioneered AI's early adoption.</li><li>Orchestrated an engineering department's 25+ staff on three teams to successfully implement cloud computing and other emerging technologies, notably operating a complex global cloud environment with only three engineers.</li><li>Implemented ISO-27001 to access untapped and highly regulated opportunities in the aerospace sector, such as Airbus, Clearspace, and iSpace.</li></ul></details></div></li>
+        <li class="role" style="--i:4"><p class="when lbl">Oct 2020 – Aug 2022<span>Lisbon, Portugal</span></p><div class="what"><h3 class="t">Valispace</h3><p class="rl">Head of DevOps</p></div><div class="how"><p class="lead">Owned a robust continuous integration and deployment pipeline that accelerated time-to-market for software releases by 88.89%.</p><ul class="tags" aria-label="Highlights"><li class="tag">100+ deployments</li><li class="tag">88% faster releases</li><li class="tag">4-person ops team</li></ul><details><summary><span>All 3 points</span></summary><ul class="dash"><li>Oversaw an operations team of four responsible for 100+ cloud-based &amp; on-premise deployments with maintenance &amp; support.</li><li>Owned a robust continuous integration and deployment pipeline that accelerated time-to-market for software releases by 88.89%.</li><li>Established and maintained strong relationships with external vendors and stakeholders to ensure the successful integration of third-party tools and services.</li></ul></details></div></li>
+        <li class="role" style="--i:5"><p class="when lbl">Aug 2018 – Oct 2020<span>Lisbon, Portugal</span></p><div class="what"><h3 class="t">Valispace</h3><p class="rl">Senior Developer</p></div><div class="how"><p class="lead">Developed, maintained, and improved both the backend REST API and the Frontend app.</p><ul class="tags" aria-label="Highlights"><li class="tag">Backend REST + frontend</li><li class="tag">Agile + automated testing</li></ul><details><summary><span>All 2 points</span></summary><ul class="dash"><li>Performed in-depth code reviews, amplified team productivity, reduced software defects, and streamlined development processes by introducing Agile and automated testing frameworks.</li><li>Developed, maintained, and improved both the backend REST API and the Frontend app.</li></ul></details></div></li>
       </ol>
       <h3 class="lbl early-h"><b>Earlier career</b> · 2009 – 2018</h3>
       <ul class="early rv">

@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en" {{HTML_ATTRS}}>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#e7e9dd">
+<meta name="robots" content="noindex">
+<title>The nurse is the only one of the 22 jobs I scored with no pillar below 7: João Gonçalves (house world mockup)</title>
+<link rel="icon" type="image/x-icon" href="../img/favicon.ico">
+{{FONTS}}
+<script>{{HEAD_JS}}</script>
+<style>
+{{SHARED_CSS}}
+
+/* ================= Post page ================= */
+.note{padding:6.4rem var(--pad) 0}
+.crumb{display:flex;flex-wrap:wrap;align-items:center;gap:.3em .7em;padding-bottom:1.1rem;border-bottom:var(--rule-w) solid var(--rule)}
+.crumb a{color:var(--ink);transition:color .25s}
+.crumb a:hover,.crumb a:focus-visible{color:var(--accent)}
+.crumb .back .ar{display:inline-block;transition:translate .4s var(--out)}
+.crumb .back:hover .ar,.crumb .back:focus-visible .ar{translate:-.3rem 0}
+.crumb i{font-style:normal}
+html[data-family="ledger"] .crumb{border-bottom-width:3px}
+
+/* The note on the left, its exhibit on the right. The exhibit stays in view while the note scrolls. */
+.ngrid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);grid-template-areas:"head fig" "body fig" "tail fig";column-gap:3.75rem;padding-top:2.2rem}
+.nhead{grid-area:head}
+.nbody{grid-area:body}
+.ntail{grid-area:tail}
+.nfig{grid-area:fig;align-self:start;position:sticky;top:6.2rem}
+
+.nhead h1{--fs:2.55rem;line-height:1.05;text-wrap:balance}
+html[data-family="ledger"] .nhead h1{line-height:1}
+html[data-family="marquee"] .nhead h1{line-height:1.02}
+.nhead .dek{display:flex;align-items:center;gap:.8rem;margin:1.3rem 0 0}
+.nhead .av{flex:none;width:2.3rem;height:2.3rem;border-radius:50%;overflow:hidden;background:var(--accent)}
+.nhead .av img{width:100%;height:100%;object-fit:cover;object-position:50% 22%;filter:grayscale(1) contrast(1.15);mix-blend-mode:screen}
+html[data-family="ledger"] .nhead .av,html[data-family="marquee"] .nhead .av{border-radius:0;background:none;border:max(1px,var(--bw)) solid var(--ink)}
+html[data-family="ledger"] .nhead .av img,html[data-family="marquee"] .nhead .av img{mix-blend-mode:normal}
+
+.nhead .dek a{color:var(--ink);text-decoration:underline;text-decoration-color:var(--mark);text-decoration-thickness:1.5px;text-underline-offset:3px}
+.nhead .dek a:hover,.nhead .dek a:focus-visible{text-decoration-color:var(--ink)}
+/* No chromatic accent: links are underlined, and hover fills use the second color. */
+html[data-mono] .crumb .back{text-decoration:underline;text-decoration-color:var(--rest);text-decoration-thickness:2px;text-underline-offset:4px}
+html[data-mono] .meta dd a{transition:background-size .35s var(--out)}
+html[data-mono] .meta dd a:hover,html[data-mono] .meta dd a:focus-visible{background-image:linear-gradient(var(--rest),var(--rest));background-size:100% 100%}
+html[data-mono] .copy:hover{background:var(--rest);border-color:var(--rest)}
+html[data-mono] .pn a:hover .ti,html[data-mono] .pn a:focus-visible .ti{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px;text-decoration-color:var(--rest)}
+html[data-mono] .nfig figcaption b{align-self:start;color:var(--ink);box-shadow:inset 0 -.5em 0 color-mix(in srgb,var(--rest) 55%,transparent)}
+.nbody{padding-top:1.9rem}
+.nbody p{font-family:var(--text-serif);font-size:1.2rem;line-height:1.62;margin-bottom:1.15em;max-width:36em;text-wrap:pretty}
+.nbody p.close{font-family:var(--serif);font-style:italic;font-size:1.75rem;line-height:1.12;letter-spacing:-.012em;padding-left:1.2rem;border-left:3px solid var(--accent);margin:1.5em 0 0;max-width:22em}
+html[data-family="marquee"] .nbody p.close{border-left-width:6px}
+
+/* Exhibit */
+.nfig .frame{position:relative;aspect-ratio:16/9;overflow:hidden;border-radius:var(--r-s);background:var(--ground);border:max(1px,var(--bw)) solid var(--line)}
+.nfig .frame a{display:block;width:100%;height:100%;cursor:zoom-in}
+.nfig .frame a:focus-visible{outline-offset:-4px}
+.nfig img{width:100%;height:100%;object-fit:cover}
+.nfig figcaption{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.9rem;margin-top:.8rem;font-family:var(--mono);font-size:.64rem;line-height:1.6;letter-spacing:.06em;color:var(--dim)}
+.nfig figcaption b{color:var(--accent);font-weight:500;letter-spacing:.14em;text-transform:uppercase}
+/* Riso: the chart is printed on the page stock, so it gets a top bar and no outline. */
+html[data-family="riso"] .nfig .frame{border:0;border-radius:0 0 var(--r-s) var(--r-s);box-shadow:inset 0 0 0 1px var(--line);border-top:var(--bar) solid var(--accent)}
+html[data-family="ledger"] .nfig .frame{border-color:var(--ink)}
+html[data-family="marquee"] .nfig .frame{border-color:var(--ink);box-shadow:.7rem .7rem 0 var(--accent)}
+html[data-family="marquee"] .nfig figcaption{margin-top:1.5rem}
+
+/* The essay this note points to, with that essay's world as a small accent. */
+.ntail{padding-top:2.2rem}
+.essay{display:grid;grid-template-columns:9.5rem minmax(0,1fr);gap:1.3rem;align-items:center;padding:1.1rem 1.3rem 1.1rem 1.1rem;overflow:hidden;transition:translate .45s var(--out),box-shadow .45s var(--out)}
+html[data-family="riso"] .essay{padding-top:calc(1.1rem + var(--bar));--barc:var(--wa)}
+.essay .world{aspect-ratio:1/1;border-radius:var(--r-s);background:var(--wg);display:grid;place-items:center;overflow:hidden}
+.essay .world img{width:86%;aspect-ratio:16/10;object-fit:cover;border-radius:5px;rotate:-4deg;box-shadow:0 10px 22px rgba(0,0,0,.45);transition:rotate .7s var(--out),scale .7s var(--out)}
+.essay h2{font-family:var(--serif);font-weight:400;font-size:1.62rem;line-height:1.04;letter-spacing:-.015em;margin:.45rem 0 .55rem}
+.essay h2 span{background:linear-gradient(var(--accent),var(--accent)) 0 100%/0 1.5px no-repeat;transition:background-size .55s var(--out)}
+.essay .tagline{display:flex;align-items:center;gap:.5rem}
+.essay .tagline i{flex:none;width:.7rem;height:.7rem;border-radius:50%;background:var(--wa);box-shadow:0 0 0 3px var(--wg)}
+.essay:hover .world img,.essay:focus-visible .world img{rotate:0deg;scale:1.06}
+.essay:hover h2 span,.essay:focus-visible h2 span{background-size:100% 1.5px}
+html[data-family="riso"] .essay:hover,html[data-family="riso"] .essay:focus-visible{translate:0 -4px}
+html[data-family="marquee"] .essay:hover,html[data-family="marquee"] .essay:focus-visible{translate:-4px -4px;box-shadow:7px 7px 0 var(--k)}
+
+.meta{margin-top:2rem;border-top:1px solid var(--line)}
+.meta>div{display:grid;grid-template-columns:6.4rem minmax(0,1fr);gap:1rem;padding:.8rem 0;border-bottom:1px solid var(--line);align-items:center}
+.meta dd{display:flex;flex-wrap:wrap;gap:.4rem 1.1rem;align-items:center;font-size:.92rem}
+.meta dd a,.copy{font-family:var(--mono);font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--ink);background:linear-gradient(var(--accent),var(--accent)) 0 100%/100% 1.5px no-repeat;padding-bottom:.2em;transition:color .25s}
+.meta dd a:hover,.meta dd a:focus-visible,.copy:hover,.copy:focus-visible{color:var(--accent)}
+.copy{all:unset;box-sizing:border-box;cursor:pointer;font-family:var(--mono);font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;border:1px solid var(--line);border-radius:var(--pill);padding:.32rem .7rem;transition:border-color .25s,color .25s}
+.copy:hover{border-color:var(--accent)}
+.copy:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+html:not(.js) .copy{display:none}
+html[data-family="ledger"] .meta,html[data-family="ledger"] .meta>div,html[data-family="marquee"] .meta,html[data-family="marquee"] .meta>div{border-color:var(--ink)}
+
+/* Previous and next */
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:5rem}
+.pn>*{padding:1.4rem 1.5rem 1.5rem;display:flex;flex-direction:column;gap:.7rem;min-height:9rem;transition:translate .45s var(--out),box-shadow .45s var(--out)}
+.pn .ti{--fs:1.3rem;line-height:1.14;max-width:34em}
+.pn .off{color:var(--dim);font-family:var(--serif);font-style:italic;font-size:1.35rem;line-height:1.1}
+.pn a .lbl .ar{display:inline-block;transition:translate .4s var(--out)}
+.pn a:hover .lbl .ar,.pn a:focus-visible .lbl .ar{translate:.35rem 0}
+.pn a.next{text-align:left}
+html[data-family="riso"] .pn a:hover,html[data-family="riso"] .pn a:focus-visible{translate:0 -4px;--barc:var(--accent)}
+html[data-family="riso"] .pn a:hover .ti,html[data-family="riso"] .pn a:focus-visible .ti{color:var(--accent)}
+html[data-family="ledger"] .pn{gap:0}
+html[data-family="ledger"] .pn>*{border-width:3px 0 1px;box-shadow:none}
+html[data-family="ledger"] .pn>*+*{border-left:1px solid var(--ink)}
+html[data-family="ledger"] .pn a:hover .ti,html[data-family="ledger"] .pn a:focus-visible .ti{color:var(--accent)}
+html[data-family="marquee"] .pn{gap:0}
+html[data-family="marquee"] .pn>*+*{margin-left:-3px}
+html[data-family="marquee"] .pn a:hover,html[data-family="marquee"] .pn a:focus-visible{translate:-4px -4px;box-shadow:7px 7px 0 var(--k);z-index:2}
+.pn .none-card{background:transparent}
+html[data-family="riso"] .pn .none-card{box-shadow:inset 0 0 0 1px var(--line)}
+
+.subwrap{margin-top:10px}
+html[data-family="ledger"] .subwrap,html[data-family="marquee"] .subwrap{margin-top:2.5rem}
+
+@media(prefers-reduced-motion:no-preference){
+  html.js .nfig.rv{opacity:1;translate:none}
+  html.js .nfig .frame{clip-path:inset(0 0 100% 0);transition:clip-path 1.2s var(--out) .25s}
+  html.js .nfig.in .frame{clip-path:inset(-1.5rem)}
+  html.js .nfig figcaption{opacity:0;transition:opacity .6s .9s}
+  html.js .nfig.in figcaption{opacity:1}
+}
+
+@media(max-width:1020px){
+  .ngrid{grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "fig" "body" "tail";max-width:46rem;margin:0 auto}
+  .nfig{position:static;margin-top:2rem}
+  .crumb{max-width:46rem;margin:0 auto}
+  .nhead h1{--fs:2.7rem}
+}
+@media(max-width:800px){
+  .note{padding-top:5.4rem}
+  .nhead h1{--fs:2rem}
+  .nbody p{font-size:1.1rem}
+  .nbody p.close{font-size:1.5rem}
+  .essay{grid-template-columns:6.5rem minmax(0,1fr);gap:1rem}
+  .essay h2{font-size:1.35rem}
+  .pn{grid-template-columns:1fr;margin-top:3.5rem}
+  html[data-family="ledger"] .pn>*+*{border-left:0;border-top-width:0}
+  html[data-family="marquee"] .pn>*+*{margin-left:0;margin-top:-3px}
+  .pn>*{min-height:0}
+  .meta>div{grid-template-columns:5rem minmax(0,1fr)}
+  html[data-family="marquee"] .nfig .frame{box-shadow:.45rem .45rem 0 var(--accent)}
+}
+</style>
+</head>
+<body>
+{{CHROME}}
+<main id="main">
+<article class="note">
+  <p class="lbl crumb"><a class="back" href="house-posts.html" data-house><span class="ar" aria-hidden="true">←</span> Posts</a><i aria-hidden="true">·</i><b>Post</b><i aria-hidden="true">·</i><time datetime="2026-12-07">7 Dec 2026</time><i aria-hidden="true">·</i><span>1 min read</span></p>
+
+  <div class="ngrid">
+    <header class="nhead rv">
+      <h1 class="nt">The nurse is the only one of the 22 jobs I scored with no pillar below 7.</h1>
+      <p class="dek"><span class="av"><img src="../img/headshot.jpg" alt="" width="64" height="64"></span><span class="lbl">By <a href="house-about.html" data-house>João Gonçalves</a></span></p>
+    </header>
+
+    <figure class="nfig rv">
+      <div class="frame"><a href="assets/house/chart-{{DEFAULT_ID}}-four-shapes.webp" aria-label="Open the chart at full size"><img data-chart="four-shapes" src="assets/house/chart-{{DEFAULT_ID}}-four-shapes.webp" alt="Radar charts of the nurse and the neurosurgeon, plus the software developer and the notary, scored on technical skill, physicality, human connection and regulation" width="1600" height="900" decoding="async"></a></div>
+      <figcaption><b>Fig. 1</b><span>Four jobs on the same four pillars, each scored 0 to 10. The scores are my judgment, not measured data.</span></figcaption>
+    </figure>
+
+    <div class="nbody rv" style="--d:.15s">
+      <p>I scored each one from 0 to 10 on technical skill, physicality, human connection and regulation. These are my judgment calls, and any single number is open to argument.</p>
+      <p>The neurosurgeon has three strong sides and a dent where human connection would be, and that work already comes apart cleanly. The consultation happens in one room and the operation in another, often weeks later. The operation is the part with the least relationship in it, and it happens in the most controlled room in the building, with the patient still and the plan made in advance.</p>
+      <p>The nurse's pillars sit on the same task. Changing a dressing on a frightened patient is skilled, physical, relational and licensed in a single act. There is no clean line where the relational part goes to a chatbot and the physical part to a machine.</p>
+      <p>Jobs get automated task by task, and a pillar only protects the tasks it covers.</p>
+    </div>
+
+    <div class="ntail">
+      <a class="essay card rv" href="../articles/2026/12/07-the-nurse-is-harder-to-replace-than-the-neurosurgeon/" style="--wg:#16231b;--wa:#f0b354">
+        <span class="world"><img src="../articles/2026/12/07-the-nurse-is-harder-to-replace-than-the-neurosurgeon/media/hero.webp" alt="" loading="lazy" decoding="async"></span>
+        <span>
+          <span class="lbl"><b>Full piece</b> · Essay · 12 min read</span>
+          <h2><span>The Nurse Is Harder to Replace Than the Neurosurgeon</span></h2>
+          <span class="lbl tagline"><i aria-hidden="true"></i>Four things keep a human in a job</span>
+        </span>
+      </a>
+
+      <dl class="meta rv">
+        <div><dt class="lbl">Tags</dt><dd><ul class="tags"><li class="tag">ai</li><li class="tag">future-of-work</li><li class="tag">labor-economics</li></ul></dd></div>
+        <div><dt class="lbl">Topic</dt><dd><a href="../topics/ai-engineering/">AI in Engineering</a></dd></div>
+        <div><dt class="lbl">Also on</dt><dd><a href="https://www.linkedin.com/feed/update/urn:li:activity:7535737991336603648/" target="_blank" rel="noopener">LinkedIn ↗</a><a href="https://x.com/joaofogoncalves/status/2129973467814527216" target="_blank" rel="noopener">X ↗</a><a href="https://substack.com/@joaofogoncalves/note/c-406567092" target="_blank" rel="noopener">Substack ↗</a><button type="button" class="copy" id="copy">Copy link</button></dd></div>
+      </dl>
+    </div>
+  </div>
+
+  <nav class="pn" aria-label="More posts">
+    <div class="card none-card"><span class="lbl">Previous</span><span class="off">This is the latest post.</span></div>
+    <a class="card next rv" href="../posts/2026/12/04-fde-culture-not-title/"><span class="lbl"><b>Next</b> · 4 Dec 2026 <span class="ar" aria-hidden="true">→</span></span><span class="ti nt">Forward-deployed engineers at most companies are "usually a negative signal at this point," Sam Jones said this week on Sourcery, and he said it "with respect for anyone that has that title."</span></a>
+  </nav>
+
+  <div class="subwrap">
+    <aside class="sub rv" aria-label="Subscribe">
+      <div><p>If this resonates</p><h2>Stay in<br>the loop</h2></div>
+      <a href="https://joaofogoncalves.substack.com/subscribe" target="_blank" rel="noopener"><span class="btn">Subscribe <span aria-hidden="true">→</span></span></a>
+    </aside>
+  </div>
+</article>
+</main>
+{{FOOTER}}
+<script>{{SHARED_JS}}</script>
+<script>
+(function () {
+  var b = document.getElementById('copy');
+  if (!b || !navigator.clipboard) return;
+  b.addEventListener('click', function () {
+    navigator.clipboard.writeText(location.href.split('?')[0]).then(function () {
+      b.textContent = 'Copied';
+      setTimeout(function () { b.textContent = 'Copy link'; }, 1600);
+    });
+  });
+})();
+</script>
+</body>
+</html>

@@ -9,6 +9,7 @@ The owner chose option A, one house theme for every chart exported to LinkedIn, 
 | `themes.png` | One row per theme: name, swatches with hex values, the bar chart, and the two-card comparison. |
 | `thumbs.png` | All five themes on all four charts at 400 px wide, on a white page and on a near-black page. |
 | `theme-N-<name>.png` | One sheet per theme with all four charts. |
+| `riso-variants.png` | Round 3: five accent variations of Riso. See the last section. |
 
 The four charts are the same as in round 1: `contribution` (`bar`), `floor-and-ceiling` (`feature-compare`), `contract-two-surfaces` (`flow`), and `four-shapes` (`radar`).
 
@@ -93,3 +94,50 @@ The scripts are in `../src/` (`house-themes.mjs`, `render-house.mjs`, `house-she
 ## Which one
 
 If the choice were mine, I'd pick Riso, because it's the only candidate that's recognizable by color alone at thumbnail size without being loud, and its second ink is the only answer here for charts with real categories.
+
+## Round 3: Riso accent variations
+
+The owner is leaning toward Riso but isn't sold on the pink accent. This round renders seven fixed themes: five Riso accent variations, plus Ledger and Marquee. The hex values come from `design/directions/assets/house/themes.json` and aren't changed here.
+
+**Files**
+
+- `riso-variants.png`: one row per Riso variant, with three charts, swatches, and the accent and rest colors as simulated for red-green color blindness.
+- `design/directions/assets/house/chart-<theme id>-<chart>.webp`: 21 renders (seven themes by `four-shapes`, `contribution`, and `floor-and-ceiling`) for the page mockups. Each is 1600 × 900, WebP at quality 86, scaled down from a 3200 × 1800 render.
+
+**Treatment**
+
+- Ledger and Marquee are the same as in round 2.
+- Every Riso variant keeps the Riso treatment: cards with a top bar and no border, Archivo 700 at 112% width for titles, Inter labels.
+- New in this round: the radar's highlighted shape is nearly opaque (85%) in every Riso variant, so the highlight is solid in all three chart types.
+
+**Can you tell accent from rest?**
+
+Color difference is CIE76 ΔE between the two colors. Higher is easier to tell apart. As a rough guide, under about 20 the two colors only read as different when they sit side by side. The simulation is Machado 2009 at full severity.
+
+| Variant | Accent | Rest | Normal vision | Deuteranopia | Protanopia | Lightness, accent against rest (L\*) |
+|---|---|---|---|---|---|---|
+| Riso · Raspberry | `#c2245b` | `#98802c` | 74.7 | 31.4 | 58.1 | 43.5 against 54.3 |
+| Riso · Vermilion | `#b83912` | `#333a2c` | 72.0 | 50.6 | 34.6 | 43.0 against 23.4 |
+| Riso · Forest | `#117443` | `#98802c` | 48.8 | 32.6 | 25.9 | 42.8 against 54.3 |
+| Riso · Plum | `#a033b1` | `#98802c` | 111.3 | 88.7 | 104.5 | 42.8 against 54.3 |
+| Riso · Ink | `#141812` | `#98802c` | 64.1 | 64.3 | 64.5 | 7.6 against 54.3 |
+
+- **Vermilion passes with dark graphite olive, after a change.** Its first rest color was moss `#6d7f3a`, which failed: 18.9 for deuteranopia and 14.9 for protanopia, with both colors turning into nearly the same olive. Mustard was no better (deuteranopia 10.0). A warm red needs a rest color that differs in lightness, not in hue, so `themes.json` now uses `#333a2c`. In the simulated renders the accent turns olive and the graphite stays near-black, so the bars, radar shapes, and card bars are all easy to tell apart. Protanopia is the tighter case (lightness 35.6 against 23.4).
+- **Forest with mustard passes, with a caveat.** The green turns grey-olive and stays darker than the mustard, so the two remain distinct. It has the smallest difference for normal vision, because both colors sit in the yellow-green range.
+- **Raspberry passes.** The accent turns grey and the mustard stays yellow.
+- **Plum and Ink are the safest.** Plum turns blue against yellow. Ink doesn't change.
+- With deuteranopia, the raspberry and forest accents turn grey, so accent-colored text reads as muted, not highlighted. Solid blocks still work.
+
+**Where a rule forced a compromise**
+
+- **Riso · Ink.** With no chromatic accent, text can't be highlighted by color. The highlighted card is a solid ink block with `on` text, and the highlighted radar label is an ink chip. The other four variants keep a colored title on a light card. The monogram is ink too, so the signature has no color.
+- **Riso radar.** A nearly opaque highlight hides the grid under the shape. The values are still printed next to each axis.
+- **Ledger and Marquee radar.** Axis labels stay in Inter, because JetBrains Mono clips at the panel edge.
+- **Marquee.** `rest` is the ink color, so non-highlight radar shapes are black outlines with a light fill, and the black bar outweighs the red one.
+- **Riso · Vermilion.** The graphite rest is only 1.52:1 from the ink, so it reads as a second black. This variant is one color plus black, not two inks, and its dark bar outweighs the red highlight the way Marquee's does.
+
+**Which accent**
+
+If the choice were mine, I'd pick Forest: it's the accent that sits most naturally on the grey-green stock, with mustard as its warm counterpart, and it stays distinct from the mustard under both simulations, though the protanopia margin is modest (25.9). Vermilion has the strongest presence for normal vision and is now safe with graphite, but it gives up the second color.
+
+**Scripts added to `../src/`:** `house3-themes.mjs` (maps `themes.json` onto the round 2 treatments, plus the color-blindness math), `render-round3.mjs`, `riso-sheet.mjs`, and `cvd-image.mjs` (simulates a rendered chart). `render-house.mjs` now exports its render function.

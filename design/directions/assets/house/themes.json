@@ -1,0 +1,26 @@
+{
+  "_note": "House-world candidates for the pages that are not essay worlds, and for social chart exports. Roles: ground (page), card (raised surface), ink (text), dim (secondary text), accent (highlight, links, small labels), rest (non-highlight chart series and quiet marks; too light for small text unless noted), on (text on accent). Every accent is at least 4.5:1 on ground and 3:1 from ink.",
+  "themes": [
+    {"id": "riso-raspberry", "name": "Riso · Raspberry", "family": "riso", "note": "Baseline from the chart round. The owner is not sold on this pink accent.",
+     "ground": "#e7e9dd", "card": "#f3f4ec", "ink": "#141812", "dim": "#454a3e", "accent": "#c2245b", "rest": "#98802c", "on": "#ffffff",
+     "title_font": "Archivo", "title_weight": 700, "title_stretch": "112%", "title_case": "none", "label_font": "Inter"},
+    {"id": "riso-vermilion", "name": "Riso · Vermilion", "family": "riso", "note": "Orange-red accent with dark graphite olive for the rest. Moss green and mustard both merge with the accent for red-green color blindness, so the second color differs in lightness instead of hue.",
+     "ground": "#e7e9dd", "card": "#f3f4ec", "ink": "#141812", "dim": "#454a3e", "accent": "#b83912", "rest": "#333a2c", "on": "#ffffff",
+     "title_font": "Archivo", "title_weight": 700, "title_stretch": "112%", "title_case": "none", "label_font": "Inter"},
+    {"id": "riso-forest", "name": "Riso · Forest", "family": "riso", "note": "Forest green accent with mustard for the rest.",
+     "ground": "#e7e9dd", "card": "#f3f4ec", "ink": "#141812", "dim": "#454a3e", "accent": "#117443", "rest": "#98802c", "on": "#ffffff",
+     "title_font": "Archivo", "title_weight": 700, "title_stretch": "112%", "title_case": "none", "label_font": "Inter"},
+    {"id": "riso-plum", "name": "Riso · Plum", "family": "riso", "note": "Purple accent with mustard for the rest.",
+     "ground": "#e7e9dd", "card": "#f3f4ec", "ink": "#141812", "dim": "#454a3e", "accent": "#a033b1", "rest": "#98802c", "on": "#ffffff",
+     "title_font": "Archivo", "title_weight": 700, "title_stretch": "112%", "title_case": "none", "label_font": "Inter"},
+    {"id": "riso-ink", "name": "Riso · Ink", "family": "riso", "note": "No chromatic accent: the highlight is solid ink and mustard is the only color.",
+     "ground": "#e7e9dd", "card": "#f3f4ec", "ink": "#141812", "dim": "#454a3e", "accent": "#141812", "rest": "#98802c", "on": "#f3f4ec",
+     "title_font": "Archivo", "title_weight": 700, "title_stretch": "112%", "title_case": "none", "label_font": "Inter"},
+    {"id": "ledger", "name": "Ledger", "family": "ledger", "note": "Near-white, black hairlines, square corners, one green. Closest to the essay reading sheets.",
+     "ground": "#fbfaf6", "card": "#fbfaf6", "ink": "#0f0f0d", "dim": "#4a4a45", "accent": "#0c7a3d", "rest": "#8a8a85", "on": "#ffffff",
+     "title_font": "Instrument Serif", "title_weight": 400, "title_stretch": "100%", "title_case": "none", "label_font": "JetBrains Mono"},
+    {"id": "marquee", "name": "Marquee", "family": "marquee", "note": "Yellow stock, black rules, wide heavy capitals, solid red highlight blocks. Closest to the homepage display type.",
+     "ground": "#f8de6f", "card": "#fffbe8", "ink": "#0b0b0a", "dim": "#463f14", "accent": "#c11a1a", "rest": "#0b0b0a", "on": "#ffffff",
+     "title_font": "Archivo", "title_weight": 900, "title_stretch": "125%", "title_case": "uppercase", "label_font": "JetBrains Mono"}
+  ]
+}

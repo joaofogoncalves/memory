@@ -86,47 +86,54 @@ function buildHtml(tpl, template, data, th) {
   return html.replace('</head>', `${head}</head>`).replace('<body>', `<body data-t="${template}">`);
 }
 
+// Renders one chart in one theme and returns a 3200 x 1800 PNG buffer.
+export async function renderChart(browser, th, c, logoSvg) {
+  const tpl = await readFile(`${REPO}/charts/templates/${c.template}.html`, 'utf8');
+  const html = buildHtml(tpl, c.template, JSON.parse(await readFile(c.spec, 'utf8')), th);
+  if (process.env.DUMP) await writeFile(`${OUT}/${th.slug}-${c.name}.html`, html);
+  const scale = 3200 / c.w;
+  const page = await (await browser.newContext({ viewport: { width: c.w, height: c.h }, deviceScaleFactor: scale })).newPage();
+  const failed = [];
+  page.on('requestfailed', r => failed.push(r.url()));
+  page.on('pageerror', e => console.warn(`  page error in ${th.slug}/${c.name}: ${e.message}`));
+  await page.setContent(html, { waitUntil: 'networkidle' });
+  await page.evaluate(() => window.__fontsReady.then(() => document.fonts.ready));
+  await page.waitForTimeout(350);
+  if (failed.length) throw new Error(`network loads failed: ${failed.join(', ')}`);
+  await page.evaluate(({ logoSvg, ink, mark, k, sigCss }) => {
+    const el = document.getElementById('chart-container');
+    if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
+    const sig = document.createElement('div');
+    sig.style.cssText = `position:absolute;right:${48 * k}px;bottom:${40 * k}px;display:flex;align-items:center;gap:${14 * k}px;font-size:${30 * k}px;color:${ink};z-index:10;`;
+    const m = document.createElement('span');
+    m.innerHTML = logoSvg;
+    m.style.cssText = `display:block;height:${44 * k}px;width:${44 * k}px;color:${mark};flex:none;`;
+    m.firstElementChild.setAttribute('width', '100%'); m.firstElementChild.setAttribute('height', '100%');
+    const url = document.createElement('span');
+    url.textContent = 'joaofogoncalves.com';
+    url.style.cssText = `letter-spacing:0.02em;${sigCss}`;
+    sig.append(m, url); el.appendChild(sig);
+  }, { logoSvg, ink: th.pal.ink, mark: th.pal.accent, k: c.w / 1600, sigCss: th.sig });
+  await page.waitForTimeout(150);
+  const box = await (await page.$('#chart-container')).boundingBox();
+  if (Math.round(box.height) !== c.h) console.warn(`  ${th.slug}/${c.name}: container is ${box.height}px, frame is ${c.h}px`);
+  const png = await page.screenshot({ type: 'png', clip: { x: 0, y: 0, width: c.w, height: c.h } });
+  await page.context().close();
+  return sharp(png).resize(3200, 1800, { fit: 'fill' }).png().toBuffer();
+}
+export const launch = () => chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+export const loadLogo = () => readFile(`${REPO}/web/img/logo.svg`, 'utf8');
+
 async function main() {
   const [onlyTheme, onlyChart] = process.argv.slice(2);
-  const logoSvg = await readFile(`${REPO}/web/img/logo.svg`, 'utf8');
+  const logoSvg = await loadLogo();
   await mkdir(OUT, { recursive: true });
-  const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+  const browser = await launch();
   for (const th of THEMES) {
     if (onlyTheme && onlyTheme !== 'all' && onlyTheme !== th.slug) continue;
     for (const c of CHARTS) {
       if (onlyChart && onlyChart !== c.name) continue;
-      const tpl = await readFile(`${REPO}/charts/templates/${c.template}.html`, 'utf8');
-      const html = buildHtml(tpl, c.template, JSON.parse(await readFile(c.spec, 'utf8')), th);
-      if (process.env.DUMP) await writeFile(`${OUT}/${th.slug}-${c.name}.html`, html);
-      const scale = 3200 / c.w;
-      const page = await (await browser.newContext({ viewport: { width: c.w, height: c.h }, deviceScaleFactor: scale })).newPage();
-      const failed = [];
-      page.on('requestfailed', r => failed.push(r.url()));
-      page.on('pageerror', e => console.warn(`  page error in ${th.slug}/${c.name}: ${e.message}`));
-      await page.setContent(html, { waitUntil: 'networkidle' });
-      await page.evaluate(() => window.__fontsReady.then(() => document.fonts.ready));
-      await page.waitForTimeout(350);
-      if (failed.length) throw new Error(`network loads failed: ${failed.join(', ')}`);
-      await page.evaluate(({ logoSvg, ink, mark, k, sigCss }) => {
-        const el = document.getElementById('chart-container');
-        if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
-        const sig = document.createElement('div');
-        sig.style.cssText = `position:absolute;right:${48 * k}px;bottom:${40 * k}px;display:flex;align-items:center;gap:${14 * k}px;font-size:${30 * k}px;color:${ink};z-index:10;`;
-        const m = document.createElement('span');
-        m.innerHTML = logoSvg;
-        m.style.cssText = `display:block;height:${44 * k}px;width:${44 * k}px;color:${mark};flex:none;`;
-        m.firstElementChild.setAttribute('width', '100%'); m.firstElementChild.setAttribute('height', '100%');
-        const url = document.createElement('span');
-        url.textContent = 'joaofogoncalves.com';
-        url.style.cssText = `letter-spacing:0.02em;${sigCss}`;
-        sig.append(m, url); el.appendChild(sig);
-      }, { logoSvg, ink: th.pal.ink, mark: th.pal.accent, k: c.w / 1600, sigCss: th.sig });
-      await page.waitForTimeout(150);
-      const box = await (await page.$('#chart-container')).boundingBox();
-      if (Math.round(box.height) !== c.h) console.warn(`  ${th.slug}/${c.name}: container is ${box.height}px, frame is ${c.h}px`);
-      const png = await page.screenshot({ type: 'png', clip: { x: 0, y: 0, width: c.w, height: c.h } });
-      await sharp(png).resize(3200, 1800, { fit: 'fill' }).png().toFile(`${OUT}/${th.slug}-${c.name}.png`);
-      await page.context().close();
+      await writeFile(`${OUT}/${th.slug}-${c.name}.png`, await renderChart(browser, th, c, logoSvg));
       console.log(`rendered ${th.slug}-${c.name}`);
     }
   }

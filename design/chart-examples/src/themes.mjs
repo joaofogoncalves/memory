@@ -57,4 +57,4 @@ export function report(name) {
     'acc/ink': c(t.accent, t.ink), 'ink2/bg': c(t.ink2, t.bg), 'acc/ink2': c(t.accent, t.ink2), 'arrow/bg': c(t.borderStrong, t.bg),
   };
 }
-if ((process.argv[1] || '').endsWith('themes.mjs')) console.table(Object.keys(RAW).map(report));
+if (/(^|\/)themes\.mjs$/.test(process.argv[1] || '')) console.table(Object.keys(RAW).map(report));

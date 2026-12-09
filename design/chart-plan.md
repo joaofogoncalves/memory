@@ -1,6 +1,6 @@
 # Chart theming plan for the essay redesign
 
-Status: plan only, nothing built. Written 2026-12-09, when 5 of the 18 worlds existed in `config/worlds.yaml`. Decisions recorded 2026-12-09 (see section 6); decision 2 is still open.
+Status: plan only, nothing built. Written 2026-12-09, when 5 of the 18 worlds existed in `config/worlds.yaml`. Decisions recorded 2026-12-09 (see section 6); the choice of house theme is still open.
 
 ## Summary
 
@@ -177,7 +177,7 @@ Decided on 2026-12-09:
 | # | Decision | Outcome |
 |---|---|---|
 | 1 | Title inside the image, or in HTML? | HTML for site variants; baked in for social exports |
-| 2 | Palette for social, RSS, and Substack exports | **Open.** Choosing between (a) one house theme and (b) each essay's world, after reviewing the examples in `design/chart-examples/` |
+| 2 | Palette for social, RSS, and Substack exports | (a) One house theme. Which house theme is still open: candidates are in `design/chart-examples/house/` |
 | 3 | Commit variants, or render in CI? | Commit them |
 | 4 | Per-world or neutral variants? | Per-world |
 | 5 | Rebuild specs for the 8 older light charts? | Not now; plate them |

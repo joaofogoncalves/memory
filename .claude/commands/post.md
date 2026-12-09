@@ -209,7 +209,7 @@ For a sequence, briefly sketch what each slot carries (e.g. "slide 1: the claim;
 
 **Chart theme:** `charts/render.mjs` has one theme, the legacy dark navy and teal. Post pages still use the old dark theme, and post charts stay on this theme until the post pages are redesigned (decision 7 in `design/chart-plan.md`). The homepage and essay pages use per-essay worlds, but chart theming is not built yet.
 
-> **Open decision (this note changes once it is made):** the palette for social exports is undecided: one house theme, or each essay's world (decision 2 in `design/chart-plan.md`). Until then, keep the current behavior: every chart and card for LinkedIn, X, and Substack renders with the renderer as it is, article promo cards included. Don't restyle one by hand to match an essay's world.
+> **Decided, not built yet (this note changes once it is built):** social exports will use one house theme, the same for every essay (decision 2 in `design/chart-plan.md`). The house theme itself is still being chosen, and the renderer doesn't have it yet. Until then, keep the current behavior: every chart and card for LinkedIn, X, and Substack renders with the renderer as it is, article promo cards included. Don't restyle one by hand.
 
 Available chart templates (see `charts/README.md`): `bar`, `stat-compare`, `quadrant`, `line`, `feature-compare`, `grid-diff`, `flow` (horizontal or vertical), `timeline`, `article-card`, `quote-card`, `quote-classic`.
 

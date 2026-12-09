@@ -36,6 +36,9 @@ body{font-family:var(--sans);line-height:1.5;overflow-x:clip}
    so small text mixes them toward --text. This keeps every world above 4.5:1. */
 .hero,.next,.site-foot{--lbl:color-mix(in srgb,var(--dim) 45%,var(--text));--acc-text:color-mix(in srgb,var(--accent) 85%,var(--text));--soft:color-mix(in srgb,var(--text) 92%,var(--ground))}
 
+/* Brand chips. build.house_brands() writes them with the brand color in --b and its text color in --bt. */
+.brand{background:var(--b);color:var(--bt);padding:.08em .42em;border-radius:4px;font-weight:500;white-space:nowrap;font-style:normal}
+
 /* Small mono label */
 .lbl{font-family:var(--mono);font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;color:var(--lbl,var(--dim))}
 .lbl b{color:var(--acc-text,var(--accent));font-weight:500}
@@ -58,7 +61,9 @@ body{font-family:var(--sans);line-height:1.5;overflow-x:clip}
 .bar .mbtn:hover{background:currentColor}
 .bar .mbtn:hover svg{mix-blend-mode:difference;color:#fff}
 .bar .mbtn:focus-visible{outline-color:currentColor}
-html:not(.js) .bar .mbtn{display:none}
+/* The menu needs JavaScript. Without it, the top bar links to the plain site links in the footer. */
+html:not(.js) .bar .mbtn,html.js .bar .nojs{display:none}
+.bar .nojs{color:inherit}
 
 /* Progress chip: narrow screens only, while the reading sheet is under the bar. */
 .chip{all:unset;box-sizing:border-box;display:none;align-items:center;gap:.55rem;height:2.9rem;padding:0 1rem;border:1px solid currentColor;border-radius:999px;font-family:var(--mono);font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;font-variant-numeric:tabular-nums;white-space:nowrap;cursor:pointer}
@@ -275,8 +280,7 @@ html:not(.js) .copy-link{display:none}
 
 /* ---- Footer: plain links to every part of the site ---- */
 .site-foot{position:relative;z-index:10;background:var(--ground);color:var(--text);padding:1.6rem var(--pad) 1.5rem;border-top:1px solid color-mix(in srgb,var(--text) 18%,transparent);display:flex;flex-direction:column;gap:1rem}
-.site-foot nav,.site-foot-links{display:flex;flex-wrap:wrap;gap:.5rem 1.5rem}
-.site-foot nav{color:var(--text)}
+.site-foot nav{display:flex;flex-wrap:wrap;gap:.5rem 1.5rem;color:var(--text);scroll-margin-top:2rem}
 .site-foot-row{display:flex;justify-content:space-between;align-items:baseline;gap:.6rem 2rem;flex-wrap:wrap}
 .site-foot a{padding:.25rem 0}
 .site-foot a:hover,.site-foot a:focus-visible{color:var(--text);text-decoration:underline;text-underline-offset:4px}
@@ -341,6 +345,13 @@ html:not(.js) .copy-link{display:none}
   .chip{height:2.5rem;padding:0 .8rem;font-size:.62rem;gap:.45rem}
   .bar .mbtn{width:2.5rem;height:2.5rem}
   .site-foot{padding:1.4rem var(--pad) 1.25rem}
+}
+
+/* ---- Forced colors: the system sets the colors. The giant words would turn into solid text
+   behind the titles, and the blend that tints the portrait would hide it. ---- */
+@media(forced-colors:active){
+  .word{display:none}
+  .by .av img{mix-blend-mode:normal;filter:none}
 }
 
 /* ---- Reduced motion: a still page. No entrances, no parallax, no drift, no pinned hero.

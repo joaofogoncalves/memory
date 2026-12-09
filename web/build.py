@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Static site builder for a LinkedIn post archive.
+"""Static site builder for the post archive, the essays, and the personal pages.
 
-Reads markdown posts from posts/ and optional cv.md, generates a static HTML
-site following the 'Brutalist Compiler' design system.
+Reads markdown from content/ (posts, articles, cv.md, now.md, work.md) and writes
+a static HTML site. The home page and each essay take the essay's "world"; every
+other page takes the house world (see web/worlds.py and config/worlds.yaml).
 
 Site identity is configured in config/site.yaml (see config/site.yaml.example).
 
@@ -26,7 +27,7 @@ from urllib.parse import quote, urlparse
 import markdown
 import yaml
 from dotenv import load_dotenv
-from PIL import Image
+from PIL import Image, ImageOps
 from slugify import slugify
 
 # charts.py and worlds.py sit next to this file. Put this folder on the path so they also
@@ -54,18 +55,6 @@ BRAND_COLORS = {
 _BRAND_RE = re.compile(
     '|'.join(re.escape(n) for n in sorted(BRAND_COLORS, key=len, reverse=True))
 )
-
-
-def style_brands(html: str) -> str:
-    """Apply brand color styling to every company name in BRAND_COLORS."""
-    def _wrap(m: 're.Match') -> str:
-        name = m.group(0)
-        return f'<span style="color:{BRAND_COLORS[name]};font-weight:600">{name}</span>'
-    return _BRAND_RE.sub(_wrap, html)
-
-
-# Back-compat alias for existing call sites.
-style_bridge_in = style_brands
 
 
 # ============================================================
@@ -102,10 +91,8 @@ def _load_site_config() -> dict:
         'twitter_handle': cfg.get('twitter_handle', ''),
         'substack': cfg.get('substack', ''),
         'hero_title': cfg.get('hero_title', cfg.get('site_name', 'My Site')),
-        'hero_subline': cfg.get('hero_subline', ''),
         'hero_proof': cfg.get('hero_proof', ''),
         'show_hero_stats': bool(cfg.get('show_hero_stats', True)),
-        'about_teaser': cfg.get('about_teaser', ''),
         'footer_text': cfg.get('footer_text', cfg.get('site_name', 'My Site')),
         'speaking_text': cfg.get('speaking_text', ''),
         'thesis': cfg.get('thesis', ''),
@@ -579,7 +566,9 @@ def og_tags(title: str, description: str = '', og_type: str = 'website',
     prefix = '../' * depth
     desc = escape(description or SITE_DESCRIPTION)
     has_real_image = bool(og_image)
-    img = og_image or f'{prefix}img/headshot.jpg'
+    # `og_image` is a site-root path. The fallback is too when the URL gets a host, so
+    # the absolute URL carries no "../" segments; without SITE_URL it stays page-relative.
+    img = og_image or ('img/headshot.jpg' if SITE_URL else f'{prefix}img/headshot.jpg')
     if SITE_URL and not img.startswith('http'):
         img = f'{SITE_URL}/{img.lstrip("/")}'
     card_type = 'summary_large_image' if (large_image and has_real_image) else 'summary'
@@ -689,6 +678,46 @@ def world_menu_html(depth: int = 0) -> str:
         ('LinkedIn', LINKEDIN), ('GitHub', GITHUB), ('X', TWITTER), ('Substack', SUBSTACK),
         ('RSS', f'{prefix}feed.xml')) if href]
     return worlds.menu_html(SITE_NAME, prefix or './', entries, socials, 'Lisbon')
+
+
+def footer_links(depth: int = 0, home: bool = True) -> tuple[list[tuple[str, str]], list[tuple[str, str]]]:
+    """Return the footer links every page family shows: the site's pages, then the social links.
+
+    The full-page menu needs JavaScript, so each footer carries plain links to every
+    part of the site. The three footers (home, essay, house) build from this list, so
+    they stay the same.
+
+    Args:
+        depth: Directory depth of the page below the site root.
+        home: Include the link to the home page. The home page itself leaves it out.
+
+    Returns:
+        Two lists of ``(label, href)``. An href that starts with ``http`` is external.
+    """
+    prefix = '../' * depth
+    pages = [('Home', prefix or './')] if home else []
+    pages.append(('About', f'{prefix}about/'))
+    if WORK_FILE.exists():
+        pages.append(('Work', f'{prefix}work/'))
+    if _has_public_articles():
+        pages.append(('Articles', f'{prefix}articles/'))
+    pages.append(('Posts', f'{prefix}posts/'))
+    if SITE.get('topics'):
+        pages.append(('Topics', f'{prefix}topics/'))
+    if NOW_FILE.exists():
+        pages.append(('Now', f'{prefix}now/'))
+    if SITE.get('newsletter_url'):
+        pages.append(('Subscribe', SITE['newsletter_url']))
+    socials = [(label, href) for label, href in (
+        ('LinkedIn', LINKEDIN), ('GitHub', GITHUB), ('X', TWITTER), ('Substack', SUBSTACK),
+        ('RSS', f'{prefix}feed.xml')) if href]
+    return pages, socials
+
+
+def footer_link(label: str, href: str) -> str:
+    """Return a footer anchor. External links open in a new tab."""
+    ext = ' target="_blank" rel="noopener"' if href.startswith('http') else ''
+    return f'<a href="{escape(href)}"{ext}>{escape(label)}</a>'
 
 
 def asset_ver(kind: str, name: str) -> str:
@@ -950,6 +979,15 @@ def generate_sitemap(posts: list[dict], articles: Optional[list[dict]] = None) -
     ]
     if articles:
         static_pages.append((f'{base}/articles/', '0.8', ''))
+    # The pages build() writes only when their source exists.
+    if WORK_FILE.exists():
+        static_pages.append((f'{base}/work/', '0.7', ''))
+    if NOW_FILE.exists():
+        static_pages.append((f'{base}/now/', '0.5', ''))
+    if SITE.get('topics'):
+        static_pages.append((f'{base}/topics/', '0.5', ''))
+        for topic in SITE['topics']:
+            static_pages.append((f'{base}/topics/{topic["slug"]}/', '0.5', ''))
     # One static archive page per year of posts (generate_posts_year_pages).
     for year in sorted({p['year'] for p in posts}, reverse=True):
         static_pages.append((f'{base}/posts/{year}/', '0.5', ''))
@@ -1629,7 +1667,8 @@ def generate_work() -> str:
 _ESSAY_JS_GATE = '<script>document.documentElement.classList.add("js")</script>'
 
 # Ids already used by the essay page chrome. Section ids must not collide with them.
-_ESSAY_RESERVED_IDS = {'menu', 'menu-open', 'menu-close', 'essay', 'top', 'chip', 'chip-panel', 'next-title'}
+_ESSAY_RESERVED_IDS = {'menu', 'menu-open', 'menu-close', 'essay', 'top', 'chip', 'chip-panel', 'next-title',
+                       'site-nav'}
 
 # Margin objects on wide screens: horizontal offset (%), width (rem) and drift factor, cycled.
 _SPEC_X = [8, 46, 20, 54, 4, 38, 26]
@@ -1719,7 +1758,7 @@ def _essay_body(article: dict, world: dict, prefix: str) -> tuple[str, list[tupl
     """Render the article markdown for the reading sheet.
 
     Runs the same pipeline the article page always used (wide fences, markdown,
-    bare-URL links, brand colors, WebP image names, external-link attributes), then
+    bare-URL links, brand chips, WebP image names, external-link attributes), then
     reshapes the HTML for the essay design: numbered h2s with ids, framed images
     with dimensions, and scrollable tables.
 
@@ -1727,7 +1766,7 @@ def _essay_body(article: dict, world: dict, prefix: str) -> tuple[str, list[tupl
         The body HTML and the contents list as ``(id, number, label)`` tuples.
     """
     md_renderer.reset()
-    body = externalize_links(_rewrite_img_to_webp(style_bridge_in(autolink_urls(
+    body = externalize_links(_rewrite_img_to_webp(house_brands(autolink_urls(
         md_renderer.convert(expand_wide_fences(article['content']))))))
 
     # Charts that have a spec become figures that serve the themed site variants.
@@ -1998,27 +2037,16 @@ def _essay_next_html(nxt: dict, number: int, world: dict, prefix: str) -> str:
 
 
 def _essay_footer_html(prefix: str, style: str) -> str:
-    """Return the page footer: plain site links (the menu needs JavaScript) and social links."""
-    pages = [('Home', prefix or './'), ('About', f'{prefix}about/')]
-    if WORK_FILE.exists():
-        pages.append(('Work', f'{prefix}work/'))
-    pages.append(('Articles', f'{prefix}articles/'))
-    pages.append(('Posts', f'{prefix}posts/'))
-    if SITE.get('topics'):
-        pages.append(('Topics', f'{prefix}topics/'))
-    if NOW_FILE.exists():
-        pages.append(('Now', f'{prefix}now/'))
-    socials = [(label, href) for label, href in (
-        ('LinkedIn', LINKEDIN), ('GitHub', GITHUB), ('X', TWITTER), ('Substack', SUBSTACK)) if href]
-    if SITE.get('newsletter_url'):
-        socials.append(('Subscribe', SITE['newsletter_url']))
-    pages_html = ''.join(f'<a href="{href}">{label}</a>' for label, href in pages)
-    socials_html = ''.join(
-        f'<a href="{escape(href)}" target="_blank" rel="noopener">{label}</a>' for label, href in socials)
-    socials_html += f'<a href="{prefix}feed.xml">RSS</a>'
+    """Return the page footer: plain site links (the menu needs JavaScript) and social links.
+
+    Without JavaScript the top bar's "Menu" link jumps here.
+    """
+    pages, socials = footer_links(len(prefix) // 3)
+    pages_html = ''.join(footer_link(label, href) for label, href in pages)
+    socials_html = ' · '.join(footer_link(label, href) for label, href in socials)
     return (
         f'<footer class="site-foot" style="{style}">'
-        f'<nav class="lbl" aria-label="Site">{pages_html}</nav>'
+        f'<nav class="lbl" id="site-nav" aria-label="Site">{pages_html}</nav>'
         f'<div class="site-foot-row"><span class="lbl">{escape(SITE["footer_text"])}</span>'
         f'<span class="lbl site-foot-links">{socials_html}</span></div></footer>')
 
@@ -2174,7 +2202,7 @@ def generate_article_page(article: dict, topics: list[dict], depth: Optional[int
 <div class="prog" aria-hidden="true"></div>
 <div class="bar">
   <a class="n" href="{prefix}">{escape(SITE_NAME)}</a>
-  <div class="bar-r">{chip_html}{worlds.MENU_BUTTON}</div>
+  <div class="bar-r">{chip_html}{worlds.MENU_BUTTON}<a class="lbl nojs" href="#site-nav">Menu ↓</a></div>
   {chip_panel}
 </div>
 {world_menu_html(depth)}
@@ -2287,6 +2315,63 @@ def _home_brands(html: str) -> str:
     return _BRAND_RE.sub(_wrap, html)
 
 
+def _hex_rgb(color: str) -> tuple[int, int, int]:
+    """Return the (r, g, b) of a six-digit hex color."""
+    value = color.lstrip('#')
+    return int(value[0:2], 16), int(value[2:4], 16), int(value[4:6], 16)
+
+
+def _mix(a: tuple, b: tuple, share: float) -> tuple[float, float, float]:
+    """Mix `share` of color `b` into color `a`, the way CSS `color-mix(in srgb, ...)` does."""
+    return tuple(x + (y - x) * share for x, y in zip(a, b))
+
+
+def _contrast(a: tuple, b: tuple) -> float:
+    """Return the WCAG contrast ratio of two (r, g, b) colors."""
+    def luminance(color: tuple) -> float:
+        channels = [v / 255 for v in color]
+        channels = [v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4 for v in channels]
+        return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2]
+    hi, lo = sorted((luminance(a), luminance(b)), reverse=True)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+def _fit_contrast(color: tuple, background: tuple, toward: tuple, ratio: float = 4.6) -> str:
+    """Return `color` as hex, moved toward `toward` only as far as `ratio` on `background` needs.
+
+    A color that already holds the ratio comes back unchanged. If no step reaches
+    the ratio, the result is `toward`.
+    """
+    for step in range(21):
+        candidate = _mix(color, toward, step / 20)
+        if _contrast(candidate, background) >= ratio:
+            break
+    return '#{:02x}{:02x}{:02x}'.format(*(round(v) for v in candidate))
+
+
+def _home_world_vars(world: dict) -> str:
+    """Return a world's palette for the home page, with text colors that stay readable on its cards.
+
+    home.css tints the bento cards 6% toward the text color. In a world with little
+    room between its page color and its text, the secondary and accent colors then
+    fall below 4.5:1 on a card. These extra properties carry the nearest colors that
+    hold it; in most worlds they equal the palette:
+
+        --cdim   secondary text on a card      --cacc  accent-colored text on a card
+        --csoft  the proof line on the name card
+        --soft   the essay blurb on the page color
+    """
+    ground, text, dim, accent = (_hex_rgb(world[k]) for k in ('ground', 'text', 'dim', 'accent'))
+    panel = _mix(ground, text, 0.06)
+    extra = {
+        'cdim': _fit_contrast(dim, panel, text),
+        'cacc': _fit_contrast(accent, panel, text),
+        'csoft': _fit_contrast(_mix(ground, text, 0.80), panel, text),
+        'soft': _fit_contrast(_mix(ground, text, 0.82), ground, text),
+    }
+    return worlds.world_vars(world) + ''.join(f'--{k}:{v};' for k, v in extra.items())
+
+
 def _home_hero_src(article: dict) -> str:
     """Return the home-relative URL of an article's optimized hero image, or '' if it has none."""
     if not article.get('hero_image'):
@@ -2372,7 +2457,7 @@ def _home_world_html(index: int, article: dict, world: dict) -> str:
     blurb = article.get('subtitle') or article.get('description') or article.get('preview') or ''
     blurb_html = f'<p class="s">{_home_brands(escape(blurb))}</p>' if blurb else ''
 
-    return f'''<article class="world{' on' if first else ''}" data-vars="{worlds.world_vars(world)}" aria-label="Essay {index + 1}: {escape(article['title'])}">
+    return f'''<article class="world{' on' if first else ''}" data-vars="{_home_world_vars(world)}" aria-label="Essay {index + 1}: {escape(article['title'])}">
     <div class="word" aria-hidden="true">{escape(world['word'])}</div>
     <div class="orbit">{sprites}{plate}</div>
     <div class="copy"><span class="m"><b>{index + 1:02d}</b> · {_home_date(article['date'])} · {escape(article['reading_time'])}</span>
@@ -2465,27 +2550,6 @@ def _home_work_entries(limit: int = _HOME_WORK_COUNT) -> list[dict]:
     return out
 
 
-def _home_nav_links() -> list[tuple[str, str]]:
-    """Return the site's main `(label, href)` links, matching the entries of the full-page menu."""
-    links = [('About', 'about/')]
-    if WORK_FILE.exists():
-        links.append(('Work', 'work/'))
-    if _has_public_articles():
-        links.append(('Articles', 'articles/'))
-    links.append(('Posts', 'posts/'))
-    if NOW_FILE.exists():
-        links.append(('Now', 'now/'))
-    if SITE.get('newsletter_url'):
-        links.append(('Subscribe', SITE['newsletter_url']))
-    return links
-
-
-def _home_link(label: str, href: str) -> str:
-    """Return an anchor. External links open in a new tab."""
-    ext = ' target="_blank" rel="noopener"' if href.startswith('http') else ''
-    return f'<a href="{escape(href)}"{ext}>{escape(label)}</a>'
-
-
 def _home_bento_html(posts: list[dict], items: list[tuple[dict, dict]]) -> str:
     """Render the bento: name and proof, headshot, essay cards, latest notes, shipped work, subscribe."""
     arrow = '<span class="ar" aria-hidden="true">→</span>'
@@ -2515,14 +2579,15 @@ def _home_bento_html(posts: list[dict], items: list[tuple[dict, dict]]) -> str:
             f'<div class="th">{img}<span class="no" aria-hidden="true">{i:02d}</span></div>'
             f'<div class="bd"><span class="m"><b>{i:02d}</b> · {_home_date(a["date"])}'
             f'<span class="go" aria-hidden="true">Read →</span></span>'
-            f'<h3><span>{_home_brands(escape(a["title"]))}</span></h3></div></a>')
+            f'<h2><span>{_home_brands(escape(a["title"]))}</span></h2></div></a>')
 
     # Latest notes.
     notes = ''
     recent = sorted(posts, key=lambda p: p['date'], reverse=True)[:_HOME_NOTE_COUNT]
     if recent:
         rows = ''.join(
-            f'<a class="row" style="--i:{i}" href="{_home_href(p["url"])}"><span class="m">{p["date"]}</span>'
+            f'<a class="row" style="--i:{i}" href="{_home_href(p["url"])}">'
+            f'<time class="m" datetime="{p["date"]}">{_home_date(p["date"])}</time>'
             f'<span class="t">{_home_brands(escape(_home_note_title(p["title"])))}</span>{arrow}</a>'
             for i, p in enumerate(recent))
         notes = (f'<section class="c notes rv" aria-labelledby="notes-title"><div class="hd">'
@@ -2568,11 +2633,9 @@ def _home_bento_html(posts: list[dict], items: list[tuple[dict, dict]]) -> str:
 
 def _home_footer_html() -> str:
     """Render the home footer. It carries plain site links, so navigation works without JavaScript."""
-    nav = ''.join(_home_link(label, href) for label, href in _home_nav_links())
-    socials = ' · '.join(
-        _home_link(label, href) for label, href in (
-            ('LinkedIn', LINKEDIN), ('GitHub', GITHUB), ('X', TWITTER), ('Substack', SUBSTACK),
-            ('RSS', 'feed.xml')) if href)
+    pages, social_links = footer_links(depth=0, home=False)
+    nav = ''.join(footer_link(label, href) for label, href in pages)
+    socials = ' · '.join(footer_link(label, href) for label, href in social_links)
     return f'''<footer class="foot">
   <nav class="foot-nav m" id="site-nav" aria-label="Site">{nav}</nav>
   <div class="foot-row"><span class="m">{escape(SITE['footer_text'])}</span><span class="m">{socials}</span></div>
@@ -2607,7 +2670,7 @@ def generate_home(posts: list[dict], articles: Optional[list[dict]] = None) -> s
             preload = f'<link rel="preload" as="image" href="{lead_img}" fetchpriority="high">'
 
     extra_head = (
-        f'<style>:root{{{worlds.world_vars(first_world)}}}</style>'
+        f'<style>:root{{{_home_world_vars(first_world)}}}</style>'
         f'{_HOME_JS_GATE}{preload}'
         f'<script src="js/chrome.js?v={asset_ver("js", "chrome.js")}" defer></script>'
         f'<script src="js/home.js?v={asset_ver("js", "home.js")}" defer></script>'
@@ -2616,6 +2679,7 @@ def generate_home(posts: list[dict], articles: Optional[list[dict]] = None) -> s
     return f'''{head_html("Home", depth=0, description=SITE_DESCRIPTION, extra_head=extra_head,
         canonical_path='/', world_css=['chrome.css', 'home.css'], theme_color=first_world['ground'])}
 <body>
+<a class="skip" href="#main">Skip to content</a>
 <nav class="top" aria-label="Top"><a class="n" href="./">{escape(SITE_NAME)}</a>{worlds.MENU_BUTTON}<a class="m nojs" href="#site-nav">Menu ↓</a></nav>
 {world_menu_html(depth=0)}
 {_home_hero_html(items)}
@@ -2728,28 +2792,14 @@ def house_bar_html(depth: int = 0) -> str:
 
 def house_footer_html(depth: int = 0) -> str:
     """Return the footer of a house page: plain links to every part of the site, and social links."""
-    prefix = '../' * depth
-    pages = [('Home', prefix or './'), ('About', f'{prefix}about/')]
-    if WORK_FILE.exists():
-        pages.append(('Work', f'{prefix}work/'))
-    if _has_public_articles():
-        pages.append(('Articles', f'{prefix}articles/'))
-    pages.append(('Posts', f'{prefix}posts/'))
-    if SITE.get('topics'):
-        pages.append(('Topics', f'{prefix}topics/'))
-    if NOW_FILE.exists():
-        pages.append(('Now', f'{prefix}now/'))
-    nav = ''.join(f'<a href="{href}">{label}</a>' for label, href in pages)
-    if SITE.get('newsletter_url'):
-        nav += f'<a href="{escape(SITE["newsletter_url"])}" target="_blank" rel="noopener">Subscribe</a>'
-    socials = [f'<a href="{escape(href)}" target="_blank" rel="noopener">{label}</a>' for label, href in (
-        ('LinkedIn', LINKEDIN), ('GitHub', GITHUB), ('X', TWITTER), ('Substack', SUBSTACK)) if href]
-    socials.append(f'<a href="{prefix}feed.xml">RSS</a>')
+    pages, social_links = footer_links(depth)
+    nav = ''.join(footer_link(label, href) for label, href in pages)
+    socials = ' · '.join(footer_link(label, href) for label, href in social_links)
     return (
         '<footer class="foot">\n'
         f'  <nav class="foot-nav lbl" id="site-nav" aria-label="Site">{nav}</nav>\n'
         f'  <div class="foot-row"><span class="lbl">{escape(SITE["footer_text"])}</span>'
-        f'<span class="lbl">{" · ".join(socials)}</span></div>\n'
+        f'<span class="lbl">{socials}</span></div>\n'
         '</footer>')
 
 
@@ -3384,10 +3434,23 @@ _POST_XLONG_HEADLINE = 220  # and longer than this, smaller again on the post pa
 _POST_IMAGE_EXTS = ('.jpg', '.jpeg', '.png', '.webp', '.gif', '.svg')
 _POST_VIDEO_EXTS = ('.mp4', '.mov')
 _POST_OG_EXTS = ('.jpg', '.jpeg', '.png', '.webp', '.gif')
+_POST_THUMB_EXTS = ('.jpg', '.jpeg', '.png', '.webp')
+_POST_THUMB_WIDTH = 800  # List rows show an image at up to about 560 px wide.
 _POST_NO_TEXT = 'A post without text'
 _OWN_ARTICLE_RE = re.compile(r'/articles/\d{4}/\d{2}/([a-z0-9-]+)/?$')
 _SENTENCE_END_RE = re.compile(r'[.!?]["”’)]*(?=\s+["“‘(]?[A-Z0-9]|\s*$)')
 _ABBREVIATION_RE = re.compile(r'(?:\b[A-Z]|\b(?:e\.g|i\.e|vs|etc|Mr|Mrs|Ms|Dr|St|Inc|Ltd|No|U\.S|U\.K|a\.m|p\.m))$')
+_ALT_MAX = 250  # Longest alt text built from a media description.
+# Words that mark a sentence of a media description as being about the look of the image.
+_ALT_LOOK_RE = re.compile(
+    r'\b(?:backgrounds?|palette|typography|aesthetic|composition|crop(?:ped)?|layout|styl(?:e|ed|ing)|tones?|'
+    r'lighting|theme|on-brand|duplicate|reused|badge|checkmark|chrome|interface|(?:dark|light)[ -]mode|'
+    r'text-only|text-heavy|text-dense|image-heavy|monochrom\w*|gradient|colou?rs?|minimal(?:ist)?|'
+    r'landscape|feel|atmosphere|mood|metaphor|polished)\b', re.IGNORECASE)
+# Remarks in the first sentence of a media description that do not belong in alt text.
+_ALT_NOTE_RE = re.compile(
+    r"\s+in (?:the site's |the )?(?:brutalist )?(?:dark|light)[ -](?:mode|theme)|,? (?:dark|light) mode\b"
+    r'|^(?:Same|Identical|Another)\s+|^AI-generated\s+', re.IGNORECASE)
 _HOUSE_ESSAYS: Optional[dict] = None
 
 
@@ -3529,10 +3592,77 @@ def _media_size(path: Path, rotated_by_exif: bool) -> tuple[int, int]:
         return 0, 0
 
 
+def _sentences(text: str) -> list[str]:
+    """Split text into sentences. A sentence never ends inside a pair of straight quotes."""
+    out, start = [], 0
+    for m in _SENTENCE_END_RE.finditer(text):
+        if _ABBREVIATION_RE.search(text[:m.start()]) or text[start:m.end()].count('"') % 2:
+            continue
+        out.append(text[start:m.end()].strip())
+        start = m.end()
+    if text[start:].strip():
+        out.append(text[start:].strip())
+    return out
+
+
+def _post_small_image(built_dir: Path, name: str) -> Optional[tuple[str, int, int]]:
+    """Write a list-size copy of a built post image and return its name and size.
+
+    Lists show a post's image far below the size of a large original, so rows load
+    this copy instead. It is made from the built file in dist, with the rotation a
+    browser would apply, and written to ``media/thumb/`` next to it. The files
+    under content/ are not touched.
+
+    Args:
+        built_dir: The post's ``media/`` folder in dist.
+        name: Built file name of the image.
+
+    Returns:
+        ``(path below media/, width, height)``, or None when the copy cannot be
+        written or would not be smaller than the built file.
+    """
+    src = built_dir / name
+    if os.path.splitext(name)[1].lower() not in _POST_THUMB_EXTS or not src.is_file():
+        return None
+    try:
+        out = built_dir / 'thumb' / (Path(name).stem + '.webp')
+        out.parent.mkdir(exist_ok=True)
+        with Image.open(src) as img:
+            img = ImageOps.exif_transpose(img)
+            img = img.convert('RGBA' if 'A' in img.getbands() or 'transparency' in img.info else 'RGB')
+            height = round(img.height * _POST_THUMB_WIDTH / img.width)
+            img.resize((_POST_THUMB_WIDTH, height), Image.LANCZOS).save(out, 'WEBP', quality=80)
+        if out.stat().st_size >= src.stat().st_size:
+            out.unlink()
+            return None
+        return f'thumb/{out.name}', _POST_THUMB_WIDTH, height
+    except Exception:
+        return None
+
+
 def _media_alt(description: str) -> str:
-    """Return alt text from a ``media_descriptions`` entry: its first sentence, kept short."""
+    """Return alt text from a ``media_descriptions`` entry.
+
+    The entries were written for the /taste skill, so they describe how an image
+    looks as much as what it shows. The alt text keeps the first sentence, without
+    the remarks that only fit those notes ("in dark mode", "AI-generated", "Same"),
+    and adds the sentences after it that say what the image shows, up to
+    ``_ALT_MAX`` characters. A sentence about the look alone is left out, unless it
+    quotes text from the image.
+    """
     text = ' '.join(str(description or '').split())
-    return _cut_words(_first_sentence(text) or text, 220)
+    if not text:
+        return ''
+    sentences = _sentences(text)
+    first = _ALT_NOTE_RE.sub('', sentences[0]).strip()
+    alt = _cut_words(first[:1].upper() + first[1:], _ALT_MAX)
+    for sentence in sentences[1:]:
+        if '"' not in sentence and _ALT_LOOK_RE.search(sentence):
+            continue
+        if len(alt) + 1 + len(sentence) > _ALT_MAX:
+            break
+        alt = f'{alt} {sentence}'
+    return alt
 
 
 def _post_media(post: dict) -> list[dict]:
@@ -3540,7 +3670,8 @@ def _post_media(post: dict) -> list[dict]:
 
     An image that is a chart with current site variants (see web/charts.py) also
     gets the themed variant as its thumbnail, so lists show no chart in the colors
-    it was published in.
+    it was published in. Any other image wider than ``_POST_THUMB_WIDTH`` gets a
+    smaller copy as its thumbnail (see ``_post_small_image()``).
 
     Returns:
         One dict per file with ``name`` (built file name), ``kind`` ('image' or
@@ -3572,6 +3703,10 @@ def _post_media(post: dict) -> list[dict]:
                 wide = charts.variant_files(chart)[0][1]
                 item['thumb'] = f'{charts.SITE_SUBDIR}/{wide.name}'
                 item['tw'], item['th'] = _media_size(wide, False)
+        if item['thumb'] == name and width > _POST_THUMB_WIDTH:
+            small = _post_small_image(built_dir, name)
+            if small:
+                item['thumb'], item['tw'], item['th'] = small
         items.append(item)
     post['_media'] = items
     return items
@@ -3902,12 +4037,17 @@ def _post_figure_html(post: dict) -> str:
     media_dir = Path(post['source_dir']) / 'media'
     frames = []
     images = [m for m in media if m['kind'] == 'image']
+    videos = [m for m in media if m['kind'] == 'video']
     charts_shown = 0
     for i, item in enumerate(media):
         src = f'media/{escape(item["name"])}'
         if item['kind'] == 'video':
+            video_label = (f'Video {videos.index(item) + 1} of {len(videos)}' if len(videos) > 1
+                           else 'Video from this post')
+            # The time fragment makes Safari show the first frame. Without it, a video with
+            # no poster is a black box there until it plays.
             frames.append(f'<div class="frame video"><video controls preload="metadata" playsinline '
-                          f'src="{src}"></video></div>')
+                          f'aria-label="{video_label}" src="{src}#t=0.001"></video></div>')
             continue
         size = f' width="{item["w"]}" height="{item["h"]}"' if item['w'] and item['h'] else ''
         ratio = f' style="--ar:{item["w"] / item["h"]:.4f}"' if item['w'] and item['h'] else ''
@@ -3918,7 +4058,10 @@ def _post_figure_html(post: dict) -> str:
         link = (f'<a href="{src}"{label}>'
                 f'<img src="{src}" alt="{escape(item["alt"])}"{size}{loading} decoding="async"></a>')
         if item['chart']:
-            figure, shape = _post_chart_html(link, media_dir, charts_shown + 1, eager=i == 0)
+            # The description is about the published image and its colors. The themed
+            # figure takes its alt text from the chart spec.
+            bare = re.sub(r'\salt="[^"]*"', ' alt=""', link, count=1)
+            figure, shape = _post_chart_html(bare, media_dir, charts_shown + 1, eager=i == 0)
             if figure:
                 charts_shown += 1
                 shape_attr = f' style="--ar:{shape:.4f}"' if shape else ''

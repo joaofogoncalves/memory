@@ -1,6 +1,9 @@
 /* Home page: each essay is a world.
    The page reads six custom properties (--ground, --wordc, --text, --dim, --accent, --on).
    build.py sets them for the first world, and home.js swaps them when the visitor picks another essay.
+   With them come four text colors that build._home_world_vars() checks for contrast: --cdim and
+   --cacc (secondary and accent text on a card), --csoft (the proof line on the name card), and
+   --soft (the essay blurb). Each falls back to the palette color it stands for.
    Load after chrome.css. Motion states that hide content apply only under html.js, which an
    inline script in <head> sets, so the page is complete without JavaScript. */
 
@@ -10,7 +13,7 @@ img{display:block;max-width:100%}
 a{color:inherit;text-decoration:none}
 
 :root{
-  --ground:#1d2430;--wordc:#273041;--text:#f1ece1;--dim:#9aa3b2;--accent:#f2c14e;--on:#1a1405;
+  --ground:#221d1a;--wordc:#2e2723;--text:#f1ece1;--dim:#a69d92;--accent:#f2c14e;--on:#1a1405;
   --panel:color-mix(in srgb,var(--text) 6%,var(--ground));
   --line:color-mix(in srgb,var(--text) 18%,transparent);
   --disp:'Archivo',system-ui,sans-serif;--serif:'Instrument Serif',Georgia,serif;
@@ -22,6 +25,8 @@ body{font-family:var(--sans);line-height:1.5;overflow-x:clip}
 
 a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.skip{position:fixed;left:1rem;top:-4rem;z-index:120;padding:.7rem 1.1rem;border-radius:999px;background:var(--accent);color:var(--on);font-family:var(--mono);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase}
+.skip:focus{top:1rem}
 
 .m{font-family:var(--mono);font-size:.68rem;font-weight:400;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);transition:color .8s}
 .m b{color:var(--accent);font-weight:500}
@@ -69,7 +74,7 @@ html.js nav.top .nojs,html:not(.js) nav.top .mbtn{display:none}
 .copy{position:absolute;left:3rem;bottom:8.2rem;width:min(34rem,40vw);z-index:6}
 .copy h2{font-family:var(--serif);font-weight:400;font-size:clamp(2.4rem,min(5.2vw,8.4vh),5.2rem);line-height:.94;letter-spacing:-.025em;margin:1rem 0 1.2rem}
 .copy .tag{font-family:var(--disp);font-stretch:112%;font-weight:800;text-transform:uppercase;font-size:.95rem;letter-spacing:.01em;color:var(--accent);margin-bottom:.8rem;transition:color .8s}
-.copy p.s{font-size:1.02rem;color:color-mix(in srgb,var(--text) 82%,var(--ground));max-width:42ch;margin-bottom:1.6rem}
+.copy p.s{font-size:1.02rem;color:var(--soft,color-mix(in srgb,var(--text) 82%,var(--ground)));max-width:42ch;margin-bottom:1.6rem}
 .copy .row{display:flex;gap:.7rem;flex-wrap:wrap}
 
 .rail{position:absolute;left:3rem;right:3rem;bottom:2rem;z-index:10;display:flex;justify-content:space-between;align-items:center;pointer-events:none}
@@ -106,13 +111,16 @@ html:not(.js) .picker{display:none}
 .bento{display:grid;grid-template-columns:repeat(12,1fr);gap:10px;padding:0 1.5rem}
 .c{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:1.5rem;position:relative;overflow:hidden;overflow:clip;display:flex;flex-direction:column;transition:background-color .8s,border-color .8s}
 .c .tag{margin-bottom:auto;padding-bottom:1.25rem}
+/* Small text on a card takes the card-checked colors (see the top of this file). */
+.c .m:not(.all){color:var(--cdim,var(--dim))}
+.c .m b{color:var(--cacc,var(--accent))}
 
 .name{grid-column:span 8;min-height:24rem;justify-content:flex-end;container-type:inline-size}
 .name h1{font-family:var(--disp);font-stretch:125%;font-weight:900;text-transform:uppercase;font-size:clamp(2rem,min(7.4vw,12.3cqw),6.6rem);line-height:.84;letter-spacing:-.05em}
 /* The clip leaves room above and below for the tilde and the cedilla. */
 .name .ln{display:block;clip-path:inset(-.3em -.1em -.17em -.1em)}
 .name .ln span{display:inline-block}
-.name p{font-size:1.12rem;line-height:1.45;max-width:46ch;color:color-mix(in srgb,var(--text) 80%,var(--ground));margin-top:1.6rem}
+.name p{font-size:1.12rem;line-height:1.45;max-width:46ch;color:var(--csoft,color-mix(in srgb,var(--text) 80%,var(--ground)));margin-top:1.6rem}
 
 .me{grid-column:span 4;padding:0;background:var(--accent);min-height:18rem}
 .me img{position:absolute;left:0;top:-7%;width:100%;height:114%;object-fit:cover;object-position:50% 18%;filter:grayscale(1) contrast(1.2);mix-blend-mode:multiply}
@@ -126,16 +134,16 @@ html:not(.js) .picker{display:none}
 .e .bd{padding:1.1rem 1.25rem 1.3rem}
 .e .bd .m{display:flex;gap:.6em;align-items:center}
 .e .bd .m b{border-radius:999px;padding:.1em .5em;margin-left:-.5em;transition:background-color .3s,color .3s}
-.e .go{margin-left:auto;color:var(--accent);opacity:0;translate:-.6rem 0;transition:opacity .3s,translate .45s var(--out)}
-.e h3{font-family:var(--serif);font-weight:400;font-size:1.55rem;line-height:1.06;margin-top:.5rem}
-.e h3 span{background:linear-gradient(var(--accent),var(--accent)) 0 100%/0 1.5px no-repeat;transition:background-size .55s var(--out)}
+.e .go{margin-left:auto;color:var(--cacc,var(--accent));opacity:0;translate:-.6rem 0;transition:opacity .3s,translate .45s var(--out)}
+.e h2{font-family:var(--serif);font-weight:400;font-size:1.55rem;line-height:1.06;margin-top:.5rem}
+.e h2 span{background:linear-gradient(var(--accent),var(--accent)) 0 100%/0 1.5px no-repeat;transition:background-size .55s var(--out)}
 .e:hover,.e:focus-visible{border-color:var(--accent);transform:translate3d(0,-6px,0);box-shadow:0 22px 40px -18px rgba(0,0,0,.5)}
 .e:hover .th img,.e:focus-visible .th img{scale:1.07}
 .e:hover .th::after,.e:focus-visible .th::after{opacity:1}
 .e:hover .no,.e:focus-visible .no{translate:0 0}
 .e:hover .bd .m b,.e:focus-visible .bd .m b{background:var(--accent);color:var(--on)}
 .e:hover .go,.e:focus-visible .go{opacity:1;translate:0 0}
-.e:hover h3 span,.e:focus-visible h3 span{background-size:100% 1.5px}
+.e:hover h2 span,.e:focus-visible h2 span{background-size:100% 1.5px}
 
 /* Notes and work */
 .notes{grid-column:span 7;padding:0}
@@ -144,17 +152,17 @@ html:not(.js) .picker{display:none}
 .hd{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:1rem 1.4rem;border-bottom:1px solid var(--line)}
 .all{white-space:nowrap;color:var(--text);background:linear-gradient(var(--accent),var(--accent)) 0 100%/0 1px no-repeat;padding-bottom:.25em;transition:color .3s,background-size .45s var(--out)}
 .ar{display:inline-block;transition:translate .45s var(--out),opacity .3s}
-.all:hover,.all:focus-visible{color:var(--accent);background-size:100% 1px}
+.all:hover,.all:focus-visible{color:var(--cacc,var(--accent));background-size:100% 1px}
 .all:hover .ar,.all:focus-visible .ar{translate:.35rem 0}
 
 .notes .row{display:grid;grid-template-columns:6.5rem 1fr auto;gap:1rem;align-items:baseline;padding:.8rem 1.4rem;border-bottom:1px solid var(--line);font-size:.93rem;position:relative;transition:background-color .3s}
 .notes .row:last-child{border-bottom:0}
 .notes .row::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--accent);transform:scaleY(0);transform-origin:top;transition:transform .4s var(--out)}
 .notes .row .m,.notes .row .t{transition:transform .45s var(--out),color .3s}
-.notes .row .ar{color:var(--accent);opacity:0;translate:-.6rem 0}
+.notes .row .ar{color:var(--cacc,var(--accent));opacity:0;translate:-.6rem 0}
 .notes .row:hover,.notes .row:focus-visible{background:color-mix(in srgb,var(--text) 5%,transparent)}
 .notes .row:hover::before,.notes .row:focus-visible::before{transform:scaleY(1)}
-.notes .row:hover .m,.notes .row:focus-visible .m{color:var(--accent);transform:translate3d(.45rem,0,0)}
+.notes .row:hover .m,.notes .row:focus-visible .m{color:var(--cacc,var(--accent));transform:translate3d(.45rem,0,0)}
 .notes .row:hover .t,.notes .row:focus-visible .t{transform:translate3d(.45rem,0,0)}
 .notes .row:hover .ar,.notes .row:focus-visible .ar{opacity:1;translate:0 0}
 .notes .row:focus-visible,.tile:focus-visible{outline-offset:-4px}
@@ -253,6 +261,13 @@ html:not(.js) .picker{display:none}
   .tile{min-height:0;grid-column:auto !important}
   .sub{flex-direction:column;align-items:flex-start;gap:1.5rem;padding:1.75rem 1.5rem}
   .foot-row{flex-direction:column}
+}
+
+/* ---- Forced colors: the system sets the colors. The giant word would turn into solid text
+   behind the title, and the blend that tints the portrait would hide it. ---- */
+@media(forced-colors:active){
+  .word{display:none}
+  .me img{mix-blend-mode:normal;filter:none}
 }
 
 /* ---- Reduced motion: no drift, no reveals, and world changes are an instant swap ---- */

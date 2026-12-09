@@ -671,3 +671,12 @@ html.mono .pn a:hover .ti,html.mono .pn a:focus-visible .ti{text-decoration:unde
   .pn>*{min-height:0}
   .meta>div{grid-template-columns:5rem minmax(0,1fr)}
 }
+
+
+/* ================= Forced colors =================
+   The system sets the colors, so the blends that print the portraits in ink would hide them.
+   This section stays last: it has to follow the rules it overrides. */
+@media(forced-colors:active){
+  .photo img,.nhead .av img{mix-blend-mode:normal;filter:none}
+  .photo .ph::after{display:none}
+}

@@ -27,10 +27,11 @@ DEPTHS = [0.35, 1.0, 0.6, 1.7, 0.45, 1.25, 0.8, 2.1, 0.55]
 LAYER_DEPTHS = [0.5, 0.8, 2.2]
 
 # Palettes for essays that have no entry in worlds.yaml. One is picked by a stable
-# hash of the key, so an essay keeps its palette between builds.
+# hash of the key, so an essay keeps its palette between builds. Like every world,
+# they use no blue, teal, cyan, or navy.
 _DEFAULTS = [
-    dict(ground='#1d2430', wordc='#273041', text='#f1ece1', dim='#9aa3b2', accent='#f2c14e', on='#1a1405',
-         read=dict(bg='#141a23', text='#e6e1d6', dim='#8f98a6', line='rgba(230,225,214,.16)', accent='#f2c14e')),
+    dict(ground='#221d1a', wordc='#2e2723', text='#f1ece1', dim='#a69d92', accent='#f2c14e', on='#1a1405',
+         read=dict(bg='#181412', text='#e6e1d6', dim='#9b9288', line='rgba(230,225,214,.16)', accent='#f2c14e')),
     dict(ground='#e7dfd0', wordc='#dad0bd', text='#1c1712', dim='#685d50', accent='#a33a15', on='#fbf2e3',
          read=dict(bg='#f6f0e4', text='#1c1712', dim='#685d50', line='rgba(28,23,18,.16)', accent='#a33a15')),
     dict(ground='#24301f', wordc='#2f3f29', text='#f0ecdc', dim='#a3b099', accent='#e8a15a', on='#1d1206',

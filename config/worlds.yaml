@@ -13,6 +13,27 @@
 #
 # Images live in web/img/worlds/<key>/ (item-N.webp, plate-0..2.webp, manifest.json).
 # An essay with no entry here gets a default world built from its title.
+# House world: the look of every page that is not the homepage or an essay
+# (About, Work, Posts, post pages, the Articles archive, Topics, Now), and the
+# theme for chart images exported to social networks. Theme: Riso Ink.
+#
+# ground  Page color (the "stock").   card  Raised surfaces.
+# ink     Text.                       dim   Secondary text.
+# accent  Highlight color. In Riso Ink it equals ink, so links and emphasis use
+#         underlines, weight, and solid ink blocks, not color.
+# rest    The second color (mustard). For rules, bars, and large shapes only;
+#         it is too light for small text.
+# on      Text color on accent.
+house:
+  name: Riso Ink
+  ground: '#e7e9dd'
+  card: '#f3f4ec'
+  ink: '#141812'
+  dim: '#454a3e'
+  accent: '#141812'
+  rest: '#98802c'
+  on: '#f3f4ec'
+
 worlds:
   the-nurse-is-harder-to-replace-than-the-neurosurgeon:
     word: Nurse

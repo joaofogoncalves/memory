@@ -43,6 +43,11 @@ _STOP = {'the', 'a', 'an', 'is', 'are', 'to', 'of', 'and', 'in', 'on', 'for', 'w
 
 _cache: Optional[Dict[str, dict]] = None
 
+# Used when config/worlds.yaml has no `house` entry.
+_HOUSE_DEFAULT = dict(name='Riso Ink', ground='#e7e9dd', card='#f3f4ec', ink='#141812', dim='#454a3e',
+                      accent='#141812', rest='#98802c', on='#f3f4ec')
+_HOUSE_ROLES = ('ground', 'card', 'ink', 'dim', 'accent', 'rest', 'on')
+
 
 def world_key(dirname: str) -> str:
     """Return the stable world key for an article directory name.
@@ -63,6 +68,25 @@ def _load() -> Dict[str, dict]:
             if True in entry:
                 entry['on'] = entry.pop(True)
     return _cache
+
+
+def get_house() -> dict:
+    """Return the house world: the palette for every page that is not the homepage or an essay.
+
+    Returns:
+        A dict with ``name``, ``ground``, ``card``, ``ink``, ``dim``, ``accent``, ``rest``, and ``on``.
+    """
+    data = yaml.safe_load(WORLDS_FILE.read_text(encoding='utf-8')) if WORLDS_FILE.exists() else {}
+    entry = dict((data or {}).get('house') or {})
+    if True in entry:  # YAML 1.1 reads the unquoted key `on` as the boolean True.
+        entry['on'] = entry.pop(True)
+    return {**_HOUSE_DEFAULT, **entry}
+
+
+def house_vars(house: Optional[dict] = None) -> str:
+    """Return the house palette as inline CSS custom properties (``--ground`` to ``--on``)."""
+    house = house or get_house()
+    return ''.join(f'--{k}:{house[k]};' for k in _HOUSE_ROLES)
 
 
 def _default_word(title: str) -> str:

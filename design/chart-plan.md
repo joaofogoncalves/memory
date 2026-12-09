@@ -177,7 +177,7 @@ Decided on 2026-12-09:
 | # | Decision | Outcome |
 |---|---|---|
 | 1 | Title inside the image, or in HTML? | HTML for site variants; baked in for social exports |
-| 2 | Palette for social, RSS, and Substack exports | (a) One house theme. Which house theme is still open: candidates are in `design/chart-examples/house/` |
+| 2 | Palette for social, RSS, and Substack exports | (a) One house theme. It must match the look chosen for the pages that aren't worlds (About, Work, Posts, post pages, Articles archive, Topics, Now), so the theme is picked together with that redesign. Candidates so far are in `design/chart-examples/house/` |
 | 3 | Commit variants, or render in CI? | Commit them |
 | 4 | Per-world or neutral variants? | Per-world |
 | 5 | Rebuild specs for the 8 older light charts? | Not now; plate them |

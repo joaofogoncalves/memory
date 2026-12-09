@@ -2,7 +2,7 @@
    Expects these custom properties on :root or body: --accent, --on, --disp, --mono. */
 
 .mbtn{all:unset;box-sizing:border-box;cursor:pointer;width:2.9rem;height:2.9rem;border-radius:50%;border:1px solid currentColor;display:grid;place-items:center;transition:background .3s,color .3s}
-.mbtn:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.mbtn:focus-visible{outline:2px solid currentColor;outline-offset:3px}
 
 .menu{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;background:var(--accent);color:var(--on);padding:1.4rem 3rem 1.75rem;clip-path:circle(0 at calc(100% - 4.45rem) 2.85rem);visibility:hidden;transition:clip-path .75s cubic-bezier(.65,0,.35,1),visibility 0s .75s,background-color .8s}
 .menu[hidden]{display:none}
@@ -11,7 +11,6 @@
 .menu-top{display:flex;justify-content:space-between;align-items:center}
 .menu .n{font-family:var(--disp);font-stretch:125%;font-weight:900;font-size:1.05rem;letter-spacing:-.02em;text-transform:uppercase}
 .menu .mbtn:hover{background:var(--on);color:var(--accent)}
-.menu .mbtn:focus-visible{outline-color:var(--on)}
 .menu-list{flex:1;display:flex;flex-direction:column;justify-content:center}
 .menu-list a{display:grid;grid-template-columns:4rem 1fr;align-items:baseline;border-top:1px solid color-mix(in srgb,var(--on) 28%,transparent);padding:.35rem 0}
 .menu-list a:last-child{border-bottom:1px solid color-mix(in srgb,var(--on) 28%,transparent)}

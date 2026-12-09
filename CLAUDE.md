@@ -290,22 +290,26 @@ linkedin-post-archiver/  # Project root
 - **Why separate from posts:** articles are long-form authored content with different frontmatter (title, subtitle, hero_image, reading_time). Short-form posts now also live in the site as canonical, but have their own structure optimized for short-form rhythm.
 
 ### 14. Image Specs
-All images display on the site at **720px content width** (2x retina = 1440px source). Thumbnails are cropped via `object-fit: cover` at various aspect ratios. **Keep subjects centered with breathing room** for safe cropping.
+Inline images display on the site at **720px content width** (2x retina = 1440px source). Thumbnails are cropped via `object-fit: cover` at various aspect ratios. **Keep subjects centered with breathing room** for safe cropping.
 
-| Context | Display Size | Crop |
+| Context | Display Size | Crop of a 16:10 hero |
 |---------|-------------|------|
-| Homepage card thumb (tab grid) | 140 × 100px | cover |
-| Homepage and essay plate | up to about 66% of the viewport width, 16:10 | cover |
+| Homepage and essay plate | 16:10, rounded, tilted about 2°; about 560px wide on a 1440px homepage, up to 880px on the essay page | image zoomed 1.05 to 1.14 inside the plate and shifted by the pointer: each edge loses up to about 8% (the nearest depth layer up to about 12%) |
+| Homepage picker thumbnail | 54px circle | centered square: the middle 62.5% of the width |
+| Homepage essay card | 16:11 | the middle 76% of the width, about 83% of the height |
+| Article archive card | full-width, 2:1 | the middle 80% of the height |
+| Open Graph image, LinkedIn and X | the hero file itself; link previews about 1.91:1 | about the middle 84% of the height |
 | Posts page list card | 300 × 175px | cover |
-| Article archive card | full-width × 220px | cover |
-| Article/post hero (inline) | 720px × auto | no crop |
+| Article/post image (inline) | 720px × auto | no crop |
+
+**Hero safe area:** the subject sits centered, inside the middle 60% of the width and the middle 80% of the height (x 290 to 1150, y 90 to 810 at 1440×900), and out of that box's corners. The outer 10% on every side holds only setting. `node design/tools/preview_world.mjs` renders a hero as the plate on its ground color with all of these crops.
 
 **Standard source sizes** (used by `/post` and `/article` skills):
-- **Hero/illustration**: 1440×900px (16:10) · PNG or JPG — works everywhere
+- **Hero/illustration**: 1440×900px (16:10) · JPG or PNG, opaque — works everywhere
 - **Square diagram**: 1200×1200px (1:1) · PNG — sharp text
 - **Screenshots**: native resolution, crop to content · PNG
 
-**Hero images are NOT bound by the site color scheme.** Heroes are mood pieces — use whatever palette, medium, and style best serves the article's concept (painterly editorial illustrations, warm tones, cinematic photography-like scenes, etc.). Think NYT Magazine / Wired long-read opener. Charts come out in the chart renderer's legacy dark navy + teal theme, and AI-prompted inline diagrams follow `taste.md`, which describes that same style. That palette is no longer the site's look on the homepage or essay pages (see section 17).
+**Hero images are NOT bound by the site color scheme.** Heroes are mood pieces: cinematic, editorial photographs of a real scene, in whatever palette and light best serve the article's concept. Think NYT Magazine / Wired long-read opener. Each hero is designed together with its world: the ground color and the hero's color direction are chosen as a pair so the plate stands apart from the page (dark hero on a pale ground, bright hero on a dark ground). The `/article` skill holds the hero defaults, each with its reason and its exceptions: three depth planes (background, subject, one near object), subject in the safe area, one directional light, present-day, anonymous people, no text, no blue or teal cast, opaque, and a scene that differs from the newest four heroes. Charts come out in the chart renderer's legacy dark navy + teal theme, and AI-prompted inline diagrams follow `taste.md`, which describes that same style. That palette is no longer the site's look on the homepage or essay pages (see section 17).
 
 ### 15. Job-Search Toolkit (soft-hunt-shaped)
 
@@ -727,12 +731,13 @@ class Media:
 ### /article - Long-Form Article Writer
 - Writes long-form articles (1,000-3,500 words) for the website's articles section
 - Follows `article_style.md` (supplement) + `writing_style.md` (primary) + `profile.md` (voice)
-- Workflow: gather input → research sources → pick target audience → propose angles → outline → draft → image prompts and chart specs → propose the essay's world → save → generate critique prompt.
+- Workflow: gather input → research sources → pick target audience → propose angles → outline → draft → pair the hero with a ground color → image prompts and chart specs → propose the essay's world → save → generate critique prompt.
 - Asks for **target audience** up front (engineering leaders, product/business, generalists, mixed) — threads through angle selection, drafting depth, and visual choices
 - Saves to `content/articles/YYYY/MM/DD-slug/article.md`
-- Generates image prompts (hero + section diagrams) following `taste.md`. The hero is free of any palette, and it is permanent once published
+- Generates image prompts (section diagrams follow `taste.md`). The hero prompt is built from a skeleton (shot, scene, light, three planes, color direction tied to the ground, exclusions) after a variety check against the newest four published heroes (Step 5a). The hero is free of any site palette, and it is permanent once published
+- Optionally generates two or three hero candidates for a draft that has no hero (about $0.05 each, to a scratch folder), previews each as a plate on the ground with `design/tools/preview_world.mjs`, and saves only the chosen one to the new article's `media/hero.jpg`. It never overwrites a hero
 - Chart specs: `media/<name>.json` renders to `media/<name>.webp` (same base name), and every spec carries the `template` key. Charts render in the legacy navy theme and sit on essay pages as framed plates; per-world chart theming is not built yet (`design/chart-plan.md`)
-- **Proposes the essay's world** (Step 5c): word, tag line, page palette, and reading palette, checked against the existing worlds (unique word, no blue/teal/cyan/navy, clearly different from the newest four, WCAG contrast targets computed). On approval it adds the entry to `config/worlds.yaml`, then offers to generate the object sheet (about $0.05) and, when the hero file exists, the three-layer hero split (about $0.15 more) with `design/tools/`; this needs `GEMINI_API_KEY` in `.env`. The hero is only read. If the user declines or the key is missing, the essay still renders: with the configured palette and no objects, or with a default world when there is no entry
+- **Proposes the essay's world** (Step 5c): word, tag line, page palette, and reading palette, checked against the existing worlds (unique word, no blue/teal/cyan/navy, clearly different from the newest four, WCAG contrast targets computed). On approval it adds the entry to `config/worlds.yaml`, then offers to generate the object sheet (about $0.05; the objects echo things in the hero's scene) and, when the hero file exists, the three-layer hero split (about $0.15 more) with `design/tools/`; this needs `GEMINI_API_KEY` in `.env`. The split runs while the essay is a draft, so a hero that can't be split can still be regenerated. The hero is only read. If the user declines or the key is missing, the essay still renders: with the configured palette and no objects, or with a default world when there is no entry
 - Generates a **critique prompt** (`critique-prompt.md`) — user pastes into another AI for a sharp second-opinion review before publishing
 - Does NOT handle Substack — cross-posting happens at publish time via Substack's Import-from-URL tool (pointed at the canonical site URL), not a generated paste file
 - Decoupled from LinkedIn/X: reminds user to run `/post` for the short-form promo on LinkedIn and X after article is finalized
@@ -740,7 +745,7 @@ class Media:
 
 ### /publish - Promote Draft to Published
 - Stops if the article is already published (re-dating would move the essay's and the hero's public URL)
-- Checks the essay's world before changing anything: entry in `config/worlds.yaml`, sprites and layers in `web/img/worlds/<key>/`, and a hero image. If something is missing it says what the page shows without it, points to `design/tools/README.md`, and asks whether to publish as it is or stop. It never creates a world or touches the hero
+- Checks the essay's world before changing anything: entry in `config/worlds.yaml`, sprites and layers in `web/img/worlds/<key>/`, and a hero image. If something is missing it says what the page shows without it, points to `design/tools/README.md`, and asks whether to publish as it is or stop. It reminds the user that this is the last moment the hero can change (plate preview, layer split). It never creates a world or touches the hero
 - Removes `draft: true` from an article's frontmatter and updates `date:` to today
 - Renames the directory (`content/articles/YYYY/MM/DD-slug/`) via `git mv` so the new date is reflected in the path. The world key drops the date prefix, so the rename doesn't break the world
 - Does not generate a Substack paste file — Substack's **Import** tool pulls the published article straight from its canonical URL (body, formatting, images). The confirm step reminds the user to deploy first, then import and set the Substack canonical URL back to the site.

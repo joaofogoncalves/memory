@@ -40,6 +40,8 @@ Read the result:
 
 Also check that `hero_image` is set in the frontmatter and that the file exists in `media/`. Without a hero, the homepage shows a blank plate and the essay page has no plate.
 
+This is the last moment the hero can change. When the world has zero layers, or the hero has not been looked at as a plate on its ground, say so before the question below: `node design/tools/preview_world.mjs <hero file> --world <key> --out <scratch png>` shows the plate, and the split is steps 4 to 6 of `design/tools/README.md`. After publishing, the split can still run, but a hero that fails it or blends into its ground can no longer be regenerated.
+
 If anything is missing, tell the user what the page will show without it and point to `design/tools/README.md` ("Create a world for a new essay"; about $0.05 for the object sheet and $0.15 more for the hero split, and it needs `GEMINI_API_KEY` in `.env`). Then use AskUserQuestion:
 - "Publish as it is": the essay renders correctly with what it has, and the world can be completed later
 - "Stop here": the user creates the world first and runs `/publish` again

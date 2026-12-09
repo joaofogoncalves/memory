@@ -191,7 +191,7 @@ Every article visual is either a **chart** (rendered from data via `charts/`) or
 - An abstract metaphor with no structured data
 - A scene or illustration
 
-**Always generate a hero.** Hero is nearly always an AI image (it's the mood piece), but if the article's thesis is a single chart-like shape (e.g. one stat contrast that carries the whole piece), the chart can be the hero.
+**Always generate a hero.** The hero is a photograph-style AI image (it's the mood piece). The site shows it as a tilted plate on the essay's ground color, and a chart makes a poor plate: it stays flat, its small text is unreadable at thumbnail size, and it carries the chart theme onto a page that has its own colors. If the thesis is a single chart-like shape, make that chart the first figure in the body and still give the essay a photographic hero. A chart as the hero is an exception the user has to ask for (see "Exceptions and what they cost" in Step 5b).
 
 ### Available chart templates
 
@@ -215,6 +215,22 @@ If a planned section visual maps to one of these, generate a **chart spec** (see
 - The diagram would feel forced
 
 **Match visuals to audience (Step 2.5):** engineering audiences often value technical diagrams (flow, architecture, timeline); business audiences prefer outcome-framed comparisons (stat-compare, bar, quadrant); generalists lean on narrative hero images over technical diagrams.
+
+## Step 5a: Pair the hero with a ground color
+
+The hero is never seen alone. The homepage and the essay page show it as a rounded, tilted plate on the world's `ground` color, next to the four essays before it. So decide the scene, the ground, and the hero's color direction together, before you write the hero prompt. This step has no question of its own: its result goes at the top of what you show in Step 5b.
+
+1. **Look at the newest four published heroes.** List the articles under `content/articles/` that have no `draft: true`, sort by frontmatter `date`, and take the newest four. For each one, Read the hero file named in `hero_image` (and `image-prompts.md` if the directory has one), and read its entry in `config/worlds.yaml`. Note the setting, the camera distance (wide, medium, or close), the light and dominant colors, and the ground color. Only read these files.
+2. **Pick a scene that none of the four uses.** The new hero has a different setting from all four, and differs from each of them in at least one more way: camera distance, or light and dominant colors. Test it at thumbnail size: the homepage picker shows the five heroes as 54 px circles side by side, and each one must be recognizable there. If the user asks for a series, it may keep one constant (an object, a material, a kind of light). Even then, change the room or the camera distance each time, and say what the repeat costs: the homepage shows the newest five together, and three views of the same rig read there as one image repeated.
+3. **Pick the ground.** One hex color that follows the palette rules in Step 5c: no blue, teal, cyan, or navy, and clearly different from the grounds of the newest four entries in `config/worlds.yaml`. Pick the word here too, since the object list and the preview use it.
+4. **Set the hero's color direction against that ground.** The plate's edges touch the ground, so the hero must differ from it at the edges, not only in the middle:
+   - Dark ground: a bright, high-key hero whose edges stay light.
+   - Pale ground: a dark, low-key hero whose edges stay dark.
+   - Saturated mid-tone ground: either key works. Keep the ground's own hue out of the hero's dominant colors.
+   If the essay calls for a dark, moody image, that is a reason to choose a pale or saturated ground, not a reason to put dark on dark.
+5. **Write the object pool.** List eight to ten concrete, present-day things that belong to the essay's subject. Mark the two or three that appear in the hero's scene. The hero prompt names those, and the world's floating objects come from the same pool (Step 5c), so the objects look as if they drifted out of the picture.
+
+Carry forward: the scene in one sentence, the camera distance, the word, the ground color, the hero's color direction, and the object pool.
 
 ## Step 5b: Generate chart specs and image prompts
 
@@ -259,24 +275,102 @@ Generate prompts following the visual taste profile from `taste.md`.
 
 ### Website image specs
 
-All article images display on the site at **720px content width** (2x retina = 1440px). Thumbnails are cropped via `object-fit: cover` at various ratios (the 16:10 plate on the homepage and the essay hero, square picker thumbnails on the homepage, full-width × 220px archive cards). To work everywhere, **keep subjects centered with breathing room for cropping**.
+Inline images display on the site at **720px content width** (2x retina = 1440px). The hero is shown in several crops; "Hero safe area" below has the numbers.
 
 | Image type | Dimensions | Ratio | Format | Usage |
 |-----------|-----------|-------|--------|-------|
-| Hero image | **1440×900px** | 16:10 | PNG or JPG | Essay page plate, homepage world plate and picker thumbnail, archive card thumbnail |
+| Hero image | **1440×900px** | 16:10 | JPG or PNG, opaque | Essay page plate, homepage world plate, picker thumbnail and card, archive card, Open Graph image, LinkedIn and X posts |
 | Section diagram | **1440×900px** | 16:10 | PNG | Inline content image, sharp text |
 | Square diagram | **1200×1200px** | 1:1 | PNG | When content demands square (flowcharts, comparisons) |
 
 ### Hero image prompt
-- Should capture the article's core tension or theme
-- Dimensions: **1440×900px (16:10)** — 2x retina for 720px display, crops cleanly for all thumbnail contexts
-- **Heroes are NOT bound by any site or chart palette.** Charts come out in the renderer's legacy dark navy and teal theme, and AI-prompted section diagrams follow taste.md. The hero is the mood piece for the article. Choose palette and lighting that serve the concept.
-- **The hero is permanent once the essay is published.** It is in use on social networks after that, so it is never regenerated, re-encoded, or replaced. Settle it while the essay is still a draft.
+
+What the hero is:
+
+- It captures the article's core tension or theme in one real scene.
+- Dimensions: **1440×900px (16:10)**.
+- **Heroes are NOT bound by any site or chart palette.** Charts come out in the renderer's legacy dark navy and teal theme, and AI-prompted section diagrams follow taste.md. The hero is the mood piece for the article. Its one color constraint is the pairing from Step 5a: it must stand apart from its own ground color.
+- **The hero is permanent once the essay is published.** It is in use on social networks after that, so it is never regenerated, re-encoded, or replaced. Settle it, look at it as a plate, and split it into layers while the essay is still a draft.
 - **Default to cinematic photography, not painting.** The heroes that land on this site look like photographs or photo-real renders: architectural interiors, documentary-style scenes, real objects with real light. Think *The New Yorker* photo essays, Wired feature photography, Apple product-site art direction, Edward Burtynsky, Gregory Crewdson — a real place or object, shot with intent. Not an illustration of one.
 - **Avoid language that invites painterly output:** "editorial painting," "painterly brushwork," "visible texture," "illustration," "digital painting," "artist's rendering." These consistently produce soft, watercolor-flavored images that read as generic AI art. Instead, write the prompt as a photograph: lens, lighting, camera distance, time of day.
 - **Prompt scaffolding that works** (mix and match): photorealistic wide shot · architectural/interior photography · shallow depth of field · natural window light · golden hour · overhead perspective · long exposure · 35mm / 50mm / wide-angle · cinematic color grade · documentary style · muted saturation · matte finish (not glossy).
 - **When the concept resists photography** (a metaphor with no physical referent), prefer a real object or scene that stands in for the idea over an illustration of the idea. A quiet workshop photographed at dawn beats a painting of industriousness.
-- Inline section images (diagrams, comparisons, schematics) DO follow taste.md, which describes the legacy dark navy and teal diagram style. That palette is no longer the site's look: an essay page takes its colors from the essay's world (Step 5c) and shows the diagram as a framed plate. Only the hero is free.
+- Inline section images (diagrams, comparisons, schematics) DO follow taste.md, which describes the legacy dark navy and teal diagram style. That palette is no longer the site's look: an essay page takes its colors from the essay's world (Step 5c) and shows the diagram as a framed plate.
+
+#### Hero defaults
+
+These are defaults, and each has a reason. They leave the scene, the light, the lens, and the palette free. If every hero starts to look alike, change the scene, not the defaults.
+
+1. **Three planes.** A background space, one main subject in the middle distance, and one object much nearer the camera at an edge. The site cuts the hero into those three layers and moves them with the pointer. A hero without separable planes stays flat. Vary the near object and the edge it enters from, so it doesn't become a habit.
+2. **Subject in the safe area** (next section). The same file is cropped five ways.
+3. **One light source with a direction.** A scene lit evenly from everywhere looks like stock photography. Say where the light comes from and what it falls on.
+4. **Present-day.** The essays are about work now, and the world's floating objects are present-day things. The scene decides this more than the word does: a tailor's workshop or a brass control room comes out as heritage whatever the prompt says. An old place photographed as it is today (a library, a stone doorway) is present-day. A period scene is not.
+5. **People stay anonymous.** No people, hands only, a figure seen from behind, or a small figure at a distance. No face toward the camera. Generated faces are the first thing that looks wrong, the layer split tends to repaint them, and a floating object can land on one.
+6. **No text.** No letters, numbers, labels, logos, or wordmarks, and no readable screens. Image models misspell text, the split has to keep it unchanged, and the page already sets the title and a giant word next to the plate.
+7. **Warm or neutral grade. No blue, teal, or cyan cast.** Image models drift to a teal-and-orange grade and a blue "technology" cast, which was also the old site's palette. No world uses blue. A blue thing in the scene (sky through a window, a blue door) is fine. A blue image is not.
+8. **Opaque and full-bleed.** Never a transparent background, a border, or a frame. The file is also the Open Graph image.
+
+#### Hero safe area
+
+How each context crops a 16:10 hero:
+
+| Context | What it shows |
+|---|---|
+| Plate, homepage and essay page | The image is zoomed 1.05 to 1.14 inside the plate and shifts with the pointer. Each edge loses up to about 8%. The nearest layer loses up to about 12%. |
+| Picker thumbnail, homepage | The centered square (the middle 62.5% of the width), shown as a circle 54 px across |
+| Essay card, homepage | The middle 76% of the width and about 83% of the height |
+| Archive card | The full width and the middle 80% of the height (2:1) |
+| Link preview on social networks | The full width and about the middle 84% of the height (1.91:1) |
+
+The rule for the prompt writer:
+
+- **Subject:** centered, inside the middle 60% of the width and the middle 80% of the height. At 1440×900 that is x 290 to 1150 and y 90 to 810. Keep it out of that box's corners, because the picker is a circle.
+- **Outer 10% on every side:** setting only. Assume it is cropped.
+- **Near object:** outside the subject's box, entering from a side edge or a lower corner, and large: about a fifth of the frame's width and a third of its height. A small object at the bottom edge is cut off by the plate. The thumbnails and cards may drop the near object. That is fine.
+
+#### Hero prompt skeleton
+
+Fill the slots. Keep the fixed sentences, because each one applies a default above. Write the scene from the pairing in Step 5a.
+
+```text
+A photograph: {shot and lens: wide, medium, or close; focal length; camera height}. Present-day.
+
+Scene: {one real place and one moment in it, in two or three sentences. Name the main subject and the two or three things from the object pool that appear here.}
+
+Light: {one source, where it comes from, and what it falls on}. Real shadows.
+
+Composition, three planes. Far: {the background space}. Middle: {the main subject}, centered in the frame, sharp, a clear shape against the background, with free space on every side. Near the camera, much closer to the lens than the subject and outside the depth of field: {one object} enters from {the left edge | the right edge | a lower corner}, large in the frame (about a fifth of its width and a third of its height), not overlapping {the subject}. Nothing important sits in the outer tenth of the frame on any side.
+
+Color: {high-key and bright | low-key and dark} overall, {dominant colors}, so that it stands apart from a {ground color, in words} page. The edges of the frame stay {light | dark}. {Warm | Neutral} white balance. No blue, teal or cyan cast.
+
+People: {none | hands only | one figure, seen from behind | one small figure at a distance, face turned away}.
+
+No text, letters, numbers, labels, logos or wordmarks anywhere. Screens are off or show only blurred light. No charts or diagrams. Opaque, full-bleed image with no border. {Style line, for example: Editorial documentary photograph, muted saturation, slight film grain, matte finish.} Not an illustration, not a 3D render, no stock-photo staging, nothing vintage or steampunk.
+
+Format: 1440x900px (16:10) · JPG
+```
+
+Wording that test runs showed matters:
+
+- Write "centered in the frame". A percentage ("inside the central 60% of the width") was ignored: the subject came out at 70% of the width and the round picker thumbnail cut it.
+- "Near the camera" alone puts the object beside the subject. "Much closer to the lens than the subject and outside the depth of field" gives a real third plane.
+- Without the Light line, a bright scene comes out evenly lit and reads as stock photography.
+- "Present-day" does not rescue a heritage scene. Choose a scene from present-day work.
+
+#### Exceptions and what they cost
+
+Take an exception when the essay needs it, say so when you show the prompt, and name the cost. Drop the matching sentence from the skeleton.
+
+| Exception | When it is legitimate | Cost |
+|---|---|---|
+| Flat composition: one object on a backdrop, an aerial view, a pattern | The concept has no depth | No depth layers. Mark the hero flat in Step 5c. The plate still works. |
+| A wordmark or a product with its name on it | A product-release essay | Flat plate, and it reads as a banner next to the giant word. The text must come from a real asset, never from the image model. Prefer a photograph of the product in use and keep the wordmark for an inline image. |
+| A chart as the hero | The user asks for it | Flat plate, unreadable at thumbnail size, chart theme on a world ground. It needs an opaque background. |
+| A visible face | The essay is about one human moment and the expression is the point | The split is likely to repaint the face, so expect a flat hero. Never a real, named person. |
+| A period scene | The argument is historical | The floating objects are present-day and won't echo it. |
+| A cool grade | The scene is cold by nature (night, sea, ice) and the ground is warm | None technically. Check it against the newest four heroes first, so that cool images don't pile up. |
+
+There is no exception for a transparent background or for replacing a published hero.
 
 ### Section image prompts (1-2, if needed)
 - Diagrams, infographics, or conceptual illustrations
@@ -284,7 +378,7 @@ All article images display on the site at **720px content width** (2x retina = 1
 - Reference the specific section content they accompany
 
 ### Prompt format
-Write each prompt as 2-4 sentences covering:
+Write the hero prompt with the skeleton above. Write each section image prompt as 2-4 sentences covering:
 - Subject and composition (**keep subject centered** — thumbnails crop edges)
 - Visual style and mood
 - Color palette
@@ -294,10 +388,12 @@ Write each prompt as 2-4 sentences covering:
 End each prompt with: `Format: [width]x[height]px ([aspect ratio]) · [file type]`
 
 ### Show prompts and iterate
-Present both chart specs and image prompts together with AskUserQuestion:
+Start with the pairing from Step 5a, as regular text: the scene in one sentence, how it differs from each of the newest four heroes, the word, the ground color, the hero's color direction, and any exception taken with its cost. Then present the chart specs and image prompts together with AskUserQuestion:
 - "All good" — proceed to the world (Step 5c)
-- "Revise" — user provides feedback on either
+- "Revise" — user provides feedback on the scene, the ground, a prompt, or a chart
 - "Skip images" — continue without images or charts
+
+If the user changes the ground, redo the hero's color direction and the Color paragraph of the prompt. If the user changes the scene, redo the variety check.
 
 ## Step 5c: Propose the essay's world
 
@@ -307,7 +403,7 @@ The key is the slug you generate in Step 6 (the directory name without its `DD-`
 
 ### Propose the values
 
-Read `config/worlds.yaml` (the comment at the top explains each field) and propose one entry:
+Read `config/worlds.yaml` (the comment at the top explains each field) and propose one entry. The word and the `ground` color are already agreed (Step 5a). Build the rest of the palette around that ground. If a rule below forces a different ground, go back to Step 5a and redo the hero's color direction with it.
 
 - **`word`**: one word, 4 to 9 letters, that names the essay's subject. No other world may use it. Check the existing entries.
 - **`tag`**: a short line shown in the accent color above the title. Keep it about as long as the existing ones.
@@ -318,7 +414,7 @@ Rules:
 
 - No blue, teal, cyan, or navy anywhere in the palette.
 - The file lists essays newest first, and the homepage shows the five newest together. The new ground and accent must look clearly different from the four newest existing entries. A near-copy of a neighbor's palette is a fail.
-- The hero must stand out from the ground. If the hero file exists, look at it on the ground color. If only the prompt exists, judge from the prompt's palette and say that the check needs repeating once the hero is saved.
+- The hero must stand out from the ground, at its edges as well as in the middle. The pairing in Step 5a sets this up. The check is the plate preview: "Look at the hero as a plate" below. If only the prompt exists, say that the check is still open and has to run once the hero is saved, before `/publish`.
 - Contrast (WCAG): `text` on `ground` at least 7:1, `dim` on `ground` at least 4.5:1, `accent` on `ground` at least 3:1, `on` on `accent` at least 4.5:1, `read.text` on `read.bg` at least 10:1, and `read.dim` and `read.accent` on `read.bg` at least 4.5:1. Compute every ratio with a short script. Don't estimate by eye.
 
 Show the proposal as regular text: the word, the tag line, each color with its role, and the computed ratios. Then use AskUserQuestion:
@@ -330,29 +426,82 @@ Iterate until approved. On approval, add the entry as the first one under `world
 
 ### Offer the images
 
-The object sheet and the hero split are generated with Nano Banana 3 through `design/tools/gen_image.py`, then cut with `design/tools/cut_world.mjs`. Both steps cost money and need `GEMINI_API_KEY` in `.env`. Check that the key is set without printing it: `grep -q '^GEMINI_API_KEY=.' .env`. If the key is missing, don't offer generation. Say so, and continue with "If a part is skipped" below.
+Hero candidates, the object sheet, and the hero split are generated with Nano Banana 3 through `design/tools/gen_image.py`. `design/tools/preview_world.mjs` shows a hero as a plate, and `design/tools/cut_world.mjs` cuts the sheet and the layers. Generation costs money and needs `GEMINI_API_KEY` in `.env`. Check that the key is set without printing it: `grep -q '^GEMINI_API_KEY=.' .env`. If the key is missing, don't offer generation. Say so, and continue with "If a part is skipped" below.
 
-If the key is set, use AskUserQuestion, and state the cost in the question:
-- "Object sheet and hero split" (about $0.20, or up to $0.40 with one retry each). Offer this only when the hero image file already exists.
+Keep prompts, raw generations, candidates, and previews in a scratch folder outside the repo. Under `content/`, this skill only creates files inside the new article's own directory. Run `git status --short content/` before and after the tools: the only new lines may be inside that directory.
+
+#### Hero candidates (optional)
+
+Offer this only when the essay has no hero file yet. Use AskUserQuestion, and state the cost in the question:
+- "Generate three hero candidates" (about $0.15)
+- "Generate two" (about $0.10)
+- "I'll generate the hero myself from the prompt": skip to the object sheet
+
+If the user accepts:
+
+1. Write each candidate's prompt to a text file in the scratch folder. Candidate 1 is the hero prompt as approved, without its `Format:` line. Each other candidate changes one slot only: the shot line, the Light line, or the near object. Leave the Color paragraph alone, because it is tied to the ground.
+2. Generate each one. The model has no 16:10 setting. Use 3:2, which loses only 3% at the top and bottom when it is cropped to 16:10:
+
+   ```bash
+   python3 -I design/tools/gen_image.py . /path/to/scratch/hero-1.png /path/to/scratch/hero-1.txt \
+     --aspect 3:2 --size 2K
+   ```
+
+   The script prints the real image type. The file may hold JPEG data whatever its name says. That is fine for the next steps.
+3. Preview each candidate as a plate (next section), look at every preview, and give the user the preview paths with one line per candidate on how it does against the checks.
+4. Use AskUserQuestion: one option per candidate, "Regenerate with changes" (one more round at most; state the cost again), and "None of these: I'll make the hero myself".
+5. Save the chosen candidate into the new article's `media/` folder as a 1440×900 JPEG:
+
+   ```bash
+   node design/tools/preview_world.mjs /path/to/scratch/hero-2.png \
+     --save-hero content/articles/YYYY/MM/DD-slug/media/hero.jpg
+   ```
+
+   The path is the article directory that Step 6 uses. The command creates `media/` if it is missing, and it refuses to write over an existing file. Never work around that: a hero that exists is not replaced by this skill. Set `hero_image: media/hero.jpg` when you save the article in Step 6.
+
+#### Look at the hero as a plate
+
+Judge a hero on its ground, at the plate's size and tilt, never as a standalone image. Run this for every candidate, and for a hero the user made elsewhere as soon as the file exists:
+
+```bash
+node design/tools/preview_world.mjs <hero or candidate file> --world <key> --out /path/to/scratch/plate-1.png
+```
+
+Before the entry is in `config/worlds.yaml`, pass the colors instead: `--ground '#hex' --wordc '#hex' --word <Word>`. Add `--sprites` once the object sheet is cut. The PNG shows the homepage at 1440×900 with the ground, the giant word, and the plate, and below it the other crops of the same file: the round picker thumbnail, the homepage card, the archive card, and a 1.91:1 link preview. The tool only reads the hero.
+
+Read the PNG and check:
+
+- **On the ground:** the plate's edges differ clearly from the ground. No dark on dark, no pale on pale, no hero in the ground's own hue.
+- **Picker thumbnail at real size:** you can tell what it is, and it doesn't look like any of the newest four.
+- **Card, archive card, and link preview:** the subject is whole in each.
+- **Planes:** you can name the background, the subject, and the near object, and they don't tangle. If you can't, the hero is flat: choose between that and another candidate.
+- **Defaults:** no text, no face toward the camera, no blue cast, present-day. An approved exception is fine.
+- **It still looks like a photograph somebody chose:** one light, one moment. If it reads as stock, change the scene in the prompt. Don't loosen the checks.
+
+If the hero fails on the ground and the essay is a draft, change the hero or change the ground (and recompute the contrast ratios). After `/publish`, only the ground can change.
+
+#### Object sheet and hero split
+
+Use AskUserQuestion, and state the cost in the question:
+- "Object sheet and hero split" (about $0.20, or up to $0.40 with one retry each). Offer this only when the hero image file exists.
 - "Object sheet only" (about $0.05, or $0.10 with a retry)
 - "Not now"
 
 If the user accepts, follow `design/tools/README.md` from "Generate the object sheet" through "Verify":
 
-- Keep prompts, raw generations, and check images in a scratch folder outside the repo.
-- Pick seven concrete, present-day objects from the essay's subject, in colors that suit the palette. No blue, teal, or cyan objects.
-- Look at the sprites on the ground color before you accept them. Regenerate once at most.
-- Split the hero only when it has a clear subject and something nearer the camera. Otherwise mark it flat with `--flat`. A flat hero is a fine result.
-- **The hero is read-only.** `gen_image.py` takes it as `--inp` and writes copies to the scratch folder; the plates go to `web/img/worlds/<key>/`. Never modify, move, re-encode, or replace the hero file. Under `content/`, this skill only creates files inside the new article's own directory. Run `git status --short content/` before and after the tools: the output must not change.
+- Take the seven objects from the object pool in Step 5a: the two or three that appear in the hero's scene, and the rest from the essay's subject. Concrete, present-day things, in materials and colors that suit both the hero and the palette. Light objects suit a dark ground. No blue, teal, or cyan objects. Don't repeat the hero's main subject as an object.
+- Look at the sprites on the ground color before you accept them: run the plate preview again with `--sprites`. Regenerate once at most.
+- **Split the hero now, while the essay is a draft.** A draft hero whose split fails can still be regenerated. A published hero whose split fails stays flat for good. Split it when it has the three planes. Name them in the split prompt with the same words the hero prompt used. If the split fails twice, tell the user and offer the choice: keep the hero and mark it flat with `--flat`, or go back to the hero candidates. A flat hero is a fine result when the image is right.
+- **The hero is read-only.** `gen_image.py` takes it as `--inp` and writes copies to the scratch folder; the plates go to `web/img/worlds/<key>/`. Never modify, move, re-encode, or replace the hero file.
 
-If the hero file doesn't exist yet, say that the split can run later, once the hero is saved to `media/`, with steps 4 to 6 of `design/tools/README.md`.
+If the hero file doesn't exist yet, say that two things are still open and both belong before `/publish`: the plate preview above, and the split (steps 4 to 6 of `design/tools/README.md`).
 
 ### If a part is skipped
 
 The essay always renders. Tell the user which case applies:
 
 - **Entry written, no images** (declined, or the key is missing): the page uses the configured palette, word, and tag line, with no floating objects and a flat hero.
-- **No entry** ("Skip the world"): the page gets a default world, with a palette picked by a stable hash, a word taken from the title, no tag line, and no objects.
+- **No entry** ("Skip the world"): the page gets a default world, with a palette picked by a stable hash, a word taken from the title, no tag line, and no objects. The hero was paired with the ground from Step 5a, which the default world doesn't use. Adding the entry later restores the pairing.
 
 Either gap can be closed later with `design/tools/README.md`. `/publish` checks for it.
 
@@ -401,7 +550,7 @@ draft: true
 
 **Notes:**
 - `substack_url` is left empty — fill in after publishing to Substack
-- `hero_image` is left empty — fill in after generating and saving the image. If the world was proposed before the hero existed, check the saved hero against the world's ground color and decide on the depth-layer split then (`design/tools/README.md`, steps 4 to 6).
+- `hero_image` is `media/hero.jpg` if a candidate was saved in Step 5c. Otherwise it is left empty: fill it in after generating and saving the image. If the world was proposed before the hero existed, look at the saved hero as a plate on the world's ground ("Look at the hero as a plate" in Step 5c) and decide on the depth-layer split (`design/tools/README.md`, steps 4 to 6). Do both while the essay is still a draft.
 - `reading_time` is computed: word count / 230, rounded to nearest minute
 - `draft: true` is set by default — new articles always start as drafts. They build at `/articles/drafts/<stable-token>/` only, not listed on home, archive, topics, RSS, or sitemap. Page is served with `noindex, nofollow` and the drafts tree is disallowed in `robots.txt`. Use this URL to share review links. To publish, run `/publish <slug-or-path>` (or remove the `draft` line manually and update the date).
 
@@ -478,4 +627,5 @@ Tell the user:
 - Remind: "When ready to promote on LinkedIn and X, run `/post [article-url]`"
 - Remind: "When ready to publish, run `/publish [slug]` — it flips the draft flag and renames the directory to today's date"
 - Remind: "After publishing to Substack, update `substack_url` in the article frontmatter"
-- Remind: "After generating images, save hero to `media/` folder and update `hero_image` in frontmatter. Settle the hero before you publish: a published hero is never regenerated, re-encoded, or replaced."
+- Hero: the file saved to `media/hero.jpg` and how it did in the plate preview, or that it is still a prompt
+- Remind, when the hero is still a prompt: "After generating the hero, save it to the `media/` folder and update `hero_image` in frontmatter. Then look at it as a plate on its ground (`node design/tools/preview_world.mjs`) and split it into layers before you publish: a published hero is never regenerated, re-encoded, or replaced."

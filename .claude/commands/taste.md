@@ -17,7 +17,7 @@ Examples: `$ARGUMENTS` = "" -> 60 days, 10 batch. "90" -> 90 days, 10 batch. "60
 ## Step 1: Discover posts with images
 
 1. Glob `content/posts/**/post.md` to find all posts.
-2. Glob `content/posts/**/media/image-*.jpg` to find all images.
+2. Glob `content/posts/**/media/image-*.{jpg,jpeg,png,webp}` to find all images. Authored posts save `image-N.webp`; older scraped posts have `.jpg`.
 3. Read each post's YAML frontmatter to get `date`, `post_type`, and check for existing `media_descriptions`.
 4. **Filter posts** the same way as `/profile`:
    - Include: `post_type: original` or `post_type: article`
@@ -152,6 +152,7 @@ Last updated: [today's date]
 - Keep under ~100 lines
 - Include anti-patterns section
 - Note the generation metadata
+- Describe palettes as what the images show. Don't call navy and teal "the site's palette" or the brand: that is the chart renderer's legacy theme, which post pages still use. The homepage and essay pages take their colors from per-essay worlds, and chart theming is not built yet (see `design/chart-plan.md`).
 
 ## Step 6: Confirm completion
 

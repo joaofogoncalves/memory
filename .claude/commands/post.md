@@ -207,6 +207,10 @@ For a sequence, briefly sketch what each slot carries (e.g. "slide 1: the claim;
 
 **Always include a chart spec as one of the 3 visual options in Step 6** — never offer 3 AI image prompts. Charts render as crisp, on-brand visuals via the `charts/` module and consistently outperform generic AI illustrations for posts with any structural argument.
 
+**Chart theme:** `charts/render.mjs` has one theme, the legacy dark navy and teal. Post pages still use the old dark theme, and post charts stay on this theme until the post pages are redesigned (decision 7 in `design/chart-plan.md`). The homepage and essay pages use per-essay worlds, but chart theming is not built yet.
+
+> **Open decision (this note changes once it is made):** the palette for social exports is undecided: one house theme, or each essay's world (decision 2 in `design/chart-plan.md`). Until then, keep the current behavior: every chart and card for LinkedIn, X, and Substack renders with the renderer as it is, article promo cards included. Don't restyle one by hand to match an essay's world.
+
 Available chart templates (see `charts/README.md`): `bar`, `stat-compare`, `quadrant`, `line`, `feature-compare`, `grid-diff`, `flow` (horizontal or vertical), `timeline`, `article-card`, `quote-card`, `quote-classic`.
 
 The chart should fit the post's actual argument. Some natural pairings:
@@ -218,13 +222,13 @@ The chart should fit the post's actual argument. Some natural pairings:
 - Process / pipeline / sequence → `flow`
 - Trend over time → `line`
 - Events on a time axis → `timeline`
-- Article-promo post (pointing readers to a published article) → `article-card` (hero + title + subtitle + auto logo/URL — replaces Substack's auto-card so the canonical visual lives in the repo). Pass the hero via `--asset hero=<path-to-article-hero>`.
+- Article-promo post (pointing readers to a published article) → `article-card` (hero + title + subtitle + auto logo/URL — replaces Substack's auto-card so the canonical visual lives in the repo). Pass the hero via `--asset hero=<path-to-article-hero>`. The renderer only reads the hero. Never crop, re-encode, or replace the article's hero file: it is in use on social networks.
 - Internet / personal quote (yours or someone else's tweet/post) when no clean source screenshot is available → `quote-card` (X-style avatar + name + @handle header above the quote). Pass the avatar via `--asset avatar=<path>` (defaults to `web/img/headshot.jpg` for your own quotes).
 - Famous / editorial quote (historical, classic literature, Stanford-commencement-style) → `quote-classic` (big curly-quote glyph, attribution with thin rule, optional source line). No avatar.
 
 **If no existing template fits the argument,** add a new template to `charts/` rather than dropping the chart option. Use AskUserQuestion to confirm: "Add a new `<name>` template to `charts/`" vs. "Use a different existing template." Include a one-paragraph sketch of the proposed template (data shape + visual layout) so the user can decide.
 
-For a chart spec, produce the JSON payload inline in the conversation alongside the other two image prompts so the user sees all three options together. If the user picks the chart, render it via the `charts/` module before saving.
+For a chart spec, produce the JSON payload inline in the conversation alongside the other two image prompts so the user sees all three options together. The payload always includes the `template` key. If the user picks the chart, render it via the `charts/` module before saving.
 
 ## Step 6: Generate image prompts (or chart spec)
 
@@ -238,7 +242,7 @@ Produce **3 image prompts** as alternatives for one slot — user picks one. If 
 
 Each prompt should target a **different image type** from the taste profile:
 1. **Screenshot or evidence-based visual** — if the source material came from a URL (especially a tweet, LinkedIn post, or article), the FIRST option should be a **screenshot suggestion** instead of a generation prompt. Describe exactly what to screenshot (the tweet, the article headline, the key quote), specify dark mode if it's a Twitter/X screenshot, note whether to crop to a specific section or capture full-width. If the source isn't screenshot-worthy, replace this with a third generation prompt. If the post has two or more sources, make this option a **source carousel** instead: one screenshot per source, listed slot by slot with what to capture for each. If the user picks it, switch to sequence mode and save the screenshots as `image-1.webp` through `image-N.webp` in the order the post mentions the sources.
-2. **Diagram or infographic** — visualize a framework, comparison, or data point from the post. Dark background preferred, deep blues/teals, readable text labels.
+2. **Diagram or infographic** — visualize a framework, comparison, or data point from the post. Dark background preferred, deep blues/teals, readable text labels. (This is the legacy navy look that post pages and the chart renderer still use. It is not the look of the homepage or the essay pages.)
 3. **AI-generated conceptual illustration** — for the abstract concept in the post. Non-threatening, stylized. Dark palette. No split-layout banners, no floating 3D icons, no bright pastels.
 
 #### Show prompts and iterate
@@ -271,14 +275,16 @@ If revising, regenerate only the named slot(s), re-output the full sequence, and
 
 ### Chart rendering
 
-When rendering a chart (single-image mode or as one slot of a sequence), save the spec next to the post under the post's `media/` folder and render to `.webp`:
+When rendering a chart (single-image mode or as one slot of a sequence), save the spec next to the post under the post's `media/` folder and render to `.webp`. The spec and its output share one base name. The chart that fills slot N is `image-N.webp`, so its spec is `image-N.json`:
 
 ```bash
 node charts/render.mjs --template <name> \
-  --data content/posts/YYYY/MM/DD-slug/media/<name>.json \
-  --output content/posts/YYYY/MM/DD-slug/media/<name>.webp \
+  --data content/posts/YYYY/MM/DD-slug/media/image-N.json \
+  --output content/posts/YYYY/MM/DD-slug/media/image-N.webp \
   --width <w> --height <h>
 ```
+
+The spec always includes the `template` key, set to the same name you pass to `--template`. A chart can only be re-rendered later if its spec is findable and names its template (see `design/chart-plan.md`).
 
 LinkedIn crops to ~1:1 in feed. For square-favorable charts use `--width 1200 --height 1200`; for wide editorial charts use the defaults from `charts/README.md`.
 
@@ -300,11 +306,11 @@ Posts appear on both LinkedIn and the personal website. Use these defaults:
 
 | Image type | Dimensions | Ratio | Format | Notes |
 |-----------|-----------|-------|--------|-------|
-| **AI illustrations** | **1440×900px** | 16:10 | PNG or JPG | Works on both LinkedIn (landscape) and the website (2x retina at 720px, crops cleanly for all thumbnail contexts: spotlight 16:10, list cards 300×175, card thumbs 140×100) |
+| **AI illustrations** | **1440×900px** | 16:10 | PNG or JPG | Works on both LinkedIn (landscape) and the website (2x retina at 720px, crops cleanly for the thumbnail contexts: list cards 300×175, card thumbs 140×100) |
 | **Diagrams/infographics** | **1200×1200px** | 1:1 | PNG | Sharp text, no compression artifacts. Square works on LinkedIn and website. |
 | **Screenshots** | native resolution, crop to content | — | PNG | Lossless |
 
-**Important**: Keep the main subject **centered with breathing room** — the website crops images via `object-fit: cover` at different ratios depending on context (homepage spotlight, post list thumbnails, card grids).
+**Important**: Keep the main subject **centered with breathing room** — the website crops images via `object-fit: cover` at different ratios depending on context (post list thumbnails, card grids). The homepage lists the latest posts as text only.
 
 For a sequence, pick a dimension per slot and keep it consistent across the sequence unless the argument demands otherwise — a LinkedIn carousel with mixed aspect ratios reads as sloppy. Default to 1200×1200 square for carousels (LinkedIn renders all carousel images at the same crop).
 
@@ -525,7 +531,7 @@ If the user skipped images, omit this file entirely.
 
 ### 7f. Chart specs (if a chart was chosen)
 
-Chart JSON spec and rendered `.webp` go in the post's `media/` subdirectory (already created when rendering in Step 6).
+Chart JSON spec and rendered `.webp` go in the post's `media/` subdirectory (already created when rendering in Step 6), with one base name (`image-N.json` next to `image-N.webp`) and the `template` key in the spec.
 
 ## Step 8: Confirm completion
 

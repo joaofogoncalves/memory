@@ -11,7 +11,7 @@ Archive your LinkedIn posts as clean markdown files with media downloads, and op
 - **LinkedIn API** (fallback) — OAuth 2.0 for programmatic access
 - **Media Downloads** — Images, videos, and documents saved locally
 - **Clean Markdown** — Readable files with YAML frontmatter, organized by date
-- **Static Site Generator** — Dark-themed personal website from your archive
+- **Static Site Generator** — Personal website from your archive: a homepage and essay pages with a per-essay look ("worlds"), and dark-themed archive pages
 - **Idempotent** — Safe to re-run; skips already archived posts
 - **Resume Support** — Automatic checkpointing to resume interrupted crawls
 
@@ -128,7 +128,7 @@ open web/dist/index.html
 
 ## Publishing a Website (Optional)
 
-The site generator turns your archive into a static personal website with a dark, brutalist theme.
+The site generator turns your archive into a static personal website. The homepage and essay pages give each essay its own look (a "world", configured in `config/worlds.yaml`); the other pages use a dark, brutalist theme.
 
 ### Build
 

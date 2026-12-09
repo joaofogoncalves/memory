@@ -19,7 +19,7 @@ Self-article-promo filtering (the old main job of this skill) is no longer neede
 Before scraping, capture the current set of post directories so you can diff new additions after the run:
 
 ```bash
-find content/posts -type d -name "2*" -mindepth 3 -maxdepth 3 | sort > /tmp/sync_before.txt
+find content/posts -mindepth 3 -maxdepth 3 -type d | sort > /tmp/sync_before.txt
 wc -l < /tmp/sync_before.txt
 ```
 
@@ -28,7 +28,7 @@ Report the count to the user: "Found N archived posts. Scraping the last 10 from
 ## Step 2: Run the scraper
 
 ```bash
-python -m scraper.main --crawl --limit 10
+uv run python -m scraper.main --crawl --limit 10
 ```
 
 This uses `LINKEDIN_PROFILE_URL` from `.env` automatically. The scraper may take a minute and requires a valid browser session: either a saved local profile from a prior `--browser-login`, or `LINKEDIN_LI_AT` (the `li_at` cookie) set in the environment for headless runs. Where no local profile exists (a fresh box or CI), use the **Scrape LinkedIn Posts** GitHub workflow (`.github/workflows/scrape.yml`, manual dispatch only), which reads `LINKEDIN_LI_AT` from repository secrets and opens a PR. Neither path runs on a schedule, so engagement data goes stale whenever nobody runs it; the weekly review in `style/growth.md` depends on it, so run `/sync` (or the workflow) before each Monday review. Capture stdout so you can report the engagement-update count to the user in Step 5.
@@ -40,7 +40,7 @@ If the scraper fails (login expired, network error, etc.), surface the error and
 LinkedIn posts often contain `lnkd.in/...` shortened URLs. Resolve them in-place:
 
 ```bash
-python web/resolve_links.py
+uv run python web/resolve_links.py
 ```
 
 This is idempotent and only touches `post.md` files that still have unresolved links.
@@ -50,7 +50,7 @@ This is idempotent and only touches `post.md` files that still have unresolved l
 Compute the diff:
 
 ```bash
-find content/posts -type d -name "2*" -mindepth 3 -maxdepth 3 | sort > /tmp/sync_after.txt
+find content/posts -mindepth 3 -maxdepth 3 -type d | sort > /tmp/sync_after.txt
 comm -13 /tmp/sync_before.txt /tmp/sync_after.txt
 ```
 
@@ -201,7 +201,7 @@ Tell the user:
 - Engagement updated on N existing posts (by the scraper's built-in merge)
 - P authored-duplicate pairs found; engagement merged into authored versions and scraped dups deleted
 - K genuinely-new posts found; J dropped as noise, (K-J) kept
-- Next step: "Rebuild the site with `python web/build.py` — or run `bash scripts/pipeline.sh --skip-scrape` to rebuild and deploy."
+- Next step: "Rebuild the site with `uv run python web/build.py` — or run `bash scripts/pipeline.sh --skip-scrape` to rebuild and deploy."
 
 ## Notes on the shifted model
 

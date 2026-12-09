@@ -305,7 +305,7 @@ All images display on the site at **720px content width** (2x retina = 1440px so
 - **Square diagram**: 1200×1200px (1:1) · PNG — sharp text
 - **Screenshots**: native resolution, crop to content · PNG
 
-**Hero images are NOT bound by the site color scheme.** Heroes are mood pieces — use whatever palette, medium, and style best serves the article's concept (painterly editorial illustrations, warm tones, cinematic photography-like scenes, etc.). Think NYT Magazine / Wired long-read opener. Only inline diagrams, charts, and schematics follow `taste.md` and the dark navy + teal palette.
+**Hero images are NOT bound by the site color scheme.** Heroes are mood pieces — use whatever palette, medium, and style best serves the article's concept (painterly editorial illustrations, warm tones, cinematic photography-like scenes, etc.). Think NYT Magazine / Wired long-read opener. Charts come out in the chart renderer's legacy dark navy + teal theme, and AI-prompted inline diagrams follow `taste.md`, which describes that same style. That palette is no longer the site's look on the homepage or essay pages (see section 17).
 
 ### 15. Job-Search Toolkit (soft-hunt-shaped)
 
@@ -359,7 +359,7 @@ The user is in a soft-hunt posture (open to conversations, not actively job-hunt
 - Authored values live in `config/worlds.yaml`, keyed by the article directory name **without its date prefix** (so a `/publish` rename doesn't break it). Images and a generated `manifest.json` live in `web/img/worlds/<key>/`.
 - `web/worlds.py` loads them: `get_world(dirname, title)`, `world_vars()`, `read_vars()`, `sprite_layout()`, `layer_stack()`. An essay with no entry gets a default world (palette picked by a stable hash, word taken from the title, no sprites or layers), so a new essay renders correctly before it has a world.
 - **Essay pages** (`generate_article_page()`, `web/css/essay.css`, `web/js/essay.js`): a sticky hero in the world's colors; a reading sheet that slides over it, with a contents rail, numbered headings, and the essay's objects in the margin; build-time code highlighting (Pygments via `codehilite`) colored from the reading palette; a "Next essay" block in the next world's colors. Narrow screens get a contents-and-progress chip in the top bar. Works without JavaScript and under reduced motion.
-- **Creating a world for a new essay**: see `design/tools/README.md`. One object sheet (about $0.05) and an optional three-layer split of the hero (about $0.15) with Nano Banana 3; needs `GEMINI_API_KEY` in `.env`.
+- **Creating a world for a new essay**: `/article` proposes the world, writes the entry to `config/worlds.yaml`, and offers to generate the images (its Step 5c); `/publish` checks that the world is complete before it publishes. The procedure is in `design/tools/README.md`. One object sheet (about $0.05) and an optional three-layer split of the hero (about $0.15) with Nano Banana 3; needs `GEMINI_API_KEY` in `.env`.
 - **Hero images are never regenerated or replaced.** They are in use on social networks. Depth layers are derived copies under `web/img/worlds/`.
 - **No blue**: world palettes avoid blue, teal, cyan, and navy.
 - **Charts** are still rendered in the old navy theme and sit on essay pages as framed plates. `design/chart-plan.md` has the plan to theme them per world.
@@ -727,26 +727,31 @@ class Media:
 ### /article - Long-Form Article Writer
 - Writes long-form articles (1,000-3,500 words) for the website's articles section
 - Follows `article_style.md` (supplement) + `writing_style.md` (primary) + `profile.md` (voice)
-- Workflow: gather input → research sources → pick target audience → propose angles → outline → draft → image prompts → save → generate critique prompt.
+- Workflow: gather input → research sources → pick target audience → propose angles → outline → draft → image prompts and chart specs → propose the essay's world → save → generate critique prompt.
 - Asks for **target audience** up front (engineering leaders, product/business, generalists, mixed) — threads through angle selection, drafting depth, and visual choices
 - Saves to `content/articles/YYYY/MM/DD-slug/article.md`
-- Generates image prompts (hero + section diagrams) following `taste.md`
+- Generates image prompts (hero + section diagrams) following `taste.md`. The hero is free of any palette, and it is permanent once published
+- Chart specs: `media/<name>.json` renders to `media/<name>.webp` (same base name), and every spec carries the `template` key. Charts render in the legacy navy theme and sit on essay pages as framed plates; per-world chart theming is not built yet (`design/chart-plan.md`)
+- **Proposes the essay's world** (Step 5c): word, tag line, page palette, and reading palette, checked against the existing worlds (unique word, no blue/teal/cyan/navy, clearly different from the newest four, WCAG contrast targets computed). On approval it adds the entry to `config/worlds.yaml`, then offers to generate the object sheet (about $0.05) and, when the hero file exists, the three-layer hero split (about $0.15 more) with `design/tools/`; this needs `GEMINI_API_KEY` in `.env`. The hero is only read. If the user declines or the key is missing, the essay still renders: with the configured palette and no objects, or with a default world when there is no entry
 - Generates a **critique prompt** (`critique-prompt.md`) — user pastes into another AI for a sharp second-opinion review before publishing
 - Does NOT handle Substack — cross-posting happens at publish time via Substack's Import-from-URL tool (pointed at the canonical site URL), not a generated paste file
 - Decoupled from LinkedIn/X: reminds user to run `/post` for the short-form promo on LinkedIn and X after article is finalized
 - Article frontmatter: title, subtitle, date, tags, substack_url, hero_image, reading_time, draft (always true on creation)
 
 ### /publish - Promote Draft to Published
+- Stops if the article is already published (re-dating would move the essay's and the hero's public URL)
+- Checks the essay's world before changing anything: entry in `config/worlds.yaml`, sprites and layers in `web/img/worlds/<key>/`, and a hero image. If something is missing it says what the page shows without it, points to `design/tools/README.md`, and asks whether to publish as it is or stop. It never creates a world or touches the hero
 - Removes `draft: true` from an article's frontmatter and updates `date:` to today
-- Renames the directory (`content/articles/YYYY/MM/DD-slug/`) via `git mv` so the new date is reflected in the path
+- Renames the directory (`content/articles/YYYY/MM/DD-slug/`) via `git mv` so the new date is reflected in the path. The world key drops the date prefix, so the rename doesn't break the world
 - Does not generate a Substack paste file — Substack's **Import** tool pulls the published article straight from its canonical URL (body, formatting, images). The confirm step reminds the user to deploy first, then import and set the Substack canonical URL back to the site.
 - Pass a slug fragment as arg, or run with no args to pick from a list of drafts
-- Reminds user to rebuild/deploy after (deploy must happen before the Substack import, since the import reads the live page)
+- Reminds user to rebuild/deploy after (deploy must happen before the Substack import, since the import reads the live page), and to check the imported draft for the world's extra images
+- The confirm step states the expected side effects: the essay becomes number 01, older essays shift up by one, and the homepage's five worlds change. The public URL is `/articles/YYYY/MM/DD-slug/` (the full directory name)
 
 ### /pdf - CV PDF Generator
-- Generates a styled PDF version of the CV matching the site's brutalist dark theme
+- Generates a styled PDF version of the CV in the brutalist dark theme that the About page still uses (the CV keeps its own theme; it doesn't follow the worlds design)
 - Generic mode (no args): renders `cv.md` as-is → `cv_joaofogoncalves.pdf`
-- Tailored mode (JD URL or text): reframes CV for a specific role → `cv-{company-slug}.pdf`
+- Tailored mode (JD URL or text): reframes CV for a specific role → `applications/{company-slug}/cv.pdf`
 - Uses `document-skills:pdf` skill for native PDF creation (no HTML/browser)
 - Design spec defined in `.claude/commands/pdf.md`
 
@@ -758,11 +763,12 @@ class Media:
 - Uses tiered recency weighting (recent posts weighted higher)
 
 ### /taste - Visual Taste Profile Generator
-- Analyzes images attached to posts
+- Analyzes images attached to posts (`media/image-*` in `.jpg`, `.jpeg`, `.png`, or `.webp`)
 - Batch processes uncached images (describes them, stores descriptions in post frontmatter)
 - Generates `taste.md` — a visual taste profile for image selection
 - Requires 80%+ of images described before generating
 - Uses tiered recency weighting for visual patterns
+- Describes palettes as the images show them; navy and teal is the chart renderer's legacy theme, not the site's palette
 
 ### /post - Short-Form Post Authoring
 - Authors short-form content with the site as canonical home, and generates LinkedIn + X + Substack Note variants for manual posting
@@ -778,6 +784,8 @@ class Media:
 - Image-default: posts ship with a visual unless there's an explicit reason to skip (data shows ~5x engagement uplift)
 - Length target: 100-150 words is the peak engagement zone; 100-250 acceptable; under 100 underperforms
 - Generates 3 image prompts (or chart spec) based on `taste.md` if images add value
+- Chart specs: the chart in slot N is `media/image-N.webp` with its spec at `media/image-N.json` (same base name), and every spec carries the `template` key
+- Post charts and cards render in the legacy navy theme, which post pages still use (decision 7 in `design/chart-plan.md`). The palette for social exports is an open decision (decision 2), so the skill keeps the current renderer output and carries one marked note to update when it is decided. An article promo card only reads the hero; the hero file is never changed
 - After posting manually on each surface, the user fills in `post_url:`, `x_url:`, and `substack_note_url:` in `post.md` frontmatter. On the next scraper run, engagement counts (reactions, comments) are merged in automatically via the scraper's merge mode.
 - Suggested posting order: site → LinkedIn (cold reach) → X (parallel cold reach) → Substack Note (warm conversion to subscribers)
 

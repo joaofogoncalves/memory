@@ -1,10 +1,10 @@
 ---
 argument-hint: [job description URL or text] (optional, for tailored CV)
-description: Generate a styled PDF of the CV matching the site's brutalist dark theme
+description: Generate a styled PDF of the CV in the brutalist dark theme the About page uses
 allowed-tools: Read, Skill, WebFetch
 ---
 
-Generate a PDF version of the user's CV, styled to match the site's brutalist dark theme. Uses native PDF creation via `document-skills:pdf` — no HTML-to-PDF conversion.
+Generate a PDF version of the user's CV, styled in the brutalist dark theme that the About page still uses. (The homepage and essay pages moved to the worlds design; the CV keeps its own dark theme.) Uses native PDF creation via `document-skills:pdf` — no HTML-to-PDF conversion.
 
 ## Arguments
 
@@ -112,7 +112,7 @@ Line height: 1.5 for body text, 1.2 for headings.
 ### Output path
 
 - Generic mode: `content/cv_joaofogoncalves.pdf`
-- Tailored mode: `applications/{company-slug}/cv.pdf` (create the directory if missing — see CLAUDE.md "Applications folder structure")
+- Tailored mode: `applications/{company-slug}/cv.pdf` (create the directory if missing — see the `applications/` tree under "Directory Structure" in CLAUDE.md)
 
 ## Step 4: Confirm completion
 

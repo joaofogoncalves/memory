@@ -1,6 +1,6 @@
 ---
 argument-hint: [topic, thesis, or source URLs]
-description: Write a long-form article for the website, with image prompts
+description: Write a long-form article for the website, with image prompts and a world
 allowed-tools: AskUserQuestion, WebFetch, WebSearch, Write, Read, Glob, Edit, Bash
 ---
 
@@ -224,7 +224,11 @@ For each visual decided in Step 5, produce **either** a chart spec (if it maps t
 
 For each chart, save a JSON spec to `content/articles/YYYY/MM/DD-slug/media/<name>.json`. The JSON must set `template` to the template name and match the shape documented in `charts/README.md`.
 
-Default dimensions when rendering (documented in `charts/README.md`):
+**Spec hygiene (required):** the spec and its output share one base name (`media/<name>.json` renders to `media/<name>.webp`), and the spec always includes the `template` key. A chart can only be re-rendered later if its spec is findable and names its template.
+
+**Chart theme:** the renderer has one theme today, the legacy dark navy and teal. Essay pages show each chart as a framed plate on the world's reading surface. Theming charts per world is planned but not built yet (see `design/chart-plan.md`), so don't override colors in the spec to imitate the essay's world.
+
+Default dimensions when rendering (`charts/README.md` has a sample command for each template):
 - `flow` horizontal — `--width 1800 --height 620`
 - `flow` vertical — `--width 1200 --height 900`
 - `timeline` — `--width 1800 --height 620` (shorter if few tracks)
@@ -255,23 +259,24 @@ Generate prompts following the visual taste profile from `taste.md`.
 
 ### Website image specs
 
-All article images display on the site at **720px content width** (2x retina = 1440px). Thumbnails are cropped via `object-fit: cover` at various ratios (16:10 spotlight, full-width × 220px archive cards). To work everywhere, **keep subjects centered with breathing room for cropping**.
+All article images display on the site at **720px content width** (2x retina = 1440px). Thumbnails are cropped via `object-fit: cover` at various ratios (the 16:10 plate on the homepage and the essay hero, square picker thumbnails on the homepage, full-width × 220px archive cards). To work everywhere, **keep subjects centered with breathing room for cropping**.
 
 | Image type | Dimensions | Ratio | Format | Usage |
 |-----------|-----------|-------|--------|-------|
-| Hero image | **1440×900px** | 16:10 | PNG or JPG | Article page hero, archive card thumbnail, homepage spotlight |
+| Hero image | **1440×900px** | 16:10 | PNG or JPG | Essay page plate, homepage world plate and picker thumbnail, archive card thumbnail |
 | Section diagram | **1440×900px** | 16:10 | PNG | Inline content image, sharp text |
 | Square diagram | **1200×1200px** | 1:1 | PNG | When content demands square (flowcharts, comparisons) |
 
 ### Hero image prompt
 - Should capture the article's core tension or theme
 - Dimensions: **1440×900px (16:10)** — 2x retina for 720px display, crops cleanly for all thumbnail contexts
-- **Heroes are NOT bound by the site color scheme.** Unlike inline diagrams/charts (which follow the dark navy + teal palette from taste.md), the hero is the mood piece for the article. Choose palette and lighting that serve the concept.
+- **Heroes are NOT bound by any site or chart palette.** Charts come out in the renderer's legacy dark navy and teal theme, and AI-prompted section diagrams follow taste.md. The hero is the mood piece for the article. Choose palette and lighting that serve the concept.
+- **The hero is permanent once the essay is published.** It is in use on social networks after that, so it is never regenerated, re-encoded, or replaced. Settle it while the essay is still a draft.
 - **Default to cinematic photography, not painting.** The heroes that land on this site look like photographs or photo-real renders: architectural interiors, documentary-style scenes, real objects with real light. Think *The New Yorker* photo essays, Wired feature photography, Apple product-site art direction, Edward Burtynsky, Gregory Crewdson — a real place or object, shot with intent. Not an illustration of one.
 - **Avoid language that invites painterly output:** "editorial painting," "painterly brushwork," "visible texture," "illustration," "digital painting," "artist's rendering." These consistently produce soft, watercolor-flavored images that read as generic AI art. Instead, write the prompt as a photograph: lens, lighting, camera distance, time of day.
 - **Prompt scaffolding that works** (mix and match): photorealistic wide shot · architectural/interior photography · shallow depth of field · natural window light · golden hour · overhead perspective · long exposure · 35mm / 50mm / wide-angle · cinematic color grade · documentary style · muted saturation · matte finish (not glossy).
 - **When the concept resists photography** (a metaphor with no physical referent), prefer a real object or scene that stands in for the idea over an illustration of the idea. A quiet workshop photographed at dawn beats a painting of industriousness.
-- Inline section images (diagrams, comparisons, schematics) DO follow taste.md / the site palette — only the hero is free.
+- Inline section images (diagrams, comparisons, schematics) DO follow taste.md, which describes the legacy dark navy and teal diagram style. That palette is no longer the site's look: an essay page takes its colors from the essay's world (Step 5c) and shows the diagram as a framed plate. Only the hero is free.
 
 ### Section image prompts (1-2, if needed)
 - Diagrams, infographics, or conceptual illustrations
@@ -290,9 +295,66 @@ End each prompt with: `Format: [width]x[height]px ([aspect ratio]) · [file type
 
 ### Show prompts and iterate
 Present both chart specs and image prompts together with AskUserQuestion:
-- "All good" — proceed to save
+- "All good" — proceed to the world (Step 5c)
 - "Revise" — user provides feedback on either
-- "Skip images" — save without images or charts
+- "Skip images" — continue without images or charts
+
+## Step 5c: Propose the essay's world
+
+Every essay has a **world**: the look the homepage and the essay page give it. A world is a page palette, a reading-surface palette, one giant background word, a tag line, 6 to 9 floating objects, and optionally the hero cut into three depth layers. Values live in `config/worlds.yaml`; images live in `web/img/worlds/<key>/`. `design/tools/README.md` is the full procedure. Read it before this step.
+
+The key is the slug you generate in Step 6 (the directory name without its `DD-` prefix), so `/publish` can rename the directory without breaking the world. Drafts render with their world too, so the draft review link shows it.
+
+### Propose the values
+
+Read `config/worlds.yaml` (the comment at the top explains each field) and propose one entry:
+
+- **`word`**: one word, 4 to 9 letters, that names the essay's subject. No other world may use it. Check the existing entries.
+- **`tag`**: a short line shown in the accent color above the title. Keep it about as long as the existing ones.
+- **Page palette** (`ground`, `wordc`, `text`, `dim`, `accent`, `on`): `wordc` is a near-tone of `ground`. `accent` is also the menu page color, and `on` is the text color on it.
+- **Reading palette** (`read`: `bg`, `text`, `dim`, `line`, `accent`): a dark world reads dark. A saturated or light world reads on warm paper.
+
+Rules:
+
+- No blue, teal, cyan, or navy anywhere in the palette.
+- The file lists essays newest first, and the homepage shows the five newest together. The new ground and accent must look clearly different from the four newest existing entries. A near-copy of a neighbor's palette is a fail.
+- The hero must stand out from the ground. If the hero file exists, look at it on the ground color. If only the prompt exists, judge from the prompt's palette and say that the check needs repeating once the hero is saved.
+- Contrast (WCAG): `text` on `ground` at least 7:1, `dim` on `ground` at least 4.5:1, `accent` on `ground` at least 3:1, `on` on `accent` at least 4.5:1, `read.text` on `read.bg` at least 10:1, and `read.dim` and `read.accent` on `read.bg` at least 4.5:1. Compute every ratio with a short script. Don't estimate by eye.
+
+Show the proposal as regular text: the word, the tag line, each color with its role, and the computed ratios. Then use AskUserQuestion:
+- "Looks good": write it to `config/worlds.yaml`
+- "Needs changes": user provides feedback
+- "Skip the world": write nothing, and skip the image offer below
+
+Iterate until approved. On approval, add the entry as the first one under `worlds:`, in the same format as the existing entries (quoted hex values, `read` on one line). Change nothing else in the file.
+
+### Offer the images
+
+The object sheet and the hero split are generated with Nano Banana 3 through `design/tools/gen_image.py`, then cut with `design/tools/cut_world.mjs`. Both steps cost money and need `GEMINI_API_KEY` in `.env`. Check that the key is set without printing it: `grep -q '^GEMINI_API_KEY=.' .env`. If the key is missing, don't offer generation. Say so, and continue with "If a part is skipped" below.
+
+If the key is set, use AskUserQuestion, and state the cost in the question:
+- "Object sheet and hero split" (about $0.20, or up to $0.40 with one retry each). Offer this only when the hero image file already exists.
+- "Object sheet only" (about $0.05, or $0.10 with a retry)
+- "Not now"
+
+If the user accepts, follow `design/tools/README.md` from "Generate the object sheet" through "Verify":
+
+- Keep prompts, raw generations, and check images in a scratch folder outside the repo.
+- Pick seven concrete, present-day objects from the essay's subject, in colors that suit the palette. No blue, teal, or cyan objects.
+- Look at the sprites on the ground color before you accept them. Regenerate once at most.
+- Split the hero only when it has a clear subject and something nearer the camera. Otherwise mark it flat with `--flat`. A flat hero is a fine result.
+- **The hero is read-only.** `gen_image.py` takes it as `--inp` and writes copies to the scratch folder; the plates go to `web/img/worlds/<key>/`. Never modify, move, re-encode, or replace the hero file. Under `content/`, this skill only creates files inside the new article's own directory. Run `git status --short content/` before and after the tools: the output must not change.
+
+If the hero file doesn't exist yet, say that the split can run later, once the hero is saved to `media/`, with steps 4 to 6 of `design/tools/README.md`.
+
+### If a part is skipped
+
+The essay always renders. Tell the user which case applies:
+
+- **Entry written, no images** (declined, or the key is missing): the page uses the configured palette, word, and tag line, with no floating objects and a flat hero.
+- **No entry** ("Skip the world"): the page gets a default world, with a palette picked by a stable hash, a word taken from the title, no tag line, and no objects.
+
+Either gap can be closed later with `design/tools/README.md`. `/publish` checks for it.
 
 ## Step 6: Save the article
 
@@ -339,7 +401,7 @@ draft: true
 
 **Notes:**
 - `substack_url` is left empty — fill in after publishing to Substack
-- `hero_image` is left empty — fill in after generating and saving the image
+- `hero_image` is left empty — fill in after generating and saving the image. If the world was proposed before the hero existed, check the saved hero against the world's ground color and decide on the depth-layer split then (`design/tools/README.md`, steps 4 to 6).
 - `reading_time` is computed: word count / 230, rounded to nearest minute
 - `draft: true` is set by default — new articles always start as drafts. They build at `/articles/drafts/<stable-token>/` only, not listed on home, archive, topics, RSS, or sitemap. Page is served with `noindex, nofollow` and the drafts tree is disallowed in `robots.txt`. Use this URL to share review links. To publish, run `/publish <slug-or-path>` (or remove the `draft` line manually and update the date).
 
@@ -353,7 +415,7 @@ Compute the draft URL:
 - Token: `sha256("<DD-slug>")[:16]` — hash the **exact directory name** you created (the day-prefixed form, e.g. `11-rent-the-loop-build-the-moat`). This is what `web/build.py` uses for draft routing (`slug = article_dir.name`); hashing anything else yields a dead URL the reviewer can't open.
 - URL: `{SITE_URL}/articles/drafts/{token}/`
 - Read `SITE_URL` from `.env`; fall back to `yoursite.com` if missing.
-- Compute: `python -c "import hashlib; print(hashlib.sha256('<DD-slug>'.encode()).hexdigest()[:16])"` — pass the exact directory name (e.g. `11-rent-the-loop-build-the-moat`), then confirm it matches the `/articles/drafts/<token>/` path `build.py` prints for this draft.
+- Compute: `uv run python -c "import hashlib; print(hashlib.sha256('<DD-slug>'.encode()).hexdigest()[:16])"` — pass the exact directory name (e.g. `11-rent-the-loop-build-the-moat`), then confirm it matches the `/articles/drafts/<token>/` path `build.py` prints for this draft.
 
 Template (substitute `{AUDIENCE}` with the audience from Step 2.5, `{THESIS}` with the article's one-line thesis / promise to the reader from Step 3, and `{DRAFT_URL}` with the computed URL):
 
@@ -411,8 +473,9 @@ Tell the user:
 - The article has been saved to `content/articles/[path]/article.md`
 - Critique prompt saved to `content/articles/[path]/critique-prompt.md` — paste it into another AI before publishing to catch weak spots
 - Image prompts saved to `content/articles/[path]/image-prompts.md` (if generated)
-- Remind: "To rebuild the site with this article: `python web/build.py`"
+- World: the entry added to `config/worlds.yaml` and the images written to `web/img/worlds/[key]/`, or which part was skipped and what the page shows without it (see Step 5c)
+- Remind: "To rebuild the site with this article: `uv run python web/build.py`"
 - Remind: "When ready to promote on LinkedIn and X, run `/post [article-url]`"
 - Remind: "When ready to publish, run `/publish [slug]` — it flips the draft flag and renames the directory to today's date"
 - Remind: "After publishing to Substack, update `substack_url` in the article frontmatter"
-- Remind: "After generating images, save hero to `media/` folder and update `hero_image` in frontmatter"
+- Remind: "After generating images, save hero to `media/` folder and update `hero_image` in frontmatter. Settle the hero before you publish: a published hero is never regenerated, re-encoded, or replaced."

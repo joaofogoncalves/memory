@@ -139,7 +139,6 @@ def _asset_hash(path: Path, length: int = 8) -> str:
 # Compute once at build time so every page gets the same version strings
 _CSS_VER = _asset_hash(CSS_SRC / 'style.css')
 _JS_VER = _asset_hash(JS_SRC / 'posts.js')
-_HOME_JS_VER = _asset_hash(JS_SRC / 'home.js')
 
 # Read critical CSS for inlining (above-the-fold styles)
 _CRITICAL_CSS_PATH = CSS_SRC / 'critical.css'
@@ -1188,38 +1187,6 @@ def render_featured_card(post: dict, depth: int = 0) -> str:
 # Page Generators
 # ============================================================
 
-def _hero_links_html() -> str:
-    """Build social links for the hero section.
-
-    Wraps social handles and the role line in separate spans so the role line
-    can break to its own row on small screens via CSS.
-    """
-    links = []
-    if LINKEDIN:
-        links.append(f'<a href="{LINKEDIN}" target="_blank" rel="noopener">LinkedIn</a>')
-    if GITHUB:
-        links.append(f'<a href="{GITHUB}" target="_blank" rel="noopener">GitHub</a>')
-    if TWITTER:
-        links.append(f'<a href="{TWITTER}" target="_blank" rel="noopener">X</a>')
-    if SUBSTACK:
-        links.append(f'<a href="{SUBSTACK}" target="_blank" rel="noopener">Substack</a>')
-    sep = '<span class="sep">·</span>'
-    social = sep.join(links)
-    return (
-        f'<div class="hero-links">'
-        f'<span class="hero-links-social">{social}</span>'
-        f'<span class="sep hero-links-sep">·</span>'
-        f'<span class="hero-links-role">'
-        f'Currently at: <a href="https://www.tribe.ai/" target="_blank" rel="noopener" class="logo-strip-name logo-strip-name--tribeai">Tribe AI</a>'
-        f'<span class="sep">·</span>'
-        f'Previously: <a href="https://www.bridgein.pt/" target="_blank" rel="noopener" class="logo-strip-name logo-strip-name--bridgein">BRIDGE IN</a>'
-        f', <a href="https://www.altium.com/" target="_blank" rel="noopener" class="logo-strip-name logo-strip-name--altium">Altium</a>'
-        f' and <a href="https://www.valispace.com/" target="_blank" rel="noopener" class="logo-strip-name logo-strip-name--valispace">Valispace</a>'
-        f'</span>'
-        f'</div>'
-    )
-
-
 def assign_post_topics(post: dict, topics: list[dict]) -> list[dict]:
     """Return topics that match this post's tags."""
     post_tags = {t.lower() for t in post.get('tags', [])}
@@ -1988,48 +1955,6 @@ def generate_article_page(article: dict, topics: list[dict], depth: Optional[int
 </html>'''
 
 
-def _articles_home_section(articles: list[dict]) -> str:
-    """Render a 'Latest Articles' section for the home page."""
-    if not articles:
-        return ''
-    cards = '\n'.join(render_article_card(a, depth=0) for a in articles[:3])
-    return f'''<section class="section">
-    <div class="section-title">Articles</div>
-    <div class="articles-grid">
-      {cards}
-    </div>
-    <a href="articles/" class="view-all">All articles &rarr;</a>
-  </section>'''
-
-
-def _recent_notes_html(posts: list[dict], limit: int = 6) -> str:
-    """Render a compact strip of the most recent short-form posts."""
-    if not posts:
-        return ''
-    recent = sorted(posts, key=lambda p: p['date'], reverse=True)[:limit]
-    rows = []
-    for p in recent:
-        url = p['url'].lstrip('/')
-        if not url.endswith('/'):
-            url += '/'
-        rows.append(
-            f'<a class="note-row" href="{url}">'
-            f'<span class="note-date">{p["date"]}</span>'
-            f'<span class="note-title">{escape(p["title"])}</span>'
-            f'</a>'
-        )
-    rows_html = '\n'.join(rows)
-    return f'''<section class="section" aria-label="Recent notes">
-    <div class="section-header">
-      <div class="section-title">Recent notes</div>
-      <a href="posts/" class="view-all">All posts &rarr;</a>
-    </div>
-    <div class="recent-notes">
-      {rows_html}
-    </div>
-  </section>'''
-
-
 def _topics_home_html(posts: list[dict], topics: list[dict]) -> str:
     """Render the top 3 topics (by post count) as cards on the home page."""
     if not topics:
@@ -2068,162 +1993,414 @@ def _topics_home_html(posts: list[dict], topics: list[dict]) -> str:
   </section>'''
 
 
-def _newsletter_section_html() -> str:
-    """Render a full-width newsletter CTA section for the home page."""
-    url = SITE.get('newsletter_url', '')
-    if not url:
+# ============================================================
+# Home page (direction F: each essay is a world)
+# ============================================================
+
+# Essays in the hero carousel. The ones after the first also show as bento cards.
+_HOME_WORLD_COUNT = 5
+_HOME_NOTE_COUNT = 6
+_HOME_WORK_COUNT = 4
+# Decorative words for the band under the hero. Odd entries render outlined.
+_HOME_MARQUEE = ('Essays', 'Notes', 'Work', 'Judgment', 'Agents', 'Craft')
+
+# Sets `js` on <html> before first paint. home.css hides not-yet-revealed blocks and
+# shows the carousel controls only under that class, so the page is complete without
+# JavaScript. If home.js never starts, the class comes off again.
+_HOME_JS_GATE = (
+    '<script>(function(){var d=document.documentElement;d.classList.add("js");'
+    'setTimeout(function(){if(!window.__homeReady)d.classList.remove("js");},4000);'
+    '})();</script>'
+)
+
+
+def _home_date(date_str: str) -> str:
+    """Format an ISO date as '7 Dec 2026'. Returns the input unchanged if it does not parse."""
+    try:
+        d = datetime.strptime(date_str, '%Y-%m-%d')
+    except ValueError:
+        return date_str
+    return f'{d.day} {d:%b %Y}'
+
+
+def _home_href(url_path: str) -> str:
+    """Turn a site-root path such as '/posts/2026/12/x/' into a link relative to the home page."""
+    href = url_path.lstrip('/')
+    return href if href.endswith('/') else href + '/'
+
+
+def _home_note_title(title: str) -> str:
+    """Shorten a post title to its first sentence for the notes list.
+
+    `extract_title()` cuts the first line of a post at 120 characters, which can
+    end mid-word. A cut title with no sentence end gets trimmed to a whole word.
+    """
+    m = re.match(r'^(.+?[.?!]["”\']?)(?:\s|$)', title)
+    if m and len(m.group(1)) >= 30:
+        return m.group(1)
+    if len(title) >= 120:
+        return title.rsplit(' ', 1)[0].rstrip(',;:') + '…'
+    return title
+
+
+def _chip_ink(hex_color: str) -> str:
+    """Return a readable text color for a chip filled with `hex_color`."""
+    r, g, b = (int(hex_color.lstrip('#')[i:i + 2], 16) for i in (0, 2, 4))
+    if (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 < 0.4:
+        return '#ffffff'
+    # A dark tone of the brand color reads better on it than plain black.
+    return '#{:02x}{:02x}{:02x}'.format(int(r * 0.16), int(g * 0.3), int(b * 0.33))
+
+
+def _home_brands(html: str) -> str:
+    """Render every company name in BRAND_COLORS as a chip filled with its brand color.
+
+    The home page changes its page color per world, so brand-colored text could
+    lose contrast. A chip carries its own background and stays readable.
+    """
+    def _wrap(m: 're.Match') -> str:
+        name = m.group(0)
+        color = BRAND_COLORS[name]
+        return f'<span class="brand" style="--b:{color};--bt:{_chip_ink(color)}">{name}</span>'
+    return _BRAND_RE.sub(_wrap, html)
+
+
+def _home_hero_src(article: dict) -> str:
+    """Return the home-relative URL of an article's optimized hero image, or '' if it has none."""
+    if not article.get('hero_image'):
         return ''
-    return f'''<section class="newsletter-section section">
-    <div class="newsletter-section-inner">
-      <p class="newsletter-section-heading">Stay in the loop</p>
-      <p class="newsletter-section-text">Writing about engineering leadership, AI, and the craft of building software.</p>
-      <a href="{url}" target="_blank" rel="noopener" class="newsletter-section-btn">Subscribe &rarr;</a>
-    </div>
-  </section>'''
+    return (f"articles/{article['year']}/{article['month']}/{article['slug']}/"
+            f"{_webp_name(article['hero_image'])}")
 
 
-def _home_thesis_html() -> str:
-    """Render the thesis layer of the home hero stage.
+def _home_small_image(article: dict, key: str, kind: str) -> str:
+    """Write a small version of an article's hero image into dist and return its URL.
 
-    The last sentence becomes a smaller follow-up line; the sentences before
-    it are split into per-word spans so `home.js` can light them up in order
-    as the visitor scrolls.
+    The home page shows hero images far below their 1440 px source size: as
+    picker thumbnails in the carousel and as bento cards. Small copies keep the
+    page from loading several full hero images. The source files under content/
+    are only read. Falls back to the full hero image if the copy cannot be written.
+
+    Args:
+        article: Article dict from `parse_all_articles()`.
+        key: World key, used in the file name.
+        kind: 'thumb' for a 144 px square crop, 'card' for an 800 px wide copy.
+
+    Returns:
+        A URL relative to the home page, or '' when the article has no hero image.
+    """
+    hero = article.get('hero_image')
+    if not hero:
+        return ''
+    try:
+        out_dir = DIST_DIR / 'img' / 'home'
+        out_dir.mkdir(parents=True, exist_ok=True)
+        name = f'{key}-{kind}.webp'
+        with Image.open(Path(article['source_dir']) / hero) as img:
+            img = img.convert('RGB')
+            if kind == 'thumb':
+                side = min(img.size)
+                left, top = (img.width - side) // 2, (img.height - side) // 2
+                img = img.crop((left, top, left + side, top + side)).resize((144, 144), Image.LANCZOS)
+            elif img.width > 800:
+                img = img.resize((800, round(img.height * 800 / img.width)), Image.LANCZOS)
+            img.save(out_dir / name, 'WEBP', quality=80)
+        return f'img/home/{name}'
+    except Exception:
+        return _home_hero_src(article)
+
+
+def _home_world_html(index: int, article: dict, world: dict) -> str:
+    """Render one essay as a world in the hero carousel.
+
+    The first world carries real `src` attributes and the `on` class, so it shows
+    without JavaScript. Later worlds carry `data-src`, and home.js loads them when
+    the browser is idle or when the visitor switches to them.
+    """
+    first = index == 0
+    src = 'src' if first else 'data-src'
+    href = _home_href(article['url'])
+
+    sprites = ''.join(
+        f'<img class="{("sp " + s["cls"]).strip()}" {src}="{worlds.asset_url(world, s["f"])}" alt="" decoding="async" '
+        f'data-k="{s["k"]}" data-r="{s["r"]}" '
+        f'style="--x:{s["cx"] * 100:.1f}%;--y:{s["cy"] * 100:.1f}%;--w:{s["size"] * 100:.1f}%;'
+        f'--r:{s["r"]}deg;--dl:{s["dl"]:.2f}s">'
+        for s in worlds.sprite_layout(world)
+    )
+
+    layers = worlds.layer_stack(world)
+    hero_src = _home_hero_src(article)
+    priority = ' fetchpriority="high"' if first else ''
+    if layers:
+        imgs = ''.join(
+            f'<img class="pl" style="--k:{k}" {src}="{worlds.asset_url(world, f)}" alt="" decoding="async"'
+            f'{priority if j == 0 else ""}>'
+            for j, (f, k) in enumerate(layers))
+        plate = f'<a class="plate layered" href="{href}" tabindex="-1" aria-hidden="true">{imgs}</a>'
+    elif hero_src:
+        plate = (f'<a class="plate" href="{href}" tabindex="-1" aria-hidden="true">'
+                 f'<img {src}="{hero_src}" alt="" decoding="async"{priority}></a>')
+    else:
+        # No hero image: the plate becomes a type block.
+        plate = (f'<a class="plate blank" href="{href}" tabindex="-1" aria-hidden="true">'
+                 f'<span>{escape(world["word"])}</span></a>')
+
+    tag = f'<div class="tag">{escape(world["tag"])}</div>' if world.get('tag') else ''
+    blurb = article.get('subtitle') or article.get('description') or article.get('preview') or ''
+    blurb_html = f'<p class="s">{_home_brands(escape(blurb))}</p>' if blurb else ''
+
+    return f'''<article class="world{' on' if first else ''}" data-vars="{worlds.world_vars(world)}" aria-label="Essay {index + 1}: {escape(article['title'])}">
+    <div class="word" aria-hidden="true">{escape(world['word'])}</div>
+    <div class="orbit">{sprites}{plate}</div>
+    <div class="copy"><span class="m"><b>{index + 1:02d}</b> · {_home_date(article['date'])} · {escape(article['reading_time'])}</span>
+      <h2>{_home_brands(escape(article['title']))}</h2>{tag}{blurb_html}
+      <div class="row"><a class="pill fill" href="{href}">Read the essay</a><a class="pill" href="articles/">All essays</a></div></div>
+  </article>'''
+
+
+def _home_hero_html(items: list[tuple[dict, dict]]) -> str:
+    """Render the hero: one world per essay, the picker rail, and a live region for screen readers."""
+    if not items:
+        return ''
+    total = len(items)
+    worlds_html = ''.join(_home_world_html(i, a, w) for i, (a, w) in enumerate(items))
+    thumbs = ''.join(
+        f'<button class="th{" on" if i == 0 else ""}" type="button" data-i="{i}" '
+        f'aria-label="Essay {i + 1}: {escape(a["title"])}" aria-pressed="{"true" if i == 0 else "false"}">'
+        f'<img src="{_home_small_image(a, w["key"], "thumb")}" alt="" width="144" height="144" '
+        f'decoding="async"></button>'
+        for i, (a, w) in enumerate(items))
+    picker = ''
+    if total > 1:
+        picker = (
+            '<div class="picker" role="group" aria-label="Choose an essay">'
+            '<button class="arr prev" type="button" aria-label="Previous essay">←</button>'
+            f'{thumbs}'
+            '<button class="arr next" type="button" aria-label="Next essay">→</button>'
+            f'<div class="count" aria-hidden="true"><span class="m"><b>01</b> / {total:02d}</span><i></i></div></div>')
+    return f'''<header class="hero" id="hero" style="--prog:{1 / total:.3f}">
+  {worlds_html}
+  <div class="rail">{picker}
+    <div class="by"><span class="m">Written by</span><p>{escape(SITE_NAME)}</p></div></div>
+  <p class="sr" id="hero-live" aria-live="polite"></p>
+</header>'''
+
+
+def _home_marquee_html() -> str:
+    """Render the decorative word band under the hero. The words repeat so the band stays full."""
+    parts = []
+    for i, word in enumerate(_HOME_MARQUEE * 2):
+        parts.append(f'<span>{word}</span>' if i % 2 else word)
+    return f'<div class="marq" aria-hidden="true"><div>{" <b>✳</b> ".join(parts)}</div></div>'
+
+
+def _home_thesis_section_html() -> str:
+    """Render the thesis block from `thesis` in site.yaml.
+
+    The last sentence becomes the smaller side note. In the lead, `*word*`
+    renders in the accent color.
     """
     thesis = (SITE.get('thesis') or '').strip()
     if not thesis:
         return ''
     sentences = re.split(r'(?<=[.?!])\s+', thesis)
-    if len(sentences) > 1:
-        lead, follow = ' '.join(sentences[:-1]), sentences[-1]
-    else:
-        lead, follow = thesis, ''
-    words = ' '.join(f'<span class="w">{escape(w)}</span>' for w in lead.split())
-    follow_html = f'<p class="home-thesis-follow">{escape(follow)}</p>' if follow else ''
-    return f'''<div class="home-thesis page-container">
-      <div class="section-title">Thesis</div>
-      <p class="home-thesis-lead">{words}</p>
-      {follow_html}
-    </div>'''
+    lead, side = (' '.join(sentences[:-1]), sentences[-1]) if len(sentences) > 1 else (thesis, '')
+    lead_html = re.sub(r'\*([^*]+)\*', r'<em>\1</em>', escape(lead))
+    side_html = f'<p class="p">{_home_brands(escape(side))}</p>' if side else ''
+    first_name = SITE_NAME.split()[0] if SITE_NAME.split() else SITE_NAME
+    return f'''<section class="thesis" aria-label="Thesis"><span class="m rv"><b>Thesis</b></span>
+  <p class="q rv">{lead_html}</p>
+  <div class="rv">{side_html}<p class="more"><a class="pill" href="about/">About {escape(first_name)}</a></p></div></section>'''
 
 
-def _essay_reel_html(items: list[dict]) -> str:
-    """Render the newest articles as a sideways reel.
-
-    With scroll effects on, `home.js` pins the section and vertical scrolling
-    slides the cards past a focus line. Without JavaScript, or with reduced
-    motion, the same markup is a horizontally scrollable row.
-    """
-    if not items:
+def _home_role_html() -> str:
+    """Return the 'Role · Company · City' line for the name card, read from the newest role in cv.md."""
+    if not CV_FILE.exists():
         return ''
-    items = items[:5]
-    total = len(items)
-
-    cards_html = ''
-    for i, a in enumerate(items):
-        url = a['url'].lstrip('/')
-        if not url.endswith('/'):
-            url += '/'
-        frame_html = ''
-        if a.get('hero_image'):
-            hero_fname = _webp_name(a['hero_image'])
-            img_src = f"articles/{a['year']}/{a['month']}/{a['slug']}/{hero_fname}"
-            loading = 'eager' if i < 2 else 'lazy'
-            frame_html = (
-                f'<div class="reel-frame"><img src="{img_src}" alt="" '
-                f'loading="{loading}" decoding="async"></div>'
-            )
-        subtitle = a.get('subtitle') or a.get('preview') or ''
-        subtitle_html = f'<p class="reel-sub">{escape(subtitle)}</p>' if subtitle else ''
-        cards_html += f'''<li class="reel-card">
-        <a href="{url}" class="reel-link">
-          {frame_html}
-          <div class="reel-meta"><span>{i + 1:02d}</span><span>{a['date']}</span><span>{a['reading_time']}</span></div>
-          <h3 class="reel-title">{escape(a['title'])}</h3>
-          {subtitle_html}
-        </a>
-      </li>\n'''
-
-    # About 84svh of scroll per card keeps the slide unhurried.
-    stage_len = max(260, total * 84)
-    return f'''<section class="home-reel" id="essays" style="--reel-len: {stage_len}svh" aria-labelledby="essays-title">
-  <div class="home-reel-pin">
-    <div class="home-reel-intro">
-      <div class="section-title">Start Here</div>
-      <h2 id="essays-title">Essays</h2>
-      <p class="reel-count" aria-hidden="true"><span class="reel-now">01</span> / {total:02d}<span class="reel-bar"><span></span></span></p>
-      <a href="articles/" class="view-all">All articles &rarr;</a>
-    </div>
-    <ol class="reel-track">
-      {cards_html}
-    </ol>
-  </div>
-</section>'''
+    _, cv_content = parse_frontmatter(CV_FILE.read_text(encoding='utf-8'))
+    entries = _parse_experience_entries(_parse_cv_sections(cv_content).get('Experience', ''))
+    if not entries:
+        return ''
+    current = entries[0]
+    city = re.split(r'\s*[,·]\s*', current.get('location', ''))[0]
+    parts = [escape(p) for p in (current['role'], current['company'], city) if p]
+    return _home_brands(' · '.join(parts))
 
 
-# Turns scroll effects on before first paint, and off again if home.js never
-# starts, so the pinned layout can't strand hidden content.
-_HOME_SCROLL_GATE = (
-    '<script>(function(){var d=document.documentElement;'
-    'if(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)return;'
-    'd.classList.add("js-scroll");'
-    'setTimeout(function(){if(!window.__homeReady)d.classList.remove("js-scroll");},4000);'
-    '})();</script>'
-)
+def _home_work_entries(limit: int = _HOME_WORK_COUNT) -> list[dict]:
+    """Return the first entries of work.md as dicts with `title` and `stack` (up to four short items)."""
+    if not WORK_FILE.exists():
+        return []
+    _, content = parse_frontmatter(WORK_FILE.read_text(encoding='utf-8'))
+    sections = _parse_cv_sections(content)
+    sections.pop('_intro', None)
+    out = []
+    for title, text in list(sections.items())[:limit]:
+        m = re.search(r'^Stack:\s*(.+)$', text, re.IGNORECASE | re.MULTILINE)
+        stack = [re.sub(r'\s*\(.*?\)', '', s).strip() for s in re.split(r'\s*[,·]\s*', m.group(1))] if m else []
+        out.append({'title': title, 'stack': [s for s in stack if s][:4]})
+    return out
+
+
+def _home_nav_links() -> list[tuple[str, str]]:
+    """Return the site's main `(label, href)` links, matching the entries of the full-page menu."""
+    links = [('About', 'about/')]
+    if WORK_FILE.exists():
+        links.append(('Work', 'work/'))
+    if _has_public_articles():
+        links.append(('Articles', 'articles/'))
+    links.append(('Posts', 'posts/'))
+    if NOW_FILE.exists():
+        links.append(('Now', 'now/'))
+    if SITE.get('newsletter_url'):
+        links.append(('Subscribe', SITE['newsletter_url']))
+    return links
+
+
+def _home_link(label: str, href: str) -> str:
+    """Return an anchor. External links open in a new tab."""
+    ext = ' target="_blank" rel="noopener"' if href.startswith('http') else ''
+    return f'<a href="{escape(href)}"{ext}>{escape(label)}</a>'
+
+
+def _home_bento_html(posts: list[dict], items: list[tuple[dict, dict]]) -> str:
+    """Render the bento: name and proof, headshot, essay cards, latest notes, shipped work, subscribe."""
+    arrow = '<span class="ar" aria-hidden="true">→</span>'
+
+    # Name card. Each word of the name is a line, so home.js can reveal them one by one.
+    role = _home_role_html()
+    role_html = f'<span class="m tag"><b>●</b> {role}</span>' if role else ''
+    lines = ''.join(f'<span class="ln" aria-hidden="true"><span>{escape(w)}</span></span>'
+                    for w in SITE['hero_title'].split())
+    proof = SITE.get('hero_proof', '')
+    proof_html = f'<p>{_home_brands(escape(proof))}</p>' if proof else ''
+    name = (f'<section class="c name rv" aria-label="About">{role_html}'
+            f'<h1 aria-label="{escape(SITE["hero_title"])}">{lines}</h1>{proof_html}</section>')
+    me = (f'<div class="c me rv"><img class="drift" src="img/headshot.jpg" '
+          f'alt="Portrait of {escape(SITE_NAME)}" loading="lazy" decoding="async"></div>')
+
+    # Essay cards: the essays after the first one. They share the row evenly.
+    rest = items[1:]
+    span = 12 // len(rest) if rest else 12
+    cards = ''
+    for i, (a, w) in enumerate(rest, 2):
+        card_src = _home_small_image(a, w['key'], 'card')
+        img = (f'<img class="drift" src="{card_src}" alt="" loading="lazy" decoding="async">'
+               if card_src else '')
+        cards += (
+            f'<a class="c e rv" style="--span:{span}" href="{_home_href(a["url"])}">'
+            f'<div class="th">{img}<span class="no" aria-hidden="true">{i:02d}</span></div>'
+            f'<div class="bd"><span class="m"><b>{i:02d}</b> · {_home_date(a["date"])}'
+            f'<span class="go" aria-hidden="true">Read →</span></span>'
+            f'<h3><span>{_home_brands(escape(a["title"]))}</span></h3></div></a>')
+
+    # Latest notes.
+    notes = ''
+    recent = sorted(posts, key=lambda p: p['date'], reverse=True)[:_HOME_NOTE_COUNT]
+    if recent:
+        rows = ''.join(
+            f'<a class="row" style="--i:{i}" href="{_home_href(p["url"])}"><span class="m">{p["date"]}</span>'
+            f'<span class="t">{_home_brands(escape(_home_note_title(p["title"])))}</span>{arrow}</a>'
+            for i, p in enumerate(recent))
+        notes = (f'<section class="c notes rv" aria-labelledby="notes-title"><div class="hd">'
+                 f'<h2 class="m" id="notes-title"><b>Notes</b> · latest</h2>'
+                 f'<a class="m all" href="posts/">All posts {arrow}</a></div>{rows}</section>')
+
+    # Shipped work.
+    work = ''
+    entries = _home_work_entries()
+    if entries:
+        tiles = ''.join(
+            f'<a class="tile" style="--i:{i}" href="work/"><h3>{escape(e["title"])}</h3>'
+            f'<span class="m">{escape(" · ".join(e["stack"]))}</span>'
+            f'<span class="ar" aria-hidden="true">↗</span></a>'
+            for i, e in enumerate(entries))
+        work = (f'<section class="c work rv" aria-labelledby="work-title"><div class="hd">'
+                f'<h2 class="m" id="work-title"><b>Work</b> · shipped</h2>'
+                f'<a class="m all" href="work/">All work {arrow}</a></div>'
+                f'<div class="wg">{tiles}</div></section>')
+    if notes and not work:
+        notes = notes.replace('class="c notes rv"', 'class="c notes wide rv"', 1)
+    if work and not notes:
+        work = work.replace('class="c work rv"', 'class="c work wide rv"', 1)
+
+    # Subscribe block. The link stretches over the whole block.
+    sub = ''
+    if SITE.get('newsletter_url'):
+        sub = (f'<section class="c sub rv" aria-labelledby="sub-title">'
+               f'<h2 id="sub-title" aria-label="Stay in the loop">'
+               f'<span aria-hidden="true">Stay in<br>the loop</span></h2>'
+               f'<a href="{escape(SITE["newsletter_url"])}" target="_blank" rel="noopener"><span class="btn">Subscribe {arrow}</span></a>'
+               f'</section>')
+
+    return f'''<main class="bento" id="main">
+  {name}
+  {me}
+  {cards}
+  {notes}
+  {work}
+  {sub}
+</main>'''
+
+
+def _home_footer_html() -> str:
+    """Render the home footer. It carries plain site links, so navigation works without JavaScript."""
+    nav = ''.join(_home_link(label, href) for label, href in _home_nav_links())
+    socials = ' · '.join(
+        _home_link(label, href) for label, href in (
+            ('LinkedIn', LINKEDIN), ('GitHub', GITHUB), ('X', TWITTER), ('Substack', SUBSTACK),
+            ('RSS', 'feed.xml')) if href)
+    return f'''<footer class="foot">
+  <nav class="foot-nav m" id="site-nav" aria-label="Site">{nav}</nav>
+  <div class="foot-row"><span class="m">{escape(SITE['footer_text'])}</span><span class="m">{socials}</span></div>
+</footer>'''
 
 
 def generate_home(posts: list[dict], articles: Optional[list[dict]] = None) -> str:
-    """Generate the home page HTML."""
-    all_articles = articles or []
-    articles_by_date = sorted(all_articles, key=lambda a: a['date'], reverse=True)
-    # The reel carries the 5 newest articles.
-    reel_articles = articles_by_date[:5]
+    """Generate the home page HTML.
 
-    proof_text = SITE.get('hero_proof', '')
-    proof_html = (
-        f'<p class="hero-proof">{style_brands(escape(proof_text))}</p>' if proof_text else ''
+    The hero is a carousel of the newest public essays, each shown as a world from
+    `worlds.get_world()`. The bento below carries the name and proof line, the other
+    essays, the latest notes, shipped work, and the subscribe block.
+
+    Args:
+        posts: Short-form posts from `parse_all_posts()`.
+        articles: Public (non-draft) articles from `parse_all_articles()`.
+
+    Returns:
+        The complete HTML document.
+    """
+    newest = sorted((a for a in (articles or []) if not a.get('draft')),
+                    key=lambda a: a['date'], reverse=True)[:_HOME_WORLD_COUNT]
+    items = [(a, worlds.get_world(a['slug'], a['title'])) for a in newest]
+    first_world = items[0][1] if items else worlds.get_world('', SITE_NAME)
+
+    # Preload the image the first world paints largest.
+    preload = ''
+    if items:
+        layers = worlds.layer_stack(first_world)
+        lead_img = worlds.asset_url(first_world, layers[0][0]) if layers else _home_hero_src(items[0][0])
+        if lead_img:
+            preload = f'<link rel="preload" as="image" href="{lead_img}" fetchpriority="high">'
+
+    extra_head = (
+        f'<style>:root{{{worlds.world_vars(first_world)}}}</style>'
+        f'{_HOME_JS_GATE}{preload}'
+        f'<script src="js/chrome.js?v={asset_ver("js", "chrome.js")}" defer></script>'
+        f'<script src="js/home.js?v={asset_ver("js", "home.js")}" defer></script>'
     )
 
-    home_script = (
-        f'{_HOME_SCROLL_GATE}'
-        f'<script src="js/home.js?v={_HOME_JS_VER}" defer></script>'
-    )
-
-    return f'''{head_html("Home", depth=0, description=SITE_DESCRIPTION, extra_head=home_script, canonical_path='/')}
+    return f'''{head_html("Home", depth=0, description=SITE_DESCRIPTION, extra_head=extra_head,
+        canonical_path='/', world_css=['chrome.css', 'home.css'], theme_color=first_world['ground'])}
 <body>
-<div class="noise-overlay" aria-hidden="true"></div>
-{nav_html(depth=0, transparent=True)}
-
-<canvas id="hero-canvas" aria-hidden="true"></canvas>
-
-<section class="home-stage" aria-label="Introduction">
-  <div class="home-stage-pin">
-    <div class="home-intro page-container">
-      <h1>{escape(SITE['hero_title'])}</h1>
-      {proof_html}
-      {_home_hero_stats_html()}
-      {_hero_links_html()}
-    </div>
-    {_home_thesis_html()}
-    <div class="home-hud page-container" aria-hidden="true">
-      <span class="home-hud-cue">Scroll</span>
-      <span class="home-hud-read"><span class="hud-nodes"></span><span class="hud-order"></span></span>
-    </div>
-  </div>
-</section>
-
-{_essay_reel_html(reel_articles)}
-
-<div class="page-container">
-  {_recent_notes_html(posts)}
-
-  {_topics_home_html(posts, SITE.get('topics', []))}
-
-  {_newsletter_section_html()}
-</div>
-
-<div class="home-wordmark" aria-hidden="true"><span>{escape(SITE['hero_title'])}</span></div>
-
-{footer_html()}
+<nav class="top" aria-label="Top"><a class="n" href="./">{escape(SITE_NAME)}</a>{worlds.MENU_BUTTON}<a class="m nojs" href="#site-nav">Menu ↓</a></nav>
+{world_menu_html(depth=0)}
+{_home_hero_html(items)}
+{_home_marquee_html()}
+{_home_thesis_section_html()}
+{_home_bento_html(posts, items)}
+{_home_footer_html()}
 </body>
 </html>'''
 
@@ -2391,32 +2568,6 @@ def _render_stack(text: str) -> str:
         + '\n    '.join(groups)
         + '\n  </div>\n</section>'
     )
-
-
-def _home_hero_stats_html() -> str:
-    """Render home hero stat chips from the cv.md Hero `[stats]` line."""
-    if not SITE.get('show_hero_stats', True):
-        return ''
-    if not CV_FILE.exists():
-        return ''
-    _, cv_content = parse_frontmatter(CV_FILE.read_text(encoding='utf-8'))
-    parsed = _parse_about_section(_parse_cv_sections(cv_content).get('Hero', ''))
-    pairs = parsed.get('badges', [])
-    if not pairs:
-        return ''
-    items = []
-    for pair in pairs:
-        if '/' in pair:
-            value, label = [p.strip() for p in pair.split('/', 1)]
-        else:
-            value, label = pair, ''
-        items.append(
-            '<div class="hero-stat">'
-            f'<span class="hero-stat-value">{escape(value)}</span>'
-            f'<span class="hero-stat-label">{escape(label)}</span>'
-            '</div>'
-        )
-    return '<div class="hero-stats">' + ''.join(items) + '</div>'
 
 
 def _parse_about_section(text: str) -> dict:

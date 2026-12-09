@@ -1,0 +1,261 @@
+/* Home page: each essay is a world.
+   The page reads six custom properties (--ground, --wordc, --text, --dim, --accent, --on).
+   build.py sets them for the first world, and home.js swaps them when the visitor picks another essay.
+   Load after chrome.css. Motion states that hide content apply only under html.js, which an
+   inline script in <head> sets, so the page is complete without JavaScript. */
+
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html{-webkit-font-smoothing:antialiased;font-size:17px}
+img{display:block;max-width:100%}
+a{color:inherit;text-decoration:none}
+
+:root{
+  --ground:#1d2430;--wordc:#273041;--text:#f1ece1;--dim:#9aa3b2;--accent:#f2c14e;--on:#1a1405;
+  --panel:color-mix(in srgb,var(--text) 6%,var(--ground));
+  --line:color-mix(in srgb,var(--text) 18%,transparent);
+  --disp:'Archivo',system-ui,sans-serif;--serif:'Instrument Serif',Georgia,serif;
+  --sans:'Inter',system-ui,sans-serif;--mono:'JetBrains Mono',ui-monospace,monospace;
+  --out:cubic-bezier(.16,1,.3,1);--swap:cubic-bezier(.65,0,.35,1);
+}
+html,body{background:var(--ground);color:var(--text);transition:background-color .8s var(--swap),color .8s}
+body{font-family:var(--sans);line-height:1.5;overflow-x:clip}
+
+a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+.m{font-family:var(--mono);font-size:.68rem;font-weight:400;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);transition:color .8s}
+.m b{color:var(--accent);font-weight:500}
+.brand{background:var(--b);color:var(--bt);padding:.12em .45em;border-radius:4px;font-weight:500;white-space:nowrap}
+.m .brand{padding:.15em .5em}
+
+.pill{display:inline-block;font-family:var(--mono);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;border:1px solid var(--text);border-radius:999px;padding:.72rem 1.4rem;transition:background-color .35s,border-color .35s,color .35s}
+.pill.fill{background:var(--accent);border-color:var(--accent);color:var(--on)}
+.pill:hover,.pill:focus-visible{background:var(--text);border-color:var(--text);color:var(--ground)}
+
+/* ---- Top bar ---- */
+nav.top{position:absolute;inset:0 0 auto;z-index:20;display:flex;justify-content:space-between;align-items:center;padding:1.4rem 3rem}
+nav.top .n{font-family:var(--disp);font-stretch:125%;font-weight:900;font-size:1.05rem;letter-spacing:-.02em;text-transform:uppercase}
+nav.top .mbtn:hover{background:var(--text);color:var(--ground)}
+/* The menu needs JavaScript. Without it, the top bar links to the plain site links in the footer. */
+nav.top .nojs{color:var(--text)}
+html.js nav.top .nojs,html:not(.js) nav.top .mbtn{display:none}
+
+/* ---- Hero: one world per essay ----
+   overflow:clip (not hidden) so nothing can scroll these boxes sideways: not focus, not find-in-page. */
+.hero{position:relative;height:100svh;min-height:700px;overflow:hidden;overflow:clip}
+.world{position:absolute;inset:0;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .6s,visibility 0s .6s}
+.world.on{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .6s,visibility 0s}
+.word{position:absolute;left:-1.5vw;top:50%;transform:translate3d(0,calc(-54% + var(--sy,0) * .22px),0);font-family:var(--disp);font-stretch:125%;font-weight:900;font-size:25vw;line-height:.8;letter-spacing:-.05em;text-transform:uppercase;white-space:nowrap;color:var(--wordc);transition:color .8s;user-select:none}
+.orbit{position:absolute;left:36%;right:0;top:9%;bottom:13%}
+
+/* Floating objects. home.js writes the transform (pointer parallax plus idle drift). */
+.sp{position:absolute;left:var(--x);top:var(--y);width:var(--w);z-index:2;translate:-50% -50%;transform:rotate(var(--r));opacity:0;transition:opacity .9s var(--dl,0s)}
+.world.on .sp{opacity:1}
+.sp.near{z-index:4;filter:blur(5px)}
+.sp.far{filter:blur(1.5px)}
+.sp:not([src]){visibility:hidden}
+
+/* The plate: the essay's hero image, flat or as three depth layers. */
+.plate{position:absolute;left:55%;top:49%;width:66%;aspect-ratio:16/10;border-radius:18px;overflow:hidden;overflow:clip;z-index:3;transform:translate3d(calc(-50% + var(--mx,0) * -16px),calc(-50% + var(--my,0) * -12px + var(--sy,0) * -.12px),0) rotate(-2.2deg) scale(.92);opacity:0;transition:opacity .7s;box-shadow:0 50px 90px rgba(0,0,0,.42),0 0 0 1px rgba(255,255,255,.08)}
+.world.on .plate{opacity:1}
+.plate img{width:100%;height:100%;object-fit:cover;transform:translate3d(calc(var(--mx,0) * 14px),calc(var(--my,0) * 10px),0) scale(1.1)}
+.plate.layered .pl{position:absolute;inset:0;transform:translate3d(calc(var(--mx,0) * var(--k) * 16px),calc(var(--my,0) * var(--k) * 11px),0) scale(1.14)}
+.plate.layered .pl:nth-child(2){animation:sway 9s ease-in-out infinite}
+.plate img:not([src]){visibility:hidden}
+@keyframes sway{50%{translate:.35% 0}}
+.plate.blank{display:grid;place-items:center;background:var(--accent);color:var(--on)}
+.plate.blank span{font-family:var(--disp);font-stretch:125%;font-weight:900;font-size:clamp(2rem,7vw,6rem);letter-spacing:-.05em;text-transform:uppercase}
+
+.copy{position:absolute;left:3rem;bottom:8.2rem;width:min(34rem,40vw);z-index:6}
+.copy h2{font-family:var(--serif);font-weight:400;font-size:clamp(2.4rem,min(5.2vw,8.4vh),5.2rem);line-height:.94;letter-spacing:-.025em;margin:1rem 0 1.2rem}
+.copy .tag{font-family:var(--disp);font-stretch:112%;font-weight:800;text-transform:uppercase;font-size:.95rem;letter-spacing:.01em;color:var(--accent);margin-bottom:.8rem;transition:color .8s}
+.copy p.s{font-size:1.02rem;color:color-mix(in srgb,var(--text) 82%,var(--ground));max-width:42ch;margin-bottom:1.6rem}
+.copy .row{display:flex;gap:.7rem;flex-wrap:wrap}
+
+.rail{position:absolute;left:3rem;right:3rem;bottom:2rem;z-index:10;display:flex;justify-content:space-between;align-items:center;pointer-events:none}
+.rail>*{pointer-events:auto}
+.picker{display:flex;align-items:center;gap:.8rem}
+html:not(.js) .picker{display:none}
+.picker button{all:unset;box-sizing:border-box;cursor:pointer;width:3.4rem;height:3.4rem;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;overflow:hidden;transition:border-color .4s,background-color .4s,scale .45s var(--out)}
+.picker button img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.picker button:hover{border-color:var(--text);scale:1.08}
+.picker button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.picker button.on{border-color:var(--text);background:color-mix(in srgb,var(--text) 12%,transparent);padding:3px}
+.picker .arr{width:2.6rem;height:2.6rem;font-family:var(--mono);font-size:.9rem;color:var(--text)}
+.picker .arr:hover{background:var(--text);color:var(--ground)}
+.count{display:flex;align-items:center;gap:.8rem;margin-left:1rem}
+.count i{display:block;width:7rem;height:1px;background:var(--line);position:relative}
+.count i::after{content:'';position:absolute;inset:0;background:var(--text);transform-origin:left;transform:scaleX(var(--prog,.2));transition:transform .6s}
+.by{text-align:right;max-width:21rem;margin-left:auto}
+.by p{font-family:var(--serif);font-size:1.7rem;line-height:1;margin:.3rem 0 0}
+
+/* ---- Word band ---- */
+.marq{border-top:1px solid var(--line);border-bottom:1px solid var(--line);overflow:hidden;overflow:clip;white-space:nowrap;padding:1.1rem 0}
+.marq div{display:inline-block;font-family:var(--disp);font-stretch:125%;font-weight:900;font-size:clamp(3rem,7vw,6.4rem);line-height:1;letter-spacing:-.04em;text-transform:uppercase}
+.marq span{color:transparent;-webkit-text-stroke:1.5px var(--text)}
+.marq b{color:var(--accent);font-weight:900}
+
+/* ---- Thesis ---- */
+.thesis{display:grid;grid-template-columns:10rem 1.4fr 1fr;gap:3rem;padding:6.5rem 3rem;align-items:start}
+.thesis .q{font-family:var(--serif);font-style:italic;font-size:clamp(2rem,3.9vw,3.7rem);line-height:1;letter-spacing:-.02em;text-wrap:balance}
+.thesis .q em{font-style:normal;color:var(--accent)}
+.thesis .p{color:var(--dim);font-size:1rem}
+.thesis .more{margin-top:1.5rem}
+
+/* ---- Bento ---- */
+.bento{display:grid;grid-template-columns:repeat(12,1fr);gap:10px;padding:0 1.5rem}
+.c{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:1.5rem;position:relative;overflow:hidden;overflow:clip;display:flex;flex-direction:column;transition:background-color .8s,border-color .8s}
+.c .tag{margin-bottom:auto;padding-bottom:1.25rem}
+
+.name{grid-column:span 8;min-height:24rem;justify-content:flex-end;container-type:inline-size}
+.name h1{font-family:var(--disp);font-stretch:125%;font-weight:900;text-transform:uppercase;font-size:clamp(2rem,min(7.4vw,12.3cqw),6.6rem);line-height:.84;letter-spacing:-.05em}
+/* The clip leaves room above and below for the tilde and the cedilla. */
+.name .ln{display:block;clip-path:inset(-.3em -.1em -.17em -.1em)}
+.name .ln span{display:inline-block}
+.name p{font-size:1.12rem;line-height:1.45;max-width:46ch;color:color-mix(in srgb,var(--text) 80%,var(--ground));margin-top:1.6rem}
+
+.me{grid-column:span 4;padding:0;background:var(--accent);min-height:18rem}
+.me img{position:absolute;left:0;top:-7%;width:100%;height:114%;object-fit:cover;object-position:50% 18%;filter:grayscale(1) contrast(1.2);mix-blend-mode:multiply}
+
+/* Essay cards */
+.e{grid-column:span var(--span,3);padding:0;transition:background-color .8s,border-color .35s,transform .5s var(--out),box-shadow .5s var(--out)}
+.e .th{aspect-ratio:16/11;position:relative;overflow:hidden;overflow:clip;background:color-mix(in srgb,var(--text) 10%,var(--ground))}
+.e .th img{position:absolute;left:0;top:-10%;width:100%;height:120%;object-fit:cover;transition:scale 1.1s var(--out)}
+.e .th::after{content:'';position:absolute;inset:40% 0 0;background:linear-gradient(transparent,rgba(0,0,0,.55));opacity:0;transition:opacity .45s}
+.e .no{position:absolute;left:1.1rem;bottom:.55rem;z-index:1;font-family:var(--disp);font-stretch:125%;font-weight:900;font-size:clamp(3rem,5.4vw,4.6rem);line-height:.8;letter-spacing:-.05em;color:var(--accent);translate:0 130%;transition:translate .6s var(--out),color .8s}
+.e .bd{padding:1.1rem 1.25rem 1.3rem}
+.e .bd .m{display:flex;gap:.6em;align-items:center}
+.e .bd .m b{border-radius:999px;padding:.1em .5em;margin-left:-.5em;transition:background-color .3s,color .3s}
+.e .go{margin-left:auto;color:var(--accent);opacity:0;translate:-.6rem 0;transition:opacity .3s,translate .45s var(--out)}
+.e h3{font-family:var(--serif);font-weight:400;font-size:1.55rem;line-height:1.06;margin-top:.5rem}
+.e h3 span{background:linear-gradient(var(--accent),var(--accent)) 0 100%/0 1.5px no-repeat;transition:background-size .55s var(--out)}
+.e:hover,.e:focus-visible{border-color:var(--accent);transform:translate3d(0,-6px,0);box-shadow:0 22px 40px -18px rgba(0,0,0,.5)}
+.e:hover .th img,.e:focus-visible .th img{scale:1.07}
+.e:hover .th::after,.e:focus-visible .th::after{opacity:1}
+.e:hover .no,.e:focus-visible .no{translate:0 0}
+.e:hover .bd .m b,.e:focus-visible .bd .m b{background:var(--accent);color:var(--on)}
+.e:hover .go,.e:focus-visible .go{opacity:1;translate:0 0}
+.e:hover h3 span,.e:focus-visible h3 span{background-size:100% 1.5px}
+
+/* Notes and work */
+.notes{grid-column:span 7;padding:0}
+.work{grid-column:span 5;padding:0}
+.notes.wide,.work.wide{grid-column:span 12}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:1rem 1.4rem;border-bottom:1px solid var(--line)}
+.all{white-space:nowrap;color:var(--text);background:linear-gradient(var(--accent),var(--accent)) 0 100%/0 1px no-repeat;padding-bottom:.25em;transition:color .3s,background-size .45s var(--out)}
+.ar{display:inline-block;transition:translate .45s var(--out),opacity .3s}
+.all:hover,.all:focus-visible{color:var(--accent);background-size:100% 1px}
+.all:hover .ar,.all:focus-visible .ar{translate:.35rem 0}
+
+.notes .row{display:grid;grid-template-columns:6.5rem 1fr auto;gap:1rem;align-items:baseline;padding:.8rem 1.4rem;border-bottom:1px solid var(--line);font-size:.93rem;position:relative;transition:background-color .3s}
+.notes .row:last-child{border-bottom:0}
+.notes .row::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--accent);transform:scaleY(0);transform-origin:top;transition:transform .4s var(--out)}
+.notes .row .m,.notes .row .t{transition:transform .45s var(--out),color .3s}
+.notes .row .ar{color:var(--accent);opacity:0;translate:-.6rem 0}
+.notes .row:hover,.notes .row:focus-visible{background:color-mix(in srgb,var(--text) 5%,transparent)}
+.notes .row:hover::before,.notes .row:focus-visible::before{transform:scaleY(1)}
+.notes .row:hover .m,.notes .row:focus-visible .m{color:var(--accent);transform:translate3d(.45rem,0,0)}
+.notes .row:hover .t,.notes .row:focus-visible .t{transform:translate3d(.45rem,0,0)}
+.notes .row:hover .ar,.notes .row:focus-visible .ar{opacity:1;translate:0 0}
+.notes .row:focus-visible,.tile:focus-visible{outline-offset:-4px}
+
+/* The 1px gaps show the grid's background as hairlines, whatever the tile count. */
+.wg{display:grid;grid-template-columns:1fr 1fr;gap:1px;flex:1;background:var(--line)}
+.tile{padding:1.1rem 1.4rem;background:var(--panel);display:flex;flex-direction:column;justify-content:space-between;gap:1.5rem;min-height:8.5rem;position:relative;transition:background-color .35s,color .35s}
+.tile:last-child:nth-child(odd){grid-column:span 2}
+.tile h3{font-family:var(--disp);font-stretch:112%;font-weight:800;font-size:1.3rem;letter-spacing:-.02em;text-transform:uppercase;padding-right:1.5rem;transition:font-stretch .45s var(--out)}
+.tile .m{transition:color .35s}
+.tile .ar{position:absolute;right:1.2rem;top:1rem;font-family:var(--mono);opacity:0;translate:-.4rem .4rem}
+.tile:hover,.tile:focus-visible{background:var(--accent);color:var(--on)}
+.tile:hover h3,.tile:focus-visible h3{font-stretch:125%}
+.tile:hover .m,.tile:focus-visible .m{color:var(--on)}
+.tile:hover .ar,.tile:focus-visible .ar{opacity:1;translate:0 0}
+.tile:focus-visible{outline-color:var(--on)}
+
+/* Subscribe block. The link's ::after covers the block, so all of it is clickable. */
+.sub{grid-column:span 12;background:var(--accent);border-color:var(--accent);color:var(--on);flex-direction:row;justify-content:space-between;align-items:end;padding:2.25rem}
+.sub h2{font-family:var(--disp);font-stretch:125%;font-weight:900;text-transform:uppercase;font-size:clamp(2.6rem,7vw,6.4rem);line-height:.84;letter-spacing:-.05em;-webkit-text-stroke:1.5px transparent;transition:color .35s,-webkit-text-stroke-color .35s,translate .55s var(--out)}
+/* The link itself stays untransformed. A transform would make it the containing block of its ::after and shrink the click area to the button. */
+.sub a{display:inline-block;border-radius:999px}
+.sub .btn{display:inline-block;font-family:var(--mono);font-size:.76rem;letter-spacing:.12em;text-transform:uppercase;background:var(--on);color:var(--accent);padding:.9rem 1.6rem;border-radius:999px;white-space:nowrap;transition:scale .45s var(--out),background-color .8s,color .8s}
+.sub a::after{content:'';position:absolute;inset:0}
+.sub:hover h2,.sub:focus-within h2{color:transparent;-webkit-text-stroke-color:var(--on);translate:.9rem 0}
+.sub:hover .btn,.sub:focus-within .btn{scale:1.08}
+.sub:hover .ar,.sub:focus-within .ar{translate:.35rem 0}
+.sub a:focus-visible{outline-color:var(--on)}
+
+/* ---- Footer ---- */
+.foot{padding:2.25rem 3rem 1.5rem;display:grid;gap:1.4rem}
+.foot-nav{display:flex;flex-wrap:wrap;gap:.6rem 2rem;scroll-margin-top:2rem}
+.foot-nav a{color:var(--text)}
+.foot-row{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:1.2rem}
+.foot a{background:linear-gradient(currentColor,currentColor) 0 100%/0 1px no-repeat;padding-bottom:.2em;transition:color .3s,background-size .45s var(--out)}
+.foot a:hover,.foot a:focus-visible{color:var(--accent);background-size:100% 1px}
+
+/* ---- Scroll reveals. Hidden states exist only with JavaScript and without a reduced-motion preference. ---- */
+@media(prefers-reduced-motion:no-preference){
+  html.js .rv{opacity:0;translate:0 2rem;transition:opacity .8s var(--d,0s),translate 1s var(--out) var(--d,0s),background-color .8s,border-color .8s}
+  html.js .rv.in{opacity:1;translate:0 0}
+  html.js .e.rv{transition:opacity .8s var(--d,0s),translate 1s var(--out) var(--d,0s),background-color .8s,border-color .35s,transform .5s var(--out),box-shadow .5s var(--out)}
+
+  /* The name rises line by line and widens from condensed to wide. */
+  html.js .name h1{font-stretch:62%;transition:font-stretch 1.3s var(--out) calc(var(--d,0s) + .1s)}
+  html.js .name.in h1{font-stretch:125%}
+  html.js .name .ln span{translate:0 135%;transition:translate 1.1s var(--out) calc(var(--d,0s) + .1s)}
+  html.js .name .ln:nth-child(2) span{transition-delay:calc(var(--d,0s) + .22s)}
+  html.js .name .ln:nth-child(n+3) span{transition-delay:calc(var(--d,0s) + .34s)}
+  html.js .name.in .ln span{translate:0 0}
+  html.js .name p,html.js .name .tag{opacity:0;transition:opacity .9s calc(var(--d,0s) + .55s)}
+  html.js .name.in p,html.js .name.in .tag{opacity:1}
+
+  /* Rows and tiles follow their card in a cascade. */
+  html.js .notes .row,html.js .tile{opacity:0;translate:-.9rem 0;transition:opacity .6s calc(var(--d,0s) + .15s + var(--i,0) * 60ms),translate .8s var(--out) calc(var(--d,0s) + .15s + var(--i,0) * 60ms),background-color .35s,color .35s}
+  html.js .tile{translate:0 .9rem}
+  html.js .in .row,html.js .in .tile{opacity:1;translate:0 0}
+}
+
+/* ---- Stacked layout: tablets in portrait and phones ---- */
+@media(max-width:900px){
+  nav.top{padding:1.1rem 1.25rem}
+  nav.top .n{font-size:.78rem}
+  .orbit{left:0;top:9%;bottom:50%}
+  .plate{left:50%;width:74%}
+  .word{top:28%;font-size:34vw}
+  .copy{left:1.25rem;right:1.25rem;width:auto;bottom:6.6rem}
+  .copy h2{font-size:clamp(2.1rem,min(8.6vw,5.4vh),4.2rem)}
+  .copy p.s{max-width:52ch}
+  .rail{left:1.25rem;right:1.25rem;bottom:1.25rem}
+  .by,.count{display:none}
+  .thesis{grid-template-columns:1fr;gap:1.25rem;padding:4rem 1.25rem}
+  .bento{padding:0 .75rem}
+  .e{grid-column:span 6}
+  .notes,.work{grid-column:span 12}
+  .foot{padding:2rem 1.25rem 1.25rem}
+}
+/* Portrait tablets have height to spare, so the plate grows. */
+@media(min-width:561px) and (max-width:900px){
+  .orbit{bottom:44%}
+  .plate{width:78%}
+}
+@media(max-width:560px){
+  .orbit{top:8%;bottom:54%}
+  .copy p.s{display:none}
+  .picker{gap:.5rem}
+  .picker button{width:2.7rem;height:2.7rem}
+  .picker .arr{width:2.3rem;height:2.3rem}
+  .bento>*{grid-column:span 12}
+  .name{min-height:0;padding-top:2.5rem}
+  .name .tag{line-height:2}
+  .me{min-height:20rem}
+  .notes .row{grid-template-columns:1fr auto;gap:.2rem 1rem}
+  .notes .row .m{grid-column:1/-1}
+  .wg{grid-template-columns:1fr}
+  .tile{min-height:0;grid-column:auto !important}
+  .sub{flex-direction:column;align-items:flex-start;gap:1.5rem;padding:1.75rem 1.5rem}
+  .foot-row{flex-direction:column}
+}
+
+/* ---- Reduced motion: no drift, no reveals, and world changes are an instant swap ---- */
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition-duration:0s !important;transition-delay:0s !important;animation:none !important}
+}

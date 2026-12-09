@@ -30,7 +30,7 @@ worlds:
     ground: '#b23f17'
     wordc: '#c44e22'
     text: '#fff2df'
-    dim: '#f6cdb0'
+    dim: '#fde3d0'
     accent: '#ffe0a3'
     on: '#4a1705'
     read: {bg: '#fbf1e4', text: '#2a1408', dim: '#8c5d43', line: 'rgba(42,20,8,.16)', accent: '#b23f17'}
@@ -40,7 +40,7 @@ worlds:
     ground: '#e9e0cd'
     wordc: '#dcd1ba'
     text: '#1b1612'
-    dim: '#73685a'
+    dim: '#6b6053'
     accent: '#8f1d1d'
     on: '#f6eee0'
     read: {bg: '#f5efe2', text: '#1b1612', dim: '#73685a', line: 'rgba(27,22,18,.16)', accent: '#8f1d1d'}
@@ -60,7 +60,137 @@ worlds:
     ground: '#c9981f'
     wordc: '#d7a936'
     text: '#1d1606'
-    dim: '#5f4d14'
+    dim: '#43350a'
     accent: '#1d1606'
     on: '#f3d98a'
     read: {bg: '#fbf4df', text: '#1d1606', dim: '#6f5d1f', line: 'rgba(29,22,6,.16)', accent: '#8a6200'}
+  the-harness-is-the-moat:
+    word: Harness
+    tag: That layer has a name
+    ground: '#d0d9bb'
+    wordc: '#c3cdac'
+    text: '#161a10'
+    dim: '#566048'
+    accent: '#a3261d'
+    on: '#fbece8'
+    read: {bg: '#f4f5ea', text: '#161a10', dim: '#626b54', line: 'rgba(22,26,16,.16)', accent: '#a3261d'}
+  the-real-ai-skill-isnt-prompting:
+    word: System
+    tag: The skill is one layer down
+    ground: '#f097ae'
+    wordc: '#f4a6ba'
+    text: '#260a14'
+    dim: '#742a40'
+    accent: '#5c1230'
+    on: '#ffe3ea'
+    read: {bg: '#fbf1f2', text: '#260a14', dim: '#845563', line: 'rgba(38,10,20,.16)', accent: '#a12a56'}
+  building-the-road-to-production-again:
+    word: Road
+    tag: The road has different traffic
+    ground: '#262524'
+    wordc: '#31302e'
+    text: '#f4f1ea'
+    dim: '#aba69c'
+    accent: '#ff8135'
+    on: '#2a1002'
+    read: {bg: '#1a1918', text: '#e9e6df', dim: '#9c978d', line: 'rgba(233,230,223,.16)', accent: '#ff8135'}
+  lead-time-is-the-wrong-half:
+    word: Clock
+    tag: Start the clock at the report
+    ground: '#bcd24a'
+    wordc: '#c8dc5f'
+    text: '#161c05'
+    dim: '#4a5a12'
+    accent: '#1d4a1c'
+    on: '#e9f5b5'
+    read: {bg: '#f7f8e6', text: '#161c05', dim: '#5d6a2a', line: 'rgba(22,28,5,.16)', accent: '#3f6212'}
+  ai-as-the-great-filter:
+    word: Filter
+    tag: AI just turned up the speed
+    ground: '#d6d4cd'
+    wordc: '#cac8c0'
+    text: '#191816'
+    dim: '#5e5c56'
+    accent: '#a2360f'
+    on: '#fbeee6'
+    read: {bg: '#f3f1eb', text: '#191816', dim: '#6a675f', line: 'rgba(25,24,22,.16)', accent: '#a2360f'}
+  experience-isnt-the-tax-identity-is:
+    word: Identity
+    tag: The variable isn't age
+    ground: '#1c4d36'
+    wordc: '#235a40'
+    text: '#f3efdf'
+    dim: '#b4cbb9'
+    accent: '#f6c6bb'
+    on: '#3a1410'
+    read: {bg: '#f5f1e4', text: '#14231b', dim: '#566b5d', line: 'rgba(20,35,27,.16)', accent: '#1c4d36'}
+  ai-will-create-more-jobs-just-not-for-everyone:
+    word: Jevons
+    tag: The paradox has a door policy
+    ground: '#f0d3cb'
+    wordc: '#e6c4bb'
+    text: '#24100f'
+    dim: '#7a5551'
+    accent: '#8c1d3c'
+    on: '#fdeeea'
+    read: {bg: '#fbf3ef', text: '#24100f', dim: '#7f5e5a', line: 'rgba(36,16,15,.16)', accent: '#8c1d3c'}
+  your-ai-first-engineering-org-probably-isnt:
+    word: Rebuilt
+    tag: Re-engineer, don't bolt on
+    ground: '#f2994f'
+    wordc: '#f6a862'
+    text: '#1f1004'
+    dim: '#623410'
+    accent: '#5a1408'
+    on: '#ffe2c2'
+    read: {bg: '#fcf2e6', text: '#1f1004', dim: '#7a5330', line: 'rgba(31,16,4,.16)', accent: '#a8510f'}
+  from-pipeline-to-nervous-system:
+    word: Reflex
+    tag: No start button anymore
+    ground: '#dcc4e1'
+    wordc: '#d0b5d6'
+    text: '#1f1023'
+    dim: '#62496a'
+    accent: '#7b1d70'
+    on: '#f8e9fa'
+    read: {bg: '#f8f2ee', text: '#1f1023', dim: '#75617a', line: 'rgba(31,16,35,.16)', accent: '#7b1d70'}
+  every-company-is-three-things-ai-just-made-that-obvious:
+    word: Layers
+    tag: Everything else is scaffolding
+    ground: '#35210f'
+    wordc: '#432b15'
+    text: '#f6ecdc'
+    dim: '#bfa98d'
+    accent: '#f1dc9a'
+    on: '#2b1d05'
+    read: {bg: '#22150a', text: '#ece2d2', dim: '#ac977c', line: 'rgba(236,226,210,.16)', accent: '#f1dc9a'}
+  pain-gets-you-in-the-door:
+    word: Curiosity
+    tag: Only one of them scales
+    ground: '#9c1c2b'
+    wordc: '#ad2736'
+    text: '#fff1e3'
+    dim: '#f3c3bd'
+    accent: '#ffd27a'
+    on: '#3d1a03'
+    read: {bg: '#fbf0e6', text: '#2a0d10', dim: '#8c5a55', line: 'rgba(42,13,16,.16)', accent: '#9c1c2b'}
+  is-saas-dead:
+    word: SaaS
+    tag: The math changed
+    ground: '#f0e1a0'
+    wordc: '#e6d58c'
+    text: '#1e1a08'
+    dim: '#6b5f2a'
+    accent: '#1d5e3c'
+    on: '#f3ecc4'
+    read: {bg: '#fbf5dc', text: '#1e1a08', dim: '#6f6430', line: 'rgba(30,26,8,.16)', accent: '#1d5e3c'}
+  coordinating-ai-agents-is-the-actual-hard-part:
+    word: Ensemble
+    tag: Constraints over capabilities
+    ground: '#171413'
+    wordc: '#221d1b'
+    text: '#f5ebe4'
+    dim: '#b3a39c'
+    accent: '#f29a8e'
+    on: '#2a0f0b'
+    read: {bg: '#100e0d', text: '#ebe2db', dim: '#a3948d', line: 'rgba(235,226,219,.16)', accent: '#f29a8e'}

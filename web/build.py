@@ -32,11 +32,11 @@ load_dotenv(Path(__file__).resolve().parent.parent / '.env')
 # ============================================================
 
 # Company names always render in their own brand color — never change without explicit consent.
-# Tribe AI: #ff7c0f is Tribe's --color-accent-orange. Their --color-brand (#65d9ee) is too close
-# to this site's own accent (#44d8f1) to read as a distinct brand mark.
+# Tribe AI: #65d9ee is Tribe's --color-brand (the blue). It replaced Tribe's accent orange
+# (#ff7c0f) on 2026-12-09 at João's request.
 BRAND_COLORS = {
     'BRIDGE IN': '#cc0000',
-    'Tribe AI': '#ff7c0f',
+    'Tribe AI': '#65d9ee',
 }
 
 # Longest name first, so a name containing another is matched whole.
@@ -1607,67 +1607,6 @@ def _articles_home_section(articles: list[dict]) -> str:
   </section>'''
 
 
-def _featured_spotlight_html(items: list[dict]) -> str:
-    """Render the featured spotlight section with auto-rotating slides.
-
-    Accepts articles (uses `hero_image`) or posts (uses first `media`).
-    """
-    if not items:
-        return ''
-    # Limit to 5 to keep dots manageable
-    items = items[:5]
-
-    slides_html = ''
-    for i, p in enumerate(items):
-        url = p['url'].lstrip('/')
-        if not url.endswith('/'):
-            url += '/'
-        tags_html = render_tags_html(p['tags'])
-        active = ' active' if i == 0 else ''
-
-        image_html = ''
-        text_only = ' spotlight-slide--text-only'
-        img_src = None
-        if p.get('hero_image'):
-            hero_fname = _webp_name(p['hero_image'])
-            img_src = f"articles/{p['year']}/{p['month']}/{p['slug']}/{hero_fname}"
-        elif p.get('media'):
-            thumb_fname = _webp_name(p['media'][0])
-            img_src = f"posts/{p['year']}/{p['month']}/{p['slug']}/media/{thumb_fname}"
-        if img_src:
-            image_html = f'<div class="spotlight-image"><img src="{img_src}" alt="" loading="lazy"></div>'
-            text_only = ''
-
-        preview_text = p.get('subtitle') or p.get('preview') or ''
-
-        slides_html += f'''<div class="spotlight-slide{active}{text_only}" data-index="{i}">
-      <div class="spotlight-content">
-        <h2 class="spotlight-title"><a href="{url}">{escape(p['title'])}</a></h2>
-        <p class="spotlight-preview">{escape(preview_text)}</p>
-        <div class="card-footer"><div class="card-tags">{tags_html}</div><div class="card-meta"><span class="card-date">{p['date']}</span><span class="card-reading-time">{p['reading_time']}</span></div></div>
-      </div>
-      {image_html}
-    </div>\n'''
-
-    dots_html = ''
-    if len(items) > 1:
-        dots = ''.join(
-            f'<button class="spotlight-dot{" active" if i == 0 else ""}" data-index="{i}" aria-label="Slide {i+1}"></button>'
-            for i in range(len(items))
-        )
-        dots_html = f'<div class="spotlight-dots">{dots}</div>'
-
-    return f'''<section class="section" aria-label="Featured writing">
-    <div class="section-title">Start Here</div>
-    <div class="spotlight-viewport">
-      <div class="spotlight-slides">
-        {slides_html}
-      </div>
-      {dots_html}
-    </div>
-  </section>'''
-
-
 def _recent_notes_html(posts: list[dict], limit: int = 6) -> str:
     """Render a compact strip of the most recent short-form posts."""
     if not posts:
@@ -1748,28 +1687,111 @@ def _newsletter_section_html() -> str:
   </section>'''
 
 
+def _home_thesis_html() -> str:
+    """Render the thesis layer of the home hero stage.
+
+    The last sentence becomes a smaller follow-up line; the sentences before
+    it are split into per-word spans so `home.js` can light them up in order
+    as the visitor scrolls.
+    """
+    thesis = (SITE.get('thesis') or '').strip()
+    if not thesis:
+        return ''
+    sentences = re.split(r'(?<=[.?!])\s+', thesis)
+    if len(sentences) > 1:
+        lead, follow = ' '.join(sentences[:-1]), sentences[-1]
+    else:
+        lead, follow = thesis, ''
+    words = ' '.join(f'<span class="w">{escape(w)}</span>' for w in lead.split())
+    follow_html = f'<p class="home-thesis-follow">{escape(follow)}</p>' if follow else ''
+    return f'''<div class="home-thesis page-container">
+      <div class="section-title">Thesis</div>
+      <p class="home-thesis-lead">{words}</p>
+      {follow_html}
+    </div>'''
+
+
+def _essay_reel_html(items: list[dict]) -> str:
+    """Render the newest articles as a sideways reel.
+
+    With scroll effects on, `home.js` pins the section and vertical scrolling
+    slides the cards past a focus line. Without JavaScript, or with reduced
+    motion, the same markup is a horizontally scrollable row.
+    """
+    if not items:
+        return ''
+    items = items[:5]
+    total = len(items)
+
+    cards_html = ''
+    for i, a in enumerate(items):
+        url = a['url'].lstrip('/')
+        if not url.endswith('/'):
+            url += '/'
+        frame_html = ''
+        if a.get('hero_image'):
+            hero_fname = _webp_name(a['hero_image'])
+            img_src = f"articles/{a['year']}/{a['month']}/{a['slug']}/{hero_fname}"
+            loading = 'eager' if i < 2 else 'lazy'
+            frame_html = (
+                f'<div class="reel-frame"><img src="{img_src}" alt="" '
+                f'loading="{loading}" decoding="async"></div>'
+            )
+        subtitle = a.get('subtitle') or a.get('preview') or ''
+        subtitle_html = f'<p class="reel-sub">{escape(subtitle)}</p>' if subtitle else ''
+        cards_html += f'''<li class="reel-card">
+        <a href="{url}" class="reel-link">
+          {frame_html}
+          <div class="reel-meta"><span>{i + 1:02d}</span><span>{a['date']}</span><span>{a['reading_time']}</span></div>
+          <h3 class="reel-title">{escape(a['title'])}</h3>
+          {subtitle_html}
+        </a>
+      </li>\n'''
+
+    # About 84svh of scroll per card keeps the slide unhurried.
+    stage_len = max(260, total * 84)
+    return f'''<section class="home-reel" id="essays" style="--reel-len: {stage_len}svh" aria-labelledby="essays-title">
+  <div class="home-reel-pin">
+    <div class="home-reel-intro">
+      <div class="section-title">Start Here</div>
+      <h2 id="essays-title">Essays</h2>
+      <p class="reel-count" aria-hidden="true"><span class="reel-now">01</span> / {total:02d}<span class="reel-bar"><span></span></span></p>
+      <a href="articles/" class="view-all">All articles &rarr;</a>
+    </div>
+    <ol class="reel-track">
+      {cards_html}
+    </ol>
+  </div>
+</section>'''
+
+
+# Turns scroll effects on before first paint, and off again if home.js never
+# starts, so the pinned layout can't strand hidden content.
+_HOME_SCROLL_GATE = (
+    '<script>(function(){var d=document.documentElement;'
+    'if(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)return;'
+    'd.classList.add("js-scroll");'
+    'setTimeout(function(){if(!window.__homeReady)d.classList.remove("js-scroll");},4000);'
+    '})();</script>'
+)
+
+
 def generate_home(posts: list[dict], articles: Optional[list[dict]] = None) -> str:
     """Generate the home page HTML."""
     all_articles = articles or []
     articles_by_date = sorted(all_articles, key=lambda a: a['date'], reverse=True)
-    # Spotlight the 5 newest articles (rotating carousel).
-    spotlight_articles = articles_by_date[:5]
-
-    # Thesis text for the hero
-    thesis_html = ''
-    thesis_text = SITE.get('thesis', '')
-    if thesis_text:
-        # Allow natural line break after first sentence for readability
-        thesis_escaped = escape(thesis_text)
-        thesis_escaped = thesis_escaped.replace('when you do.', 'when you do.<br>', 1)
-        thesis_html = f'<p class="hero-thesis">{thesis_escaped}</p>'
+    # The reel carries the 5 newest articles.
+    reel_articles = articles_by_date[:5]
 
     proof_text = SITE.get('hero_proof', '')
     proof_html = (
         f'<p class="hero-proof">{style_brands(escape(proof_text))}</p>' if proof_text else ''
     )
 
-    home_script = f'<script src="js/home.js?v={_HOME_JS_VER}" defer></script>'
+    home_script = (
+        f'{_HOME_SCROLL_GATE}'
+        f'<script src="js/home.js?v={_HOME_JS_VER}" defer></script>'
+    )
 
     return f'''{head_html("Home", depth=0, description=SITE_DESCRIPTION, extra_head=home_script, canonical_path='/')}
 <body>
@@ -1778,25 +1800,33 @@ def generate_home(posts: list[dict], articles: Optional[list[dict]] = None) -> s
 
 <canvas id="hero-canvas" aria-hidden="true"></canvas>
 
-<div class="hero-fullscreen">
-  <div class="hero-fullscreen-content page-container">
-    <h1>{escape(SITE['hero_title'])}</h1>
-    {proof_html}
-    {_home_hero_stats_html()}
-    {thesis_html}
-    {_hero_links_html()}
+<section class="home-stage" aria-label="Introduction">
+  <div class="home-stage-pin">
+    <div class="home-intro page-container">
+      <h1>{escape(SITE['hero_title'])}</h1>
+      {proof_html}
+      {_home_hero_stats_html()}
+      {_hero_links_html()}
+    </div>
+    {_home_thesis_html()}
+    <div class="home-hud page-container" aria-hidden="true">
+      <span class="home-hud-cue">Scroll</span>
+      <span class="home-hud-read"><span class="hud-nodes"></span><span class="hud-order"></span></span>
+    </div>
   </div>
-</div>
+</section>
+
+{_essay_reel_html(reel_articles)}
 
 <div class="page-container">
-  {_featured_spotlight_html(spotlight_articles)}
-
   {_recent_notes_html(posts)}
 
   {_topics_home_html(posts, SITE.get('topics', []))}
 
   {_newsletter_section_html()}
 </div>
+
+<div class="home-wordmark" aria-hidden="true"><span>{escape(SITE['hero_title'])}</span></div>
 
 {footer_html()}
 </body>

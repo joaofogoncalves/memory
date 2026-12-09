@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>E: Diorama</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..600&family=Space+Grotesk:wght@400;500;700&family=Instrument+Serif:ital@0;1&display=swap">
+<style>*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html{-webkit-font-smoothing:antialiased;font-size:17px}
+img{display:block;max-width:100%}a{color:inherit;text-decoration:none}
+
+:root{--ink:#0b0806;--text:#f4ecdf;--dim:#ab9f8e;--line:rgba(244,236,223,.15);--accent:#f0a13c;
+--serif:'Instrument Serif',Georgia,serif;--sans:'Inter',system-ui,sans-serif;--mono:'JetBrains Mono',monospace}
+html,body{background:var(--ink);color:var(--text)}
+body{font-family:var(--sans);line-height:1.55;overflow-x:clip}
+.m{font-family:var(--mono);font-size:.68rem;letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
+.m b{color:var(--accent);font-weight:400}
+.pill{display:inline-block;font-family:var(--mono);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;border:1px solid var(--text);border-radius:999px;padding:.72rem 1.4rem}
+.pill.fill{background:var(--text);color:var(--ink)}
+nav.top{position:fixed;inset:0 0 auto;z-index:50;display:flex;justify-content:space-between;align-items:center;padding:1.4rem 3rem;background:linear-gradient(180deg,rgba(11,8,6,.7),rgba(11,8,6,0))}
+nav.top .n{font-family:var(--serif);font-size:1.5rem}
+nav.top div{display:flex;gap:2rem;align-items:center}
+nav.top a.l{font-family:var(--mono);font-size:.7rem;letter-spacing:.14em;text-transform:uppercase}
+.stage{position:relative;height:430svh}
+.pin{position:sticky;top:0;height:100svh;overflow:hidden;background:#1a0f08}
+.ly{position:absolute;inset:0;will-change:transform;transform-origin:50% 62%}
+.ly img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%}
+.shade{position:absolute;inset:0;background:var(--ink);opacity:0;pointer-events:none}
+.vig{position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 45%,rgba(11,8,6,0) 45%,rgba(11,8,6,.7) 100%),linear-gradient(180deg,rgba(11,8,6,.35),rgba(11,8,6,0) 30%);pointer-events:none}
+.foot{position:absolute;left:0;right:0;bottom:0;height:46vh;background:linear-gradient(0deg,rgba(11,8,6,.88),rgba(11,8,6,0));pointer-events:none;z-index:7}
+.glow{position:absolute;left:-6vw;top:-8vh;width:66vw;height:66vh;background:radial-gradient(closest-side,rgba(11,8,6,.78),rgba(11,8,6,0));pointer-events:none}
+.name{position:absolute;left:8.5vw;top:13vh;font-family:var(--serif);font-weight:400;font-size:clamp(3.4rem,10.5vw,11rem);line-height:.82;letter-spacing:-.035em;will-change:transform,opacity;text-shadow:0 2px 40px rgba(11,8,6,.55)}
+.name em{color:var(--accent)}
+.lede{position:absolute;left:3rem;bottom:2.6rem;max-width:30rem;z-index:8}
+.lede p{font-size:1.05rem;color:#e6dccb;margin:.7rem 0 0;text-shadow:0 1px 18px rgba(11,8,6,.9)}
+.cue{position:absolute;right:3rem;bottom:2.6rem;z-index:8}
+.thesis{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 6vw;opacity:0;z-index:7}
+.thesis .q{font-family:var(--serif);font-size:clamp(2.2rem,5.6vw,5.6rem);line-height:.98;letter-spacing:-.025em;max-width:16em;margin:1.4rem 0}
+.thesis .q span{opacity:.18}
+.thesis .f{color:#d9cfbf;font-size:1.15rem;max-width:44ch;opacity:0}
+.apron{position:absolute;left:0;right:0;top:100%;height:120vh;background:var(--ink)}
+.sec{padding:6rem 3rem 2rem;display:flex;justify-content:space-between;align-items:end}
+.sec h2{font-family:var(--serif);font-weight:400;font-size:clamp(3rem,7vw,6.5rem);line-height:.9;letter-spacing:-.03em}
+.sec h2 em{color:var(--accent)}
+.feat{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);border-top:1px solid var(--line)}
+.feat.flip{grid-template-columns:minmax(0,1fr) minmax(0,1.55fr)}.feat.flip .fi{order:2}
+.fi{overflow:hidden;position:relative;aspect-ratio:16/10}
+.fi img{position:absolute;left:0;top:-9%;width:100%;height:118%;object-fit:cover;will-change:transform}
+.ft{padding:3.5rem 3rem;display:flex;flex-direction:column;justify-content:flex-end}
+.ft .num{font-family:var(--serif);font-style:italic;font-size:5rem;line-height:1;color:var(--accent);margin-bottom:auto}
+.ft h3{font-family:var(--serif);font-weight:400;font-size:clamp(2rem,3.6vw,3.5rem);line-height:.98;letter-spacing:-.02em;margin:1rem 0}
+.ft p{color:#d2c8b8;max-width:42ch;margin-bottom:1.75rem}
+.strip{display:grid;grid-template-columns:repeat(2,1fr);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.strip a{position:relative;aspect-ratio:16/9;overflow:hidden;display:block}.strip a+a{border-left:1px solid var(--line)}
+.strip img{position:absolute;left:0;top:-9%;width:100%;height:118%;object-fit:cover}
+.strip a::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,8,6,0) 35%,rgba(11,8,6,.92) 100%)}
+.strip div{position:absolute;left:2rem;right:2rem;bottom:1.75rem;z-index:2}
+.strip h4{font-family:var(--serif);font-weight:400;font-size:2.1rem;line-height:1;margin-top:.6rem}
+.notes{padding:0 3rem 5rem}
+.ng{display:grid;grid-template-columns:repeat(2,1fr);column-gap:4rem}
+.ng a{display:block;padding:1.5rem 0;border-top:1px solid var(--line)}
+.ng a p{font-family:var(--serif);font-size:1.55rem;line-height:1.15;margin-top:.5rem}
+.sub{padding:7rem 3rem;text-align:center;border-top:1px solid var(--line)}
+.sub h6{font-family:var(--serif);font-weight:400;font-size:clamp(3rem,8vw,8rem);line-height:.9;letter-spacing:-.03em}
+.sub h6 em{color:var(--accent)}
+.sub p{color:var(--dim);margin:1.25rem auto 2rem;max-width:40ch}
+footer{display:flex;justify-content:space-between;padding:1.5rem 3rem;border-top:1px solid var(--line)}
+@media(max-width:800px){nav.top{padding:1.1rem 1.25rem}nav.top a.l{display:none}
+.ly img{object-position:56% 50%}.name{left:1.25rem;top:14vh;font-size:19vw}.lede{left:1.25rem;right:1.25rem;bottom:1.5rem}.cue{display:none}
+.sec{padding:4rem 1.25rem 1.5rem}.feat,.feat.flip{grid-template-columns:1fr}.feat.flip .fi{order:0}.ft{padding:2rem 1.25rem 2.5rem}
+.ft .num{font-size:3rem;margin-bottom:1rem}.strip,.ng{grid-template-columns:1fr}.strip a+a{border-left:0;border-top:1px solid var(--line)}
+.notes{padding:0 1.25rem 3rem}.sub{padding:4rem 1.25rem}footer{padding:1.25rem}}
+</style></head><body>
+<nav class="top"><a class="n" href="./">João Gonçalves</a><div><a class="l" href="../about/">About</a><a class="l" href="../work/">Work</a><a class="l" href="../articles/">Articles</a><a class="l" href="../posts/">Posts</a><a class="l" href="../now/">Now</a><a class="pill fill" href="https://joaofogoncalves.substack.com/subscribe">Subscribe</a></div></nav>
+<section class="stage" aria-label="Introduction"><div class="pin">
+  <div class="ly" data-l="hall"><img src="assets/scene-hall.webp" alt=""></div>
+  <div class="shade"></div>
+  <div class="ly" data-l="turbine"><img src="assets/scene-turbine.webp" alt=""></div>
+  <div class="glow"></div>
+  <h1 class="name">João<br><em>Gonçalves</em></h1>
+  <div class="ly" data-l="gantry"><img src="assets/scene-gantry.webp" alt=""></div>
+  <div class="ly" data-l="frame"><img src="assets/scene-frame.webp" alt=""></div>
+  <div class="vig"></div><div class="foot"></div>
+  <div class="lede"><span class="m"><b>Lisbon</b> · Forward Deployed AI Product Engineer at Tribe AI</span><p>I build production AI systems with enterprise teams. Now a Forward Deployed AI Product Engineer at Tribe AI, after running a 14-agent orchestration that shipped full-stack features end to end.</p></div>
+  <span class="m cue">Scroll to step inside ↓</span>
+  <div class="thesis"><span class="m"><b>Thesis</b></span><p class="q"><span>Everyone&#x27;s</span> <span>optimizing</span> <span>for</span> <span>speed.</span> <span>The</span> <span>more</span> <span>interesting</span> <span>question</span> <span>is</span> <span>what</span> <span>gets</span> <span>lost</span> <span>when</span> <span>you</span> <span>do.</span></p><p class="f">I write about the engineering judgment AI can&#x27;t replace, and the parts it already has.</p></div>
+  <div class="apron"></div>
+</div></section>
+<div class="sec"><h2>The <em>essays</em></h2><a class="pill" href="../articles/">All articles</a></div>
+<section class="feat"><a class="fi" href="../articles/2026/12/07-the-nurse-is-harder-to-replace-than-the-neurosurgeon/"><img class="drift" src="../articles/2026/12/07-the-nurse-is-harder-to-replace-than-the-neurosurgeon/media/hero.webp" alt=""></a><div class="ft"><span class="num">01</span><span class="m">7 Dec 2026 · 12 min read</span><h3>The Nurse Is Harder to Replace Than the Neurosurgeon</h3><p>Four things keep a human in a job. Most &quot;safe from AI&quot; lists only ask whether a model can do the tasks.</p><div><a class="pill" href="../articles/2026/12/07-the-nurse-is-harder-to-replace-than-the-neurosurgeon/">Read the essay</a></div></div></section><section class="feat flip"><a class="fi" href="../articles/2026/07/15-i-offboarded-myself-with-ai/"><img class="drift" src="../articles/2026/07/15-i-offboarded-myself-with-ai/media/hero.webp" alt=""></a><div class="ft"><span class="num">02</span><span class="m">15 Jul 2026 · 14 min read</span><h3>I Offboarded Myself With AI. The Writing Was the Easy Part.</h3><p>Two weeks to hand over an engineering lead&#x27;s head: one orchestrator model, fleets of Sonnet scouts, and every place the transfer still ran through me.</p><div><a class="pill" href="../articles/2026/07/15-i-offboarded-myself-with-ai/">Read the essay</a></div></div></section><section class="feat"><a class="fi" href="../articles/2026/06/28-two-features-one-contract/"><img class="drift" src="../articles/2026/06/28-two-features-one-contract/media/hero.webp" alt=""></a><div class="ft"><span class="num">03</span><span class="m">28 Jun 2026 · 12 min read</span><h3>Two Features, One Contract</h3><p>BridgePort 3.0 shipped a Terraform provider and an MCP server. Most of the work went into the API contract they both depend on.</p><div><a class="pill" href="../articles/2026/06/28-two-features-one-contract/">Read the essay</a></div></div></section>
+<section class="strip"><a href="../articles/2026/06/14-the-moat-that-walks-out-the-door/"><img class="drift" src="../articles/2026/06/14-the-moat-that-walks-out-the-door/media/hero.webp" alt=""><div><span class="m"><b>04</b> · 14 Jun 2026 · 12 min read</span><h4>The Moat That Walks Out the Door</h4></div></a><a href="../articles/2026/06/11-rent-the-loop-build-the-moat/"><img class="drift" src="../articles/2026/06/11-rent-the-loop-build-the-moat/media/hero.webp" alt=""><div><span class="m"><b>05</b> · 11 Jun 2026 · 8 min read</span><h4>Rent the Loop, Build the Moat</h4></div></a></section>
+<div class="sec"><h2>Recent <em>notes</em></h2><a class="pill" href="../posts/">All posts</a></div>
+<section class="notes"><div class="ng"><a href="../posts/2026/12/07-the-nurse-is-the-only-one/"><span class="m">7 Dec 2026</span><p>The nurse is the only one of the 22 jobs I scored with no pillar below 7.</p></a><a href="../posts/2026/12/04-fde-culture-not-title/"><span class="m">4 Dec 2026</span><p>Forward-deployed engineers at most companies are &quot;usually a negative signal at this point,&quot; Sam Jones said this week.</p></a><a href="../posts/2026/12/03-post-quantum-already-hybrid/"><span class="m">3 Dec 2026</span><p>73% of human connections to Cloudflare already use a hybrid key agreement that pairs classical X25519 with ML-KEM.</p></a><a href="../posts/2026/12/02-models-surpassed-engineers/"><span class="m">2 Dec 2026</span><p>Four engineers I respect said in the last few days that a model now beats them at their own speciality.</p></a><a href="../posts/2026/11/25-ascii-mmorpg-artist/"><span class="m">25 Nov 2026</span><p>&quot;I&#x27;m not a coder at all, I&#x27;m an artist, so Claude handles all the code,&quot; Ansenjeo wrote.</p></a><a href="../posts/2026/11/24-mailroom-sit-with-the-work/"><span class="m">24 Nov 2026</span><p>A mailroom step that took five minutes per letter became two API calls after a senior developer sat and watched the work.</p></a></div></section>
+<section class="sub"><h6>Stay in the <em>loop</em></h6>
+  <p>Writing about engineering leadership, AI, and the craft of building software.</p><a class="pill fill" href="https://joaofogoncalves.substack.com/subscribe">Subscribe</a></section>
+<footer><span class="m">João Gonçalves · Lisbon</span><span class="m">LinkedIn · GitHub · X · Substack · RSS</span></footer>
+<script>
+const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),range=(v,a,b)=>clamp((v-a)/(b-a)),lerp=(a,b,t)=>a+(b-a)*t,
+ease=t=>1-Math.pow(1-t,3),smooth=t=>t*t*(3-2*t);
+const subs=[];const onFrame=f=>subs.push(f);
+(function loop(t){for(const f of subs)f(t);requestAnimationFrame(loop)})(0);
+function drive(sec,render){let last=-1;onFrame(()=>{const r=sec.getBoundingClientRect(),vh=innerHeight;
+if(r.bottom<0||r.top>vh)return;const p=clamp(-r.top/Math.max(1,r.height-vh));if(Math.abs(p-last)<.00005)return;last=p;render(p)})}
+const mouse={x:0,y:0,tx:0,ty:0};
+addEventListener('pointermove',e=>{mouse.tx=(e.clientX/innerWidth)*2-1;mouse.ty=(e.clientY/innerHeight)*2-1});
+onFrame(()=>{mouse.x+=(mouse.tx-mouse.x)*.06;mouse.y+=(mouse.ty-mouse.y)*.06});
+
+const stage=document.querySelector('.stage'),L={};stage.querySelectorAll('[data-l]').forEach(el=>L[el.dataset.l]=el);
+const name=stage.querySelector('.name'),lede=stage.querySelector('.lede'),cue=stage.querySelector('.cue'),shade=stage.querySelector('.shade'),
+glow=stage.querySelector('.glow'),foot=stage.querySelector('.foot'),th=stage.querySelector('.thesis'),ws=[...th.querySelectorAll('.q span')],fol=th.querySelector('.f');
+// Depth per layer: how far it shifts with the pointer and how hard the push-in scales it.
+const D={hall:[8,1.06,1.22,0],turbine:[16,1.0,1.55,-4],gantry:[28,1.0,2.3,16],frame:[46,1.04,3.6,0]};
+let P=0;
+// 0.00-0.34 camera pushes in: near layers scale fastest and leave the frame
+// 0.00-0.22 name holds in the stack, then lifts away
+// 0.30-0.44 hall dims, thesis arrives   0.38-0.72 words light up   0.72-0.84 follow-up line
+// 0.88-1.00 everything lifts; the apron hands off to the page
+function render(){const p=P,push=ease(range(p,0,.5)),exit=range(p,.88,1);
+for(const k in D){const[m,s0,s1,dy]=D[k];const s=lerp(s0,s1,push);
+L[k].style.transform='translate3d('+(-mouse.x*m)+'px,'+(-mouse.y*m*.6+dy*push*innerHeight/100-exit*innerHeight*(k==='hall'?.25:.6))+'px,0) scale('+s+')';}
+L.frame.style.opacity=String(1-range(p,.18,.36));L.gantry.style.opacity=String(1-range(p,.3,.46));
+const out=smooth(range(p,.1,.26));name.style.opacity=String(1-out);
+name.style.transform='translate3d('+(-mouse.x*22)+'px,'+(-mouse.y*14-out*12*innerHeight/100)+'px,0) scale('+lerp(1,1.12,push)+')';
+lede.style.opacity=String(1-range(p,.04,.14));cue.style.opacity=String(1-range(p,0,.05));
+const dim=smooth(range(p,.28,.46));shade.style.opacity=String(.72*dim);L.turbine.style.filter=dim>0?'brightness('+lerp(1,.42,dim)+')':'';
+glow.style.opacity=String(1-out);foot.style.opacity=String(1-range(p,.04,.16));
+const arr=ease(range(p,.3,.44));th.style.opacity=String(arr*(1-exit));th.style.transform='translate3d(0,'+((1-arr)*40-exit*120)+'px,0)';
+const lit=range(p,.38,.72)*ws.length;ws.forEach((w,i)=>w.style.opacity=String(.18+.82*clamp(lit-i)));
+fol.style.opacity=String(range(p,.72,.84));}
+onFrame(()=>{const r=stage.getBoundingClientRect();if(r.bottom<0)return;P=clamp(-r.top/Math.max(1,r.height-innerHeight));render();
+});
+onFrame(()=>{for(const im of document.querySelectorAll('.drift')){const r=im.parentElement.getBoundingClientRect();if(r.bottom<0||r.top>innerHeight)continue;
+im.style.transform='translate3d(0,'+(((r.top+r.height/2)/innerHeight-.5)*-8)+'%,0)';}});
+</script></body></html>

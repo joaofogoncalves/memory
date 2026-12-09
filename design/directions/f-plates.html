@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>F: Plates</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..600&family=Space+Grotesk:wght@400;500;700&family=Instrument+Serif:ital@0;1&display=swap">
+<style>*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html{-webkit-font-smoothing:antialiased;font-size:17px}
+img{display:block;max-width:100%}a{color:inherit;text-decoration:none}
+
+:root{--ground:#16231b;--wordc:#1e3226;--text:#f2ebda;--dim:#9db0a1;--accent:#f0b354;--on:#1a1408;
+--panel:color-mix(in srgb,var(--text) 6%,var(--ground));--line:color-mix(in srgb,var(--text) 18%,transparent);
+--disp:'Archivo',system-ui,sans-serif;--serif:'Instrument Serif',Georgia,serif;--sans:'Inter',system-ui,sans-serif;--mono:'JetBrains Mono',monospace}
+html,body{background:var(--ground);color:var(--text);transition:background-color .8s cubic-bezier(.65,0,.35,1),color .8s}
+body{font-family:var(--sans);line-height:1.5;overflow-x:clip}
+.m{font-family:var(--mono);font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);transition:color .8s}
+.m b{color:var(--accent);font-weight:500}
+.pill{display:inline-block;font-family:var(--mono);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;border:1px solid var(--text);border-radius:999px;padding:.72rem 1.4rem;transition:all .5s}
+.pill.fill{background:var(--accent);border-color:var(--accent);color:var(--on)}
+nav.top{position:absolute;inset:0 0 auto;z-index:20;display:flex;justify-content:space-between;align-items:center;padding:1.4rem 3rem}
+nav.top .n{font-family:var(--disp);font-stretch:125%;font-weight:900;font-size:1.05rem;letter-spacing:-.02em;text-transform:uppercase}
+nav.top div{display:flex;gap:2rem;align-items:center}
+nav.top a.l{font-family:var(--mono);font-size:.7rem;letter-spacing:.14em;text-transform:uppercase}
+.mbtn{all:unset;cursor:pointer;width:2.9rem;height:2.9rem;border-radius:50%;border:1px solid currentColor;display:grid;place-items:center;transition:background .3s,color .3s}.mbtn:hover{background:var(--text);color:var(--ground)}.mbtn:focus-visible{outline:2px solid var(--accent);outline-offset:3px}.menu{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;background:var(--accent);color:var(--on);padding:1.4rem 3rem 1.75rem;clip-path:circle(0 at calc(100% - 4.45rem) 2.85rem);visibility:hidden;transition:clip-path .75s cubic-bezier(.65,0,.35,1),visibility 0s .75s,background-color .8s}.menu.open{clip-path:circle(150% at calc(100% - 4.45rem) 2.85rem);visibility:visible;transition:clip-path .75s cubic-bezier(.65,0,.35,1),visibility 0s,background-color .8s}.menu-top{display:flex;justify-content:space-between;align-items:center}.menu .n{font-family:var(--disp);font-stretch:125%;font-weight:900;font-size:1.05rem;letter-spacing:-.02em;text-transform:uppercase}.menu .mbtn:hover{background:var(--on);color:var(--accent)}.menu-list{flex:1;display:flex;flex-direction:column;justify-content:center}.menu-list a{display:grid;grid-template-columns:4rem 1fr;align-items:baseline;border-top:1px solid color-mix(in srgb,var(--on) 28%,transparent);padding:.35rem 0}.menu-list a:last-child{border-bottom:1px solid color-mix(in srgb,var(--on) 28%,transparent)}.menu-list .m{color:var(--on);opacity:.7}.menu-list .t{font-family:var(--disp);font-stretch:125%;font-weight:900;text-transform:uppercase;font-size:clamp(2.4rem,10.4vh,6.8rem);line-height:.98;letter-spacing:-.045em;transition:translate .45s cubic-bezier(.16,1,.3,1),color .3s;-webkit-text-stroke:1.5px var(--on)}.menu-list a:hover .t,.menu-list a:focus-visible .t{translate:1.5rem 0;color:transparent}.menu-foot{display:flex;justify-content:space-between;font-family:var(--mono);font-size:.68rem;letter-spacing:.14em;text-transform:uppercase}body.menu-open{overflow:hidden}@media(max-width:800px){.menu{padding:1.1rem 1.25rem 1.25rem;clip-path:circle(0 at calc(100% - 2.7rem) 2.55rem)}.menu.open{clip-path:circle(150% at calc(100% - 2.7rem) 2.55rem)}.menu-list a{grid-template-columns:2.6rem 1fr}.menu-list .t{font-size:clamp(1.8rem,9.4vw,3.2rem)}.menu .n{font-size:.78rem}}.hero{position:relative;height:100svh;min-height:700px;overflow:hidden}
+.world{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .6s}
+.world.on{opacity:1;pointer-events:auto}
+.word{position:absolute;left:-1.5vw;top:50%;transform:translate3d(0,calc(-54% + var(--sy,0) * .22px),0);font-family:var(--disp);font-stretch:125%;font-weight:900;font-size:25vw;line-height:.8;letter-spacing:-.05em;text-transform:uppercase;white-space:nowrap;color:var(--wordc);transition:color .8s;user-select:none}
+.orbit{position:absolute;left:36%;right:0;top:9%;bottom:13%}
+.obj{position:absolute;left:50%;top:50%;height:84%;width:auto;max-width:none;z-index:3;transform:translate3d(calc(-50% + var(--mx,0) * -14px),calc(-50% + var(--my,0) * -10px + var(--sy,0) * -.12px),0) scale(.9);opacity:0;transition:opacity .7s,scale .9s cubic-bezier(.16,1,.3,1);filter:drop-shadow(0 40px 50px rgba(0,0,0,.35))}
+.world.on .obj{opacity:1;scale:1.11;animation:bob 7s ease-in-out infinite}
+@keyframes bob{50%{translate:0 -14px;rotate:1.2deg}}
+.sp{position:absolute;z-index:2;translate:-50% -50%;transform:translate3d(calc(var(--mx,0) * var(--k) * -26px),calc(var(--my,0) * var(--k) * -20px + var(--sy,0) * var(--k) * -.3px),0) rotate(var(--r));opacity:0;transition:opacity .9s var(--dl,0s)}
+.world.on .sp{opacity:1}
+.sp.near{z-index:4;filter:blur(5px)}.sp.far{filter:blur(1.5px)}
+.copy{position:absolute;left:3rem;bottom:8.2rem;width:min(34rem,40vw);z-index:6}
+.copy h1{font-family:var(--serif);font-weight:400;font-size:clamp(2.6rem,5.2vw,5.2rem);line-height:.94;letter-spacing:-.025em;margin:1rem 0 1.2rem}
+.copy .tag{font-family:var(--disp);font-stretch:112%;font-weight:800;text-transform:uppercase;font-size:.95rem;letter-spacing:.01em;color:var(--accent);margin-bottom:.8rem}
+.copy p.s{font-size:1.02rem;color:color-mix(in srgb,var(--text) 82%,var(--ground));max-width:42ch;margin-bottom:1.6rem}
+.copy .row{display:flex;gap:.7rem;flex-wrap:wrap}
+.rail{position:absolute;left:3rem;right:3rem;bottom:2rem;z-index:10;display:flex;justify-content:space-between;align-items:center}
+.picker{display:flex;align-items:center;gap:.8rem}
+.picker button{all:unset;cursor:pointer;width:3.4rem;height:3.4rem;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;transition:border-color .4s,background .4s}
+.picker button{overflow:hidden}.picker button img{width:100%;height:100%;object-fit:cover}.plate{position:absolute;left:55%;top:49%;width:66%;aspect-ratio:16/10;border-radius:18px;overflow:hidden;z-index:3;transform:translate3d(calc(-50% + var(--mx,0) * -16px),calc(-50% + var(--my,0) * -12px + var(--sy,0) * -.12px),0) rotate(-2.2deg) scale(.92);opacity:0;transition:opacity .7s,scale .9s cubic-bezier(.16,1,.3,1),rotate .9s cubic-bezier(.16,1,.3,1);box-shadow:0 50px 90px rgba(0,0,0,.42),0 0 0 1px rgba(255,255,255,.08)}.world.on .plate{opacity:1;scale:1}.tribe{background:#65d9ee;color:#07404f;padding:.15em .5em;border-radius:4px;font-weight:500}.plate img{width:100%;height:100%;object-fit:cover;transform:translate3d(calc(var(--mx,0) * 14px),calc(var(--my,0) * 10px),0) scale(1.1)}.plate.layered .pl{position:absolute;inset:0;transform:translate3d(calc(var(--mx,0) * var(--k) * 16px),calc(var(--my,0) * var(--k) * 11px),0) scale(1.14)}.plate.layered .pl:nth-child(2){animation:sway 9s ease-in-out infinite}@keyframes sway{50%{translate:.35% 0}}.lamp{position:absolute;left:28%;top:16%;width:30%;height:62%;background:radial-gradient(closest-side,rgba(255,176,84,.34),rgba(255,176,84,0));mix-blend-mode:screen;animation:lamp 5.5s ease-in-out infinite;pointer-events:none}@keyframes lamp{0%,100%{opacity:.55}38%{opacity:1}46%{opacity:.7}60%{opacity:.95}}body.noscatter .sp{display:none}@media(prefers-reduced-motion:reduce){.plate.layered .pl,.lamp,.world.on .obj{animation:none}}
+.picker button.on{border-color:var(--text);background:color-mix(in srgb,var(--text) 12%,transparent)}
+.picker .arr{width:2.6rem;height:2.6rem;font-family:var(--mono);font-size:.9rem;color:var(--text)}
+.count{display:flex;align-items:center;gap:.8rem;margin-left:1rem}
+.count i{display:block;width:7rem;height:1px;background:var(--line);position:relative}
+.count i::after{content:'';position:absolute;inset:0;background:var(--text);transform-origin:left;transform:scaleX(var(--prog,.2));transition:transform .6s}
+.by{text-align:right;max-width:21rem}
+.by h2{font-family:var(--serif);font-weight:400;font-size:1.7rem;line-height:1;margin:.3rem 0 0}
+.marq{border-top:1px solid var(--line);border-bottom:1px solid var(--line);overflow:hidden;white-space:nowrap;padding:1.1rem 0}
+.marq div{display:inline-block;font-family:var(--disp);font-stretch:125%;font-weight:900;font-size:clamp(3rem,7vw,6.4rem);line-height:1;letter-spacing:-.04em;text-transform:uppercase;transform:translate3d(calc(var(--sy,0) * -.35px),0,0)}
+.marq span{color:transparent;-webkit-text-stroke:1.5px var(--text)}.marq b{color:var(--accent);font-weight:900}
+.thesis{display:grid;grid-template-columns:10rem 1.4fr 1fr;gap:3rem;padding:6.5rem 3rem;align-items:start}
+.thesis .q{font-family:var(--serif);font-style:italic;font-size:clamp(2rem,3.9vw,3.7rem);line-height:1;letter-spacing:-.02em;text-wrap:balance}
+.thesis .q em{font-style:normal;color:var(--accent)}
+.thesis .p{color:var(--dim);font-size:1rem}
+.bento{display:grid;grid-template-columns:repeat(12,1fr);gap:10px;padding:0 1.5rem}
+.c{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:1.5rem;position:relative;overflow:hidden;display:flex;flex-direction:column;transition:background .8s,border-color .8s}
+.c .tag{margin-bottom:auto;padding-bottom:1.25rem}
+.name{grid-column:span 8;min-height:24rem;justify-content:flex-end}
+.name h3{font-family:var(--disp);font-stretch:125%;font-weight:900;text-transform:uppercase;font-size:clamp(2.6rem,7.4vw,6.6rem);line-height:.84;letter-spacing:-.05em}
+.name p{font-size:1.12rem;line-height:1.45;max-width:46ch;color:color-mix(in srgb,var(--text) 80%,var(--ground));margin-top:1.6rem}
+.me{grid-column:span 4;padding:0;background:var(--accent)}
+.me img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 18%;filter:grayscale(1) contrast(1.2);mix-blend-mode:multiply}
+.e{grid-column:span 3;padding:0}
+.e .th{aspect-ratio:16/11;position:relative;overflow:hidden}
+.e .th img{position:absolute;left:0;top:-10%;width:100%;height:120%;object-fit:cover}
+.e .in{padding:1.1rem 1.25rem 1.3rem}
+.e h4{font-family:var(--serif);font-weight:400;font-size:1.55rem;line-height:1.02;margin-top:.5rem}
+.notes{grid-column:span 7;padding:0}.work{grid-column:span 5;padding:0}
+.hd{display:flex;justify-content:space-between;gap:1rem;padding:1rem 1.4rem;border-bottom:1px solid var(--line)}.hd a{white-space:nowrap}
+.notes a{display:grid;grid-template-columns:6.5rem 1fr;gap:1rem;padding:.8rem 1.4rem;border-bottom:1px solid var(--line);font-size:.93rem}
+.notes a:last-child{border-bottom:0}
+.wg{display:grid;grid-template-columns:1fr 1fr;flex:1}
+.wg a{padding:1.1rem 1.4rem;border-right:1px solid var(--line);border-bottom:1px solid var(--line);display:flex;flex-direction:column;justify-content:space-between;gap:1.5rem}
+.wg a:nth-child(2n){border-right:0}.wg a:nth-last-child(-n+2){border-bottom:0}
+.wg h4{font-family:var(--disp);font-stretch:112%;font-weight:800;font-size:1.3rem;letter-spacing:-.02em;text-transform:uppercase}
+.sub{grid-column:span 12;background:var(--accent);border-color:var(--accent);color:var(--on);flex-direction:row;justify-content:space-between;align-items:end;padding:2.25rem}
+.sub h4{font-family:var(--disp);font-stretch:125%;font-weight:900;text-transform:uppercase;font-size:clamp(2.6rem,7vw,6.4rem);line-height:.84;letter-spacing:-.05em}
+.sub a{font-family:var(--mono);font-size:.76rem;letter-spacing:.12em;text-transform:uppercase;background:var(--on);color:var(--accent);padding:.9rem 1.6rem;border-radius:999px}
+footer{display:flex;justify-content:space-between;padding:1.5rem 3rem}
+@media(max-width:800px){nav.top{padding:1.1rem 1.25rem}nav.top a.l{display:none}nav.top .n{font-size:.78rem}
+.orbit{left:0;right:0;top:9%;bottom:50%}.plate{left:50%;width:74%}.obj{height:96%}.word{top:28%;font-size:34vw}
+.copy{left:1.25rem;right:1.25rem;width:auto;bottom:6.6rem}.copy p.s{display:none}
+.rail{left:1.25rem;right:1.25rem;bottom:1.25rem}.by,.count{display:none}
+.thesis{grid-template-columns:1fr;gap:1.25rem;padding:4rem 1.25rem}.bento{padding:0 .75rem}.bento>*{grid-column:span 12 !important}
+.me{min-height:20rem}.name{min-height:0;padding-top:2.5rem}.notes a{grid-template-columns:1fr;gap:.2rem}.wg{grid-template-columns:1fr}
+.sub{flex-direction:column;align-items:flex-start;gap:1.5rem}footer{padding:1.25rem}}
+</style></head><body><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
+<nav class="top"><a class="n" href="./">João Gonçalves</a><button class="mbtn" id="menu-open" aria-label="Open menu" aria-expanded="false" aria-controls="menu"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 7h14M3 13h14"/></svg></button></nav>
+<div class="menu" id="menu" role="dialog" aria-modal="true" aria-label="Menu"><div class="menu-top"><a class="n" href="./">João Gonçalves</a><button class="mbtn" id="menu-close" aria-label="Close menu"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4.5 4.5l11 11M15.5 4.5l-11 11"/></svg></button></div><nav class="menu-list" aria-label="Site"><a href="../about/"><span class="m">01</span><span class="t">About</span></a><a href="../work/"><span class="m">02</span><span class="t">Work</span></a><a href="../articles/"><span class="m">03</span><span class="t">Articles</span></a><a href="../posts/"><span class="m">04</span><span class="t">Posts</span></a><a href="../now/"><span class="m">05</span><span class="t">Now</span></a><a href="https://joaofogoncalves.substack.com/subscribe"><span class="m">06</span><span class="t">Subscribe</span></a></nav><div class="menu-foot"><span>LinkedIn · GitHub · X · Substack · RSS</span><span>Lisbon</span></div></div>
+<header class="hero"><div class="world on" data-i="0">
+    <div class="word" aria-hidden="true">Nurse</div>
+    <div class="orbit"><img class="sp far" src="assets/it2-1-0.webp" alt="" style="left:21.3%;top:18.8%;width:12.9%;--k:0.35;--r:-25deg;--dl:0.00s"><img class="sp" src="assets/it2-1-1.webp" alt="" style="left:68.4%;top:17.2%;width:11.2%;--k:1.0;--r:12deg;--dl:0.08s"><img class="sp" src="assets/it2-1-2.webp" alt="" style="left:86.2%;top:27.5%;width:8.3%;--k:0.6;--r:-1deg;--dl:0.16s"><img class="sp near" src="assets/it2-1-3.webp" alt="" style="left:11.8%;top:54.4%;width:11.3%;--k:1.7;--r:-14deg;--dl:0.24s"><img class="sp far" src="assets/it2-1-4.webp" alt="" style="left:86.8%;top:71.6%;width:8.9%;--k:0.45;--r:23deg;--dl:0.32s"><img class="sp" src="assets/it2-1-5.webp" alt="" style="left:64.4%;top:83.5%;width:11.7%;--k:1.25;--r:10deg;--dl:0.40s"><img class="sp" src="assets/it2-1-6.webp" alt="" style="left:22.1%;top:82.6%;width:6.7%;--k:0.8;--r:-3deg;--dl:0.48s"><a class="plate layered" href="essay-1.html"><img class="pl" style="--k:0.5" src="assets/plate-0-0.webp" alt=""><img class="pl" style="--k:0.8" src="assets/plate-0-1.webp" alt=""><img class="pl" style="--k:2.2" src="assets/plate-0-2.webp" alt=""></a></div>
+    <div class="copy"><span class="m"><b>01</b> · 7 Dec 2026 · 12 min read</span>
+      <h1>The Nurse Is Harder to Replace Than the Neurosurgeon</h1><div class="tag">Four things keep a human in a job</div><p class="s">Four things keep a human in a job. Most &quot;safe from AI&quot; lists only ask whether a model can do the tasks.</p>
+      <div class="row"><a class="pill fill" href="essay-1.html">Read the essay</a><a class="pill" href="../articles/">All essays</a></div></div>
+  </div><div class="world" data-i="1">
+    <div class="word" aria-hidden="true">Handover</div>
+    <div class="orbit"><img class="sp far" src="assets/it2-2-0.webp" alt="" style="left:60.4%;top:18.0%;width:6.4%;--k:0.35;--r:-25deg;--dl:0.00s"><img class="sp" src="assets/it2-2-1.webp" alt="" style="left:22.5%;top:26.4%;width:11.9%;--k:1.0;--r:12deg;--dl:0.08s"><img class="sp" src="assets/it2-2-2.webp" alt="" style="left:75.4%;top:30.1%;width:9.1%;--k:0.6;--r:-1deg;--dl:0.16s"><img class="sp near" src="assets/it2-2-3.webp" alt="" style="left:87.6%;top:55.7%;width:13.2%;--k:1.7;--r:-14deg;--dl:0.24s"><img class="sp far" src="assets/it2-2-4.webp" alt="" style="left:13.4%;top:68.8%;width:5.9%;--k:0.45;--r:23deg;--dl:0.32s"><img class="sp" src="assets/it2-2-5.webp" alt="" style="left:68.4%;top:79.0%;width:14.3%;--k:1.25;--r:10deg;--dl:0.40s"><img class="sp" src="assets/it2-2-6.webp" alt="" style="left:30.0%;top:76.1%;width:5.1%;--k:0.8;--r:-3deg;--dl:0.48s"><a class="plate layered" href="essay-2.html"><img class="pl" style="--k:0.5" src="assets/plate-1-0.webp" alt=""><img class="pl" style="--k:0.8" src="assets/plate-1-1.webp" alt=""><img class="pl" style="--k:2.2" src="assets/plate-1-2.webp" alt=""></a></div>
+    <div class="copy"><span class="m"><b>02</b> · 15 Jul 2026 · 14 min read</span>
+      <h1>I Offboarded Myself With AI. The Writing Was the Easy Part.</h1><div class="tag">The writing was the easy part</div><p class="s">Two weeks to hand over an engineering lead&#x27;s head: one orchestrator model, fleets of Sonnet scouts, and every place the transfer still ran through me.</p>
+      <div class="row"><a class="pill fill" href="essay-2.html">Read the essay</a><a class="pill" href="../articles/">All essays</a></div></div>
+  </div><div class="world" data-i="2">
+    <div class="word" aria-hidden="true">Contract</div>
+    <div class="orbit"><img class="sp far" src="assets/it2-3-0.webp" alt="" style="left:58.7%;top:9.4%;width:6.4%;--k:0.35;--r:-25deg;--dl:0.00s"><img class="sp" src="assets/it2-3-1.webp" alt="" style="left:77.1%;top:17.8%;width:9.9%;--k:1.0;--r:12deg;--dl:0.08s"><img class="sp" src="assets/it2-3-2.webp" alt="" style="left:17.2%;top:24.8%;width:7.5%;--k:0.6;--r:-1deg;--dl:0.16s"><img class="sp near" src="assets/it2-3-3.webp" alt="" style="left:88.5%;top:37.6%;width:9.9%;--k:1.7;--r:-14deg;--dl:0.24s"><img class="sp far" src="assets/it2-3-4.webp" alt="" style="left:11.9%;top:58.0%;width:5.9%;--k:0.45;--r:23deg;--dl:0.32s"><img class="sp" src="assets/it2-3-5.webp" alt="" style="left:79.1%;top:78.2%;width:14.6%;--k:1.25;--r:10deg;--dl:0.40s"><img class="sp" src="assets/it2-3-6.webp" alt="" style="left:23.4%;top:81.8%;width:6.9%;--k:0.8;--r:-3deg;--dl:0.48s"><a class="plate" href="essay-3.html"><img src="../articles/2026/06/28-two-features-one-contract/media/hero.webp" alt=""></a></div>
+    <div class="copy"><span class="m"><b>03</b> · 28 Jun 2026 · 12 min read</span>
+      <h1>Two Features, One Contract</h1><div class="tag">Dock. Run. Ship. Repeat.</div><p class="s">BridgePort 3.0 shipped a Terraform provider and an MCP server. Most of the work went into the API contract they both depend on.</p>
+      <div class="row"><a class="pill fill" href="essay-3.html">Read the essay</a><a class="pill" href="../articles/">All essays</a></div></div>
+  </div><div class="world" data-i="3">
+    <div class="word" aria-hidden="true">Moat</div>
+    <div class="orbit"><img class="sp far" src="assets/it2-4-0.webp" alt="" style="left:62.8%;top:10.5%;width:7.2%;--k:0.35;--r:-25deg;--dl:0.00s"><img class="sp" src="assets/it2-4-1.webp" alt="" style="left:13.7%;top:19.6%;width:9.7%;--k:1.0;--r:12deg;--dl:0.08s"><img class="sp" src="assets/it2-4-2.webp" alt="" style="left:86.2%;top:17.0%;width:2.5%;--k:0.6;--r:-1deg;--dl:0.16s"><img class="sp near" src="assets/it2-4-3.webp" alt="" style="left:79.1%;top:18.6%;width:3.8%;--k:1.7;--r:-14deg;--dl:0.24s"><img class="sp far" src="assets/it2-4-4.webp" alt="" style="left:83.2%;top:24.1%;width:2.3%;--k:0.45;--r:23deg;--dl:0.32s"><img class="sp" src="assets/it2-4-5.webp" alt="" style="left:87.4%;top:43.7%;width:11.7%;--k:1.25;--r:10deg;--dl:0.40s"><img class="sp" src="assets/it2-4-6.webp" alt="" style="left:12.7%;top:74.0%;width:8.1%;--k:0.8;--r:-3deg;--dl:0.48s"><a class="plate layered" href="essay-4.html"><img class="pl" style="--k:0.5" src="assets/plate-3-0.webp" alt=""><img class="pl" style="--k:0.8" src="assets/plate-3-1.webp" alt=""><img class="pl" style="--k:2.2" src="assets/plate-3-2.webp" alt=""></a></div>
+    <div class="copy"><span class="m"><b>04</b> · 14 Jun 2026 · 12 min read</span>
+      <h1>The Moat That Walks Out the Door</h1><div class="tag">A moat with legs</div><p class="s">Part three. If the moat is the judgment in your team&#x27;s heads, then the moat can quit. What it takes to keep that judgment from leaving with the people who hold it.</p>
+      <div class="row"><a class="pill fill" href="essay-4.html">Read the essay</a><a class="pill" href="../articles/">All essays</a></div></div>
+  </div><div class="world" data-i="4">
+    <div class="word" aria-hidden="true">Loop</div>
+    <div class="orbit"><img class="sp far" src="assets/it2-5-0.webp" alt="" style="left:30.0%;top:16.5%;width:4.6%;--k:0.35;--r:-25deg;--dl:0.00s"><img class="sp" src="assets/it2-5-1.webp" alt="" style="left:69.4%;top:19.4%;width:9.9%;--k:1.0;--r:12deg;--dl:0.08s"><img class="sp" src="assets/it2-5-2.webp" alt="" style="left:12.8%;top:31.9%;width:6.6%;--k:0.6;--r:-1deg;--dl:0.16s"><img class="sp near" src="assets/it2-5-3.webp" alt="" style="left:86.5%;top:31.1%;width:10.4%;--k:1.7;--r:-14deg;--dl:0.24s"><img class="sp far" src="assets/it2-5-4.webp" alt="" style="left:86.0%;top:71.4%;width:5.9%;--k:0.45;--r:23deg;--dl:0.32s"><img class="sp" src="assets/it2-5-5.webp" alt="" style="left:18.2%;top:69.8%;width:4.4%;--k:1.25;--r:10deg;--dl:0.40s"><img class="sp" src="assets/it2-5-6.webp" alt="" style="left:11.9%;top:77.1%;width:4.6%;--k:0.8;--r:-3deg;--dl:0.48s"><a class="plate layered" href="essay-5.html"><img class="pl" style="--k:0.5" src="assets/plate-4-0.webp" alt=""><img class="pl" style="--k:0.8" src="assets/plate-4-1.webp" alt=""><img class="pl" style="--k:2.2" src="assets/plate-4-2.webp" alt=""></a></div>
+    <div class="copy"><span class="m"><b>05</b> · 11 Jun 2026 · 8 min read</span>
+      <h1>Rent the Loop, Build the Moat</h1><div class="tag">Rent the loop. Build the harness.</div><p class="s">Part two. If the harness is the moat, here&#x27;s where the line sits between what you rent, what you build, and the discipline that keeps it yours.</p>
+      <div class="row"><a class="pill fill" href="essay-5.html">Read the essay</a><a class="pill" href="../articles/">All essays</a></div></div>
+  </div>
+  <div class="rail"><div class="picker"><button class="arr prev" aria-label="Previous essay">←</button><button class="th on" data-i="0" aria-label="Essay 1"><img src="../articles/2026/12/07-the-nurse-is-harder-to-replace-than-the-neurosurgeon/media/hero.webp" alt=""></button><button class="th" data-i="1" aria-label="Essay 2"><img src="../articles/2026/07/15-i-offboarded-myself-with-ai/media/hero.webp" alt=""></button><button class="th" data-i="2" aria-label="Essay 3"><img src="../articles/2026/06/28-two-features-one-contract/media/hero.webp" alt=""></button><button class="th" data-i="3" aria-label="Essay 4"><img src="../articles/2026/06/14-the-moat-that-walks-out-the-door/media/hero.webp" alt=""></button><button class="th" data-i="4" aria-label="Essay 5"><img src="../articles/2026/06/11-rent-the-loop-build-the-moat/media/hero.webp" alt=""></button><button class="arr next" aria-label="Next essay">→</button>
+    <div class="count"><span class="m"><b>01</b> / 05</span><i></i></div></div>
+    <div class="by"><span class="m">Written by</span><h2>João Gonçalves</h2></div></div>
+</header>
+<div class="marq" aria-hidden="true"><div>Essays <b>✳</b> <span>Notes</span> <b>✳</b> Work <b>✳</b> <span>Judgment</span> <b>✳</b> Agents <b>✳</b> <span>Craft</span> <b>✳</b> Essays <b>✳</b> <span>Notes</span> <b>✳</b> Work <b>✳</b> <span>Judgment</span> <b>✳</b> Agents <b>✳</b> <span>Craft</span></div></div>
+<section class="thesis"><span class="m"><b>Thesis</b></span>
+  <p class="q">Everyone's optimizing for speed. The more interesting question is what gets <em>lost</em> when you do.</p>
+  <div><p class="p">I write about the engineering judgment AI can&#x27;t replace, and the parts it already has.</p><p style="margin-top:1.5rem"><a class="pill" href="../about/">About João</a></p></div></section>
+<div class="bento">
+  <section class="c name"><span class="m tag"><b>●</b> Forward Deployed AI Product Engineer · <span class="tribe">Tribe AI</span> · Lisbon</span>
+    <h3>João<br>Gonçalves</h3><p>I build production AI systems with enterprise teams. Now a Forward Deployed AI Product Engineer at Tribe AI, after running a 14-agent orchestration that shipped full-stack features end to end.</p></section>
+  <section class="c me"><img src="../img/headshot.jpg" alt="Portrait of João Gonçalves"></section>
+  <a class="c e" href="essay-2.html"><div class="th"><img class="drift" src="../articles/2026/07/15-i-offboarded-myself-with-ai/media/hero.webp" alt=""></div><div class="in"><span class="m"><b>02</b> · 15 Jul 2026</span><h4>I Offboarded Myself With AI. The Writing Was the Easy Part.</h4></div></a><a class="c e" href="essay-3.html"><div class="th"><img class="drift" src="../articles/2026/06/28-two-features-one-contract/media/hero.webp" alt=""></div><div class="in"><span class="m"><b>03</b> · 28 Jun 2026</span><h4>Two Features, One Contract</h4></div></a><a class="c e" href="essay-4.html"><div class="th"><img class="drift" src="../articles/2026/06/14-the-moat-that-walks-out-the-door/media/hero.webp" alt=""></div><div class="in"><span class="m"><b>04</b> · 14 Jun 2026</span><h4>The Moat That Walks Out the Door</h4></div></a><a class="c e" href="essay-5.html"><div class="th"><img class="drift" src="../articles/2026/06/11-rent-the-loop-build-the-moat/media/hero.webp" alt=""></div><div class="in"><span class="m"><b>05</b> · 11 Jun 2026</span><h4>Rent the Loop, Build the Moat</h4></div></a>
+  <section class="c notes"><div class="hd"><span class="m"><b>Notes</b> · latest</span><a class="m" href="../posts/">All posts →</a></div><a href="../posts/2026/12/07-the-nurse-is-the-only-one/"><span class="m">2026-12-07</span><span>The nurse is the only one of the 22 jobs I scored with no pillar below 7.</span></a><a href="../posts/2026/12/04-fde-culture-not-title/"><span class="m">2026-12-04</span><span>Forward-deployed engineers at most companies are &quot;usually a negative signal at this point,&quot; Sam Jones said this week.</span></a><a href="../posts/2026/12/03-post-quantum-already-hybrid/"><span class="m">2026-12-03</span><span>73% of human connections to Cloudflare already use a hybrid key agreement that pairs classical X25519 with ML-KEM.</span></a><a href="../posts/2026/12/02-models-surpassed-engineers/"><span class="m">2026-12-02</span><span>Four engineers I respect said in the last few days that a model now beats them at their own speciality.</span></a><a href="../posts/2026/11/25-ascii-mmorpg-artist/"><span class="m">2026-11-25</span><span>&quot;I&#x27;m not a coder at all, I&#x27;m an artist, so Claude handles all the code,&quot; Ansenjeo wrote.</span></a><a href="../posts/2026/11/24-mailroom-sit-with-the-work/"><span class="m">2026-11-24</span><span>A mailroom step that took five minutes per letter became two API calls after a senior developer sat and watched the work.</span></a></section>
+  <section class="c work"><div class="hd"><span class="m"><b>Work</b> · shipped</span><a class="m" href="../work/">All work →</a></div><div class="wg"><a href="../work/"><h4>Quorum</h4><span class="m">Cloudflare Workers · Agents SDK · Workers AI · TypeScript</span></a><a href="../work/"><h4>Bridgeport</h4><span class="m">TypeScript · Apache-2.0</span></a><a href="../work/"><h4>Prospect</h4><span class="m">TypeScript · React · Fastify · Prisma</span></a><a href="../work/"><h4>This site</h4><span class="m">Python · vanilla HTML, CSS, JavaScript</span></a></div></section>
+  <section class="c sub"><h4>Stay in<br>the loop</h4><a href="https://joaofogoncalves.substack.com/subscribe">Subscribe →</a></section>
+</div>
+<footer><span class="m">João Gonçalves · Lisbon</span><span class="m">LinkedIn · GitHub · X · Substack · RSS</span></footer>
+<script>
+const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),range=(v,a,b)=>clamp((v-a)/(b-a)),lerp=(a,b,t)=>a+(b-a)*t,
+ease=t=>1-Math.pow(1-t,3),smooth=t=>t*t*(3-2*t);
+const subs=[];const onFrame=f=>subs.push(f);
+(function loop(t){for(const f of subs)f(t);requestAnimationFrame(loop)})(0);
+function drive(sec,render){let last=-1;onFrame(()=>{const r=sec.getBoundingClientRect(),vh=innerHeight;
+if(r.bottom<0||r.top>vh)return;const p=clamp(-r.top/Math.max(1,r.height-vh));if(Math.abs(p-last)<.00005)return;last=p;render(p)})}
+const mouse={x:0,y:0,tx:0,ty:0};
+addEventListener('pointermove',e=>{mouse.tx=(e.clientX/innerWidth)*2-1;mouse.ty=(e.clientY/innerHeight)*2-1});
+onFrame(()=>{mouse.x+=(mouse.tx-mouse.x)*.06;mouse.y+=(mouse.ty-mouse.y)*.06});
+
+const W=[{"i": 0, "word": "Nurse", "tag": "Four things keep a human in a job", "ground": "#16231b", "wordc": "#1e3226", "text": "#f2ebda", "dim": "#9db0a1", "accent": "#f0b354", "on": "#1a1408"}, {"i": 1, "word": "Handover", "tag": "The writing was the easy part", "ground": "#b23f17", "wordc": "#c44e22", "text": "#fff2df", "dim": "#f6cdb0", "accent": "#ffe0a3", "on": "#4a1705"}, {"i": 2, "word": "Contract", "tag": "Dock. Run. Ship. Repeat.", "ground": "#e9e0cd", "wordc": "#dcd1ba", "text": "#1b1612", "dim": "#73685a", "accent": "#8f1d1d", "on": "#f6eee0"}, {"i": 3, "word": "Moat", "tag": "A moat with legs", "ground": "#2a1626", "wordc": "#3a1f35", "text": "#f7eaf1", "dim": "#b9a0b1", "accent": "#f590b4", "on": "#2a0f1c"}, {"i": 4, "word": "Loop", "tag": "Rent the loop. Build the harness.", "ground": "#c9981f", "wordc": "#d7a936", "text": "#1d1606", "dim": "#5f4d14", "accent": "#1d1606", "on": "#f3d98a"}];const root=document.documentElement;let cur=0;
+const worlds=[...document.querySelectorAll('.world')],ths=[...document.querySelectorAll('.picker .th')];
+function show(i){cur=(i+W.length)%W.length;const w=W[cur];for(const k of ['ground','wordc','text','dim','accent','on'])root.style.setProperty('--'+k,w[k]);
+worlds.forEach((el,j)=>el.classList.toggle('on',j===cur));ths.forEach((el,j)=>el.classList.toggle('on',j===cur));
+root.style.setProperty('--prog',(cur+1)/W.length);document.querySelector('.count .m').innerHTML='<b>0'+(cur+1)+'</b> / 0'+W.length;}
+ths.forEach((b,j)=>b.addEventListener('click',()=>show(j)));
+document.querySelector('.prev').addEventListener('click',()=>show(cur-1));document.querySelector('.next').addEventListener('click',()=>show(cur+1));
+addEventListener('keydown',e=>{if(document.body.classList.contains('menu-open'))return;if(e.key==='ArrowRight')show(cur+1);if(e.key==='ArrowLeft')show(cur-1)});const menu=document.getElementById('menu'),mo=document.getElementById('menu-open'),mc=document.getElementById('menu-close');function setMenu(on){menu.classList.toggle('open',on);document.body.classList.toggle('menu-open',on);mo.setAttribute('aria-expanded',on);(on?mc:mo).focus({preventScroll:true});}mo.addEventListener('click',()=>setMenu(true));mc.addEventListener('click',()=>setMenu(false));addEventListener('keydown',e=>{if(e.key==='Escape'&&menu.classList.contains('open'))setMenu(false)});if(new URLSearchParams(location.search).get('menu'))setMenu(true);if(new URLSearchParams(location.search).get('scatter')==='0')document.body.classList.add('noscatter');
+const q=new URLSearchParams(location.search).get('w');if(q)show(+q);
+onFrame(()=>{root.style.setProperty('--mx',mouse.x.toFixed(3));root.style.setProperty('--my',mouse.y.toFixed(3));root.style.setProperty('--sy',scrollY.toFixed(1));
+for(const im of document.querySelectorAll('.drift')){const r=im.parentElement.getBoundingClientRect();if(r.bottom<0||r.top>innerHeight)continue;
+im.style.transform='translate3d(0,'+(((r.top+r.height/2)/innerHeight-.5)*-9)+'%,0)';}});
+</script></body></html>

@@ -20,6 +20,7 @@ from email.utils import format_datetime as _fmt_rfc2822
 from html import escape, unescape
 from pathlib import Path
 from typing import Optional
+from urllib.parse import quote, urlparse
 
 import markdown
 import yaml
@@ -27,6 +28,7 @@ from dotenv import load_dotenv
 from PIL import Image
 from slugify import slugify
 
+import charts
 import worlds
 
 load_dotenv(Path(__file__).resolve().parent.parent / '.env')
@@ -408,6 +410,8 @@ def parse_all_posts() -> list[dict]:
             'content': content,
             'reactions': int(fm.get('reactions', 0) or 0),
             'comments': int(fm.get('comments', 0) or 0),
+            'source_urls': fm.get('source_urls') or [],
+            'media_descriptions': fm.get('media_descriptions') or {},
         })
 
     # Sort by date descending
@@ -1197,186 +1201,572 @@ def assign_post_topics(post: dict, topics: list[dict]) -> list[dict]:
     ]
 
 
-def _now_badges(content: str) -> str:
-    """Extract h2 section titles from now.md and render as status badges."""
-    headings = re.findall(r'^## (.+)$', content, re.MULTILINE)
-    if not headings:
+# ---- House pages: Work, Now, Topics, and the Articles archive ----
+# These pages share web/css/house-pages.css. Only they load it, through `extra_head`.
+
+_PAGES_CSS = 'house-pages.css'
+# Ids the house shell and these pages use. An id made from content must not collide with them.
+_PAGES_RESERVED_IDS = {'main', 'menu', 'menu-open', 'menu-close', 'site-nav', 'essays', 'posts',
+                       'posts-more', 'posts-more-bar', 'now-topics'}
+_PAGES_ARROW = '<span class="ar" aria-hidden="true">→</span>'
+_plate_cache: dict = {}  # Small plate images already written to dist, keyed by world key.
+
+
+def _pages_head(depth: int) -> str:
+    """Return the ``<link>`` for house-pages.css, for the ``extra_head`` of a house page."""
+    prefix = '../' * depth
+    return f'<link rel="stylesheet" href="{prefix}css/{_PAGES_CSS}?v={asset_ver("css", _PAGES_CSS)}">'
+
+
+def _pages_md(md_text: str) -> str:
+    """Render page markdown: bare URLs become links, external links open in a new tab,
+    and company names become brand chips."""
+    md_renderer.reset()
+    return house_brands(externalize_links(autolink_urls(md_renderer.convert(md_text))))
+
+
+def _pages_count(n: int, word: str) -> str:
+    """Return a count with its noun, for example '1 essay' or '5 essays'."""
+    return f'{n} {word}' if n == 1 else f'{n} {word}s'
+
+
+def _pages_anchor(text: str, used: set) -> str:
+    """Return a unique element id made from ``text`` and add it to ``used``."""
+    base = slugify(text) or 'section'
+    anchor, n = base, 2
+    while anchor in used or anchor in _PAGES_RESERVED_IDS:
+        anchor, n = f'{base}-{n}', n + 1
+    used.add(anchor)
+    return anchor
+
+
+def _pages_jump_html(label: str, links: list[tuple[str, str, str]], aria: str, cls: str = '') -> str:
+    """Return a row of small links after a label, or '' when there are no links.
+
+    Args:
+        label: Lead word of the row, for example 'On this page'.
+        links: ``(href, text, small)`` per link. ``small`` is a number or count shown dimmed.
+        aria: Accessible name of the ``<nav>``.
+        cls: Extra classes. 'ruled' draws the head rule above the row, 'nums' puts ``small`` first,
+            and 'end' sets the row apart at the end of a page.
+    """
+    if not links:
         return ''
-    badges = ''.join(
-        f'<span class="now-badge"><span class="now-badge-value">{escape(h)}</span></span>'
-        for h in headings
-    )
-    return f'<div class="now-badges">{badges}</div>'
+    items = ''.join(
+        f'<li><a class="tag" href="{escape(href)}">{escape(text)}'
+        f'{" <i>" + escape(small) + "</i>" if small else ""}</a></li>'
+        for href, text, small in links)
+    classes = f'jump {cls}'.strip()
+    return (f'<nav class="{classes}" aria-label="{escape(aria)}">'
+            f'<p class="lbl"><b>{escape(label)}</b></p><ul>{items}</ul></nav>')
 
 
-def generate_now(posts: list[dict] = None, topics: list[dict] = None) -> str:
-    """Generate the /now page from now.md."""
+# ---- Now ----
+
+def _now_badges(sections: list[tuple[str, str, str]]) -> str:
+    """Return the section titles of now.md as a row of links to the sections.
+
+    Args:
+        sections: ``(number, title, anchor)`` per section, in page order.
+    """
+    return _pages_jump_html('On this page', [(f'#{anchor}', title, num) for num, title, anchor in sections],
+                            'On this page', cls='nums')
+
+
+def _now_updated(line: str) -> tuple[str, str]:
+    """Split the "_Last updated: ..._" line of now.md into plain text and trailing links.
+
+    Returns:
+        The text before the first link, and the rest as inline HTML ('' when the line has no link).
+    """
+    raw = line.strip().strip('_').strip()
+    parts = re.split(r'\s+[—–-]\s+(?=\[)', raw, maxsplit=1)
+    md_renderer.reset()
+    text = unescape(re.sub(r'<[^>]+>', '', md_renderer.convert(parts[0]))).strip()
+    links = ''
+    if len(parts) > 1:
+        md_renderer.reset()
+        inline = re.sub(r'^<p>|</p>$', '', md_renderer.convert(parts[1]).strip())
+        links = externalize_links(inline).replace('<a ', '<a class="lk" ')
+    return text, links
+
+
+def _now_section_html(num: str, title: str, anchor: str, text_md: str) -> str:
+    """Render one section of now.md: its first paragraph as a large statement, the rest beside it."""
+    body = _pages_md(text_md)
+    m = re.match(r'\s*<p>(.*?)</p>\s*', body, re.DOTALL)
+    lead, rest = (m.group(1), body[m.end():]) if m else ('', body)
+    lead_html = f'<div class="nowl prose rv"><p>{lead}</p></div>' if lead else ''
+    rest_html = f'<div class="prose rv" style="--d:.12s">{rest}</div>' if rest.strip() else ''
+    solo = '' if lead_html and rest_html else ' solo'
+    return (
+        f'<section class="sec" id="{anchor}" aria-labelledby="h-{anchor}">\n'
+        f'{house_section_head(num, title, f"h-{anchor}")}\n'
+        f'<div class="nowb{solo}">{lead_html}{rest_html}</div>\n</section>')
+
+
+def _now_topics_html(posts: list[dict], topics: list[dict], num: str) -> str:
+    """Render the three topics with the most writing as a numbered section of the Now page.
+
+    Returns '' when no topic has writing.
+    """
+    entries = sorted(_topic_entries(posts, topics), key=lambda e: len(e[1]) + len(e[2]), reverse=True)[:3]
+    if not entries:
+        return ''
+    top = max(len(essays) + len(notes) for _, essays, notes in entries)
+    rows = ''.join(
+        _topic_row_html(i, topic, essays, notes, f'../topics/{topic["slug"]}/',
+                        (len(essays) + len(notes)) / top, heading='h3')
+        for i, (topic, essays, notes) in enumerate(entries, 1))
+    return (
+        '<section class="sec" id="now-topics" aria-labelledby="h-now-topics">\n'
+        f'{house_section_head(num, "Topics", "h-now-topics")}\n'
+        f'<ol class="tlist">{rows}</ol>\n'
+        f'<div class="row"><a class="pill" href="../topics/">All topics {_PAGES_ARROW}</a></div>\n</section>')
+
+
+def generate_now(posts: Optional[list[dict]] = None, topics: Optional[list[dict]] = None) -> str:
+    """Generate the /now page from ``content/now.md`` in the house world.
+
+    Layout: the page head carries the "Last updated" line. A row of links lists the
+    sections. Each ``##`` section of now.md is a numbered section with its first
+    paragraph set large and the rest beside it. The last section lists the three
+    topics with the most writing. Without now.md the page shows a short placeholder.
+
+    Args:
+        posts: Short-form posts from ``parse_all_posts()``, for the topic counts.
+        topics: Topics from site.yaml.
+
+    Returns:
+        The complete HTML document.
+    """
+    updated, updated_links, intro_html = '', '', ''
+    blocks: list[tuple[str, str]] = []  # (title, markdown)
     if NOW_FILE.exists():
         _, content = parse_frontmatter(NOW_FILE.read_text(encoding='utf-8'))
-        md_renderer.reset()
-        # The page header owns the title and updated metadata. Remove those lines
-        # from the Markdown body to avoid rendering a duplicate, raw header block.
-        body_content = re.sub(r'^# Now\s*\n+', '', content, count=1)
-        m = re.search(r'(?m)^_[Ll]ast updated[^_]*_\s*\n*', body_content)
-        last_mod = ''
+        # The page head owns the title and the "Last updated" line, so both leave the body.
+        content = re.sub(r'\A\s*# [^\n]*\n+', '', content, count=1)
+        m = re.search(r'(?m)^_[Ll]ast updated[^_]*_\s*\n*', content)
         if m:
-            md_renderer.reset()
-            _lm = md_renderer.convert(m.group(0).strip().strip('_'))
-            _lm = re.sub(r'^<p>|</p>$', '', _lm.strip())
-            last_mod = f'<p class="post-stats">{_lm}</p>'
-            md_renderer.reset()
-            body_content = body_content[:m.start()] + body_content[m.end():]
-        body_html = style_bridge_in(autolink_urls(md_renderer.convert(body_content)))
-        badges_html = _now_badges(content)
+            updated, updated_links = _now_updated(m.group(0))
+            content = content[:m.start()] + content[m.end():]
+        sections = _parse_cv_sections(content)
+        intro = sections.pop('_intro', '')
+        if isinstance(intro, str) and intro.strip():
+            intro_html = f'<div class="prose nowi rv">{_pages_md(intro)}</div>'
+        blocks = list(sections.items())
     else:
-        body_html = '<p class="muted">Add a <code>content/now.md</code> file to populate this page.</p>'
-        badges_html = ''
-        last_mod = ''
+        intro_html = ('<div class="prose nowi"><p>Add a <code>content/now.md</code> file to populate '
+                      'this page.</p></div>')
 
-    topics_section = _topics_home_html(posts or [], topics or [])
+    used: set = set()
+    numbered = [(f'{i:02d}', title, _pages_anchor(title, used), text)
+                for i, (title, text) in enumerate(blocks, 1)]
+    sections_html = '\n'.join(_now_section_html(num, title, anchor, text) for num, title, anchor, text in numbered)
+    topics_html = _now_topics_html(posts or [], topics or [], f'{len(numbered) + 1:02d}')
 
-    return f'''{head_html("Now", depth=1, description=f"What {SITE_NAME} is doing now.", canonical_path='/now/')}
-<body>
-<div class="noise-overlay" aria-hidden="true"></div>
-{nav_html(active='now', depth=1)}
+    body = (
+        f'{house_page_head("Now", "Now", updated, meta_html=updated_links)}\n'
+        f'{_now_badges([(num, title, anchor) for num, title, anchor, _ in numbered])}\n'
+        f'<div class="pg">\n{intro_html}\n{sections_html}\n{topics_html}\n</div>')
+    return house_page('Now', body, depth=1, description=f'What {SITE_NAME} is doing now.',
+                      canonical_path='/now/', extra_head=_pages_head(1))
 
-<div class="page-container">
-  <div class="about-header">
-    <h1>Now</h1>
-    {last_mod}
-    {badges_html}
-  </div>
-  <div class="post-content now-content">
-    {body_html}
-  </div>
-  {topics_section}
-</div>
 
-{footer_html()}
-</body>
-</html>'''
+# ---- Topics ----
+
+def _topic_items(topic: dict, posts: list[dict]) -> tuple[list[dict], list[dict]]:
+    """Return the public essays and the posts whose tags match ``topic``, each newest first."""
+    essays = [a for a in _essay_sequence() if assign_post_topics(a, [topic])]
+    notes = [p for p in posts if assign_post_topics(p, [topic])]
+    return essays, notes
+
+
+def _topic_entries(posts: list[dict], topics: list[dict]) -> list[tuple[dict, list[dict], list[dict]]]:
+    """Return ``(topic, essays, notes)`` for every topic that has writing, in site.yaml order."""
+    entries = []
+    for topic in topics:
+        essays, notes = _topic_items(topic, posts)
+        if essays or notes:
+            entries.append((topic, essays, notes))
+    return entries
+
+
+def _topic_counts(essays: list[dict], notes: list[dict]) -> str:
+    """Return a topic's counts as text, for example '5 essays · 73 posts'."""
+    parts = []
+    if essays:
+        parts.append(_pages_count(len(essays), 'essay'))
+    if notes:
+        parts.append(_pages_count(len(notes), 'post'))
+    return ' · '.join(parts)
+
+
+def _topic_row_html(index: int, topic: dict, essays: list[dict], notes: list[dict], href: str,
+                    share: float, heading: str = 'h2') -> str:
+    """Render a topic as a row that links to its page.
+
+    The bar along the top of the row is as long as the topic's share of the writing.
+    Each essay in the topic shows as its world mark.
+
+    Args:
+        index: Number of the row, starting at 1.
+        topic: Topic dict from site.yaml (name, slug, description).
+        essays: Essays in the topic.
+        notes: Posts in the topic.
+        href: Link to the topic page, relative to the current page.
+        share: Length of the bar, 0 to 1.
+        heading: Heading element for the topic name.
+    """
+    marks = ''.join(house_world_mark(worlds.get_world(a['slug'], a['title'])) for a in essays)
+    marks_html = f'<span class="marks" aria-hidden="true">{marks}</span>' if marks else ''
+    desc = topic.get('description', '')
+    desc_html = f'<p class="td">{escape(desc)}</p>' if desc else ''
+    return (
+        f'<li class="topic rv" style="--w:{max(share, 0.04) * 100:.1f}%;--d:{(index - 1) * 0.06:.2f}s">'
+        f'<a href="{escape(href)}"><span class="num" aria-hidden="true">{index:02d}</span>'
+        f'<{heading} class="ht"><span>{escape(topic["name"])}</span></{heading}>{desc_html}'
+        f'<p class="tc">{marks_html}<span class="lbl">{_topic_counts(essays, notes)}</span></p>'
+        f'<span class="go" aria-hidden="true">→</span></a></li>')
 
 
 def generate_topics_index(posts: list[dict], topics: list[dict]) -> str:
-    """Generate the /topics/ index page."""
-    cards_html = ''
-    for topic in topics:
-        topic_posts = [p for p in posts if any(t['slug'] == topic['slug'] for t in p.get('topics', []))]
-        count = len(topic_posts)
-        if count == 0:
-            continue
-        url = f'{topic["slug"]}/'
-        desc = escape(topic.get('description', ''))
-        cards_html += f'''<a href="{url}" class="topic-card reveal">
-  <div class="topic-card-name">{escape(topic["name"])}</div>
-  <div class="topic-card-desc">{desc}</div>
-  <div class="topic-card-count">{count} posts</div>
-</a>\n'''
+    """Generate the /topics/ index page in the house world.
 
-    return f'''{head_html("Topics", depth=1, description=f"Writing themes by {SITE_NAME}.", canonical_path='/topics/')}
-<body>
-<div class="noise-overlay" aria-hidden="true"></div>
-{nav_html(active='topics', depth=1)}
+    Layout: one row per topic that has writing, in site.yaml order, with its number,
+    name, description, the world marks of its essays, and its counts. The bar on each
+    row shows the topic's share of the writing.
 
-<div class="page-container">
-  <div class="about-header">
-    <h1>Topics</h1>
-  </div>
-  <div class="topics-grid">
-    {cards_html}
-  </div>
-</div>
+    Args:
+        posts: Short-form posts from ``parse_all_posts()``.
+        topics: Topics from site.yaml.
 
-{footer_html()}
-</body>
-</html>'''
+    Returns:
+        The complete HTML document.
+    """
+    entries = _topic_entries(posts, topics)
+    top = max((len(essays) + len(notes) for _, essays, notes in entries), default=1)
+    rows = ''.join(
+        _topic_row_html(i, topic, essays, notes, f'{topic["slug"]}/', (len(essays) + len(notes)) / top)
+        for i, (topic, essays, notes) in enumerate(entries, 1))
+    list_html = (f'<ol class="tlist">{rows}</ol>' if rows
+                 else '<p class="empty">No topic has writing yet.</p>')
+
+    meta = [f'<b class="plain">{len(entries)}</b> {"topic" if len(entries) == 1 else "topics"}']
+    if _essay_sequence():
+        meta.append(f'<a class="lk" href="../articles/">{_pages_count(len(_essay_sequence()), "essay")}</a>')
+    meta.append(f'<a class="lk" href="../posts/">{_pages_count(len(posts), "post")}</a>')
+
+    description = f'Writing themes by {SITE_NAME}.'
+    body = (
+        f'{house_page_head("Topics", "Topics", description, meta_html=" · ".join(meta))}\n'
+        f'<div class="pg first">\n{list_html}\n</div>')
+    return house_page('Topics', body, depth=1, description=description, canonical_path='/topics/',
+                      extra_head=_pages_head(1))
+
+
+# A topic page shows its newest posts and keeps the rest behind one "Show all" button.
+# The list is cut after a whole month, with about _TOPIC_POSTS_SHOWN posts showing and
+# between _TOPIC_POSTS_MIN and _TOPIC_POSTS_MAX. When one month is too large for that,
+# the cut falls inside it, at _TOPIC_POSTS_SHOWN.
+_TOPIC_POSTS_SHOWN = 20
+_TOPIC_POSTS_MIN = 12
+_TOPIC_POSTS_MAX = 24
+# A topic with fewer posts than this left over shows all of them.
+_TOPIC_POSTS_MIN_REST = 6
+# Hides the older posts and shows the button. Without JavaScript nothing is hidden. After
+# the reveal, focus moves to the first post that appeared.
+_TOPIC_MORE_SCRIPT = (
+    '<script>(function(){var more=document.getElementById("posts-more"),'
+    'bar=document.getElementById("posts-more-bar");if(!more||!bar)return;'
+    'more.hidden=true;bar.hidden=false;'
+    'bar.querySelector("button").addEventListener("click",function(){'
+    'more.hidden=false;bar.remove();var a=more.querySelector("a");'
+    'if(a)a.focus({preventScroll:true});});})();</script>')
+
+
+def _topic_notes_html(notes: list[dict], depth: int) -> str:
+    """Return a topic's posts as the rows of the Posts list, by month.
+
+    The rows come from ``house_post_rows()``. Its month headings and post titles are
+    ``<h2>`` and ``<h3>``. Here they sit under the section heading, so they move one level down.
+
+    A long list is cut near ``_TOPIC_POSTS_SHOWN`` posts, after a whole month when the
+    months allow it. The older posts follow in a second list, which an inline script
+    hides behind a "Show all" button. Without JavaScript both lists show.
+
+    Args:
+        notes: The topic's posts, newest first.
+        depth: Directory depth of the page below the site root.
+    """
+    total = len(notes)
+    per_month: dict = {}
+    for p in notes:
+        per_month[p['date'][:7]] = per_month.get(p['date'][:7], 0) + 1
+
+    def rows(items: list[dict]) -> str:
+        html = re.sub(r'<(/?)h3\b', r'<\1h4', house_post_rows(items, depth=depth, month_totals=per_month))
+        return re.sub(r'<(/?)h2\b', r'<\1h3', html)
+
+    cut = 0
+    while cut < total and cut < _TOPIC_POSTS_SHOWN:
+        month_end = cut + per_month[notes[cut]['date'][:7]]
+        if month_end > _TOPIC_POSTS_MAX:
+            # This month does not fit. Stop before it, or inside it when too little shows yet.
+            if cut < _TOPIC_POSTS_MIN:
+                cut = _TOPIC_POSTS_SHOWN
+            break
+        cut = month_end
+    if total - cut < _TOPIC_POSTS_MIN_REST:
+        return f'<ol class="plist">{rows(notes)}</ol>'
+
+    rest = rows(notes[cut:])
+    if notes[cut - 1]['date'][:7] == notes[cut]['date'][:7]:
+        # The cut is inside a month. Its heading is already in the first list.
+        rest = re.sub(r'\A<li class="mon">.*?</li>\s*', '', rest, count=1, flags=re.DOTALL)
+    return (
+        f'<ol class="plist">{rows(notes[:cut])}</ol>\n'
+        '<div class="tmore" id="posts-more-bar" hidden>'
+        f'<p class="lbl">Showing the newest <b class="plain">{cut}</b> of {total} posts</p>'
+        '<button class="pill" type="button" aria-expanded="false" aria-controls="posts-more">'
+        f'Show all {total} posts <span class="ar" aria-hidden="true">↓</span></button></div>\n'
+        f'<ol class="plist" id="posts-more">{rest}</ol>\n'
+        f'{_TOPIC_MORE_SCRIPT}')
 
 
 def generate_topic_page(topic: dict, posts: list[dict]) -> str:
-    """Generate a /topics/{slug}/ page listing all posts in that topic."""
-    topic_posts = [p for p in posts if any(t['slug'] == topic['slug'] for t in p.get('topics', []))]
-    total = len(topic_posts)
+    """Generate a /topics/{slug}/ page in the house world.
 
-    archive_html = ''
-    current_year = ''
-    for p in topic_posts:
-        if p['year'] != current_year:
-            current_year = p['year']
-            archive_html += f'<div class="archive-year-header">{current_year}</div>\n'
-        tags = render_tags_html(p['tags'], limit=3)
-        url = f"../../posts/{p['year']}/{p['month']}/{p['slug']}/"
-        archive_html += f'''<div class="archive-row reveal">
-  <span class="archive-date">{p['date']}</span>
-  <span class="archive-title"><a href="{url}">{escape(p['title'])}</a></span>
-  <span class="archive-tags">{tags}</span>
-</div>\n'''
+    Layout: a head with a link back to the index, the topic name, its description,
+    and its counts. Then a numbered section of essays, each shown as a tile in its
+    world, and a numbered section of posts by month, in the rows of the Posts
+    list. A long list shows its newest months, and a button reveals the rest in
+    place. A last row links to the other topics.
 
-    desc = escape(topic.get('description', ''))
-    return f'''{head_html(topic["name"], depth=2, description=topic.get("description", ""), canonical_path=f'/topics/{topic["slug"]}/')}
-<body>
-<div class="noise-overlay" aria-hidden="true"></div>
-{nav_html(active='topics', depth=2)}
+    Args:
+        topic: Topic dict from site.yaml (name, slug, description, tags).
+        posts: Short-form posts from ``parse_all_posts()``.
 
-<div class="page-container">
-  <div class="about-header">
-    <div class="topic-breadcrumb"><a href="../../topics/">Topics</a> /</div>
-    <h1>{escape(topic["name"])}</h1>
-    <p class="muted">{desc}</p>
-    <p class="post-stats">{total} posts</p>
-  </div>
-  <div class="archive-list">
-    {archive_html}
-  </div>
-</div>
+    Returns:
+        The complete HTML document.
+    """
+    essays, notes = _topic_items(topic, posts)
+    numbers = {a['slug']: i for i, a in enumerate(_essay_sequence(), 1)}
 
-{footer_html()}
-</body>
-</html>'''
+    blocks: list[tuple[str, str, str]] = []  # (anchor, title, body)
+    if essays:
+        tiles = ''.join(
+            render_article_card(a, depth=2, number=numbers.get(a['slug'], 0), heading='h3', delay=(i % 3) * 0.06)
+            for i, a in enumerate(essays))
+        blocks.append(('essays', 'Essays', f'<ul class="sheetg">{tiles}</ul>'))
+    if notes:
+        blocks.append(('posts', 'Posts', _topic_notes_html(notes, depth=2)))
+
+    sections_html = '\n'.join(
+        f'<section class="sec" id="{anchor}" aria-labelledby="h-{anchor}">\n'
+        f'{house_section_head(f"{i:02d}", title, f"h-{anchor}")}\n{body}\n</section>'
+        for i, (anchor, title, body) in enumerate(blocks, 1))
+    if not blocks:
+        sections_html = '<p class="empty">No writing in this topic yet.</p>'
+
+    counts = []
+    if essays:
+        counts.append(f'<a class="lk" href="#essays">{_pages_count(len(essays), "essay")}</a>')
+    if notes:
+        counts.append(f'<a class="lk" href="#posts">{_pages_count(len(notes), "post")}</a>')
+    desc = topic.get('description', '')
+    about = ''
+    if desc or counts:
+        desc_html = f'<p class="desc">{escape(desc)}</p>' if desc else ''
+        counts_html = f'<p class="lbl">{" · ".join(counts)}</p>' if counts else ''
+        about = f'<div class="about">{desc_html}{counts_html}</div>'
+    head = (
+        '<header class="phead tphead rv">\n'
+        '  <p class="lbl top tcrumb"><a class="tback" href="../"><span class="ar" aria-hidden="true">←</span> '
+        'Topics</a><i aria-hidden="true">·</i><b>Topic</b></p>\n'
+        f'  <h1 class="ht">{escape(topic["name"])}</h1>\n  {about}\n</header>')
+
+    others = [
+        (f'../{t["slug"]}/', t['name'], str(len(e) + len(n)))
+        for t, e, n in _topic_entries(posts, SITE.get('topics') or []) if t['slug'] != topic['slug']]
+    others_html = _pages_jump_html('Other topics', others, 'Other topics', cls='ruled end')
+
+    body = f'{head}\n<div class="pg tposts">\n{sections_html}\n{others_html}\n</div>'
+    return house_page(topic['name'], body, depth=2, description=desc,
+                      canonical_path=f'/topics/{topic["slug"]}/', extra_head=_pages_head(2))
 
 
-def render_article_card(article: dict, depth: int = 0) -> str:
-    """Render an article card with hero image, title, and subtitle."""
+# ---- Articles archive ----
+
+def _plate_image_html(article: dict, world: dict, prefix: str, lazy: bool = True) -> str:
+    """Return an essay's small plate (its hero image, 800 px wide) in its wrapper, or ''.
+
+    The file is the card image the home page uses, written by ``_home_small_image()``.
+    A hero with see-through areas is a diagram, and that helper drops the
+    transparency. Such a hero gets its own copy that keeps it.
+
+    Args:
+        article: Article dict from ``parse_all_articles()``.
+        world: The essay's world, from ``worlds.get_world()``.
+        prefix: The ``../`` path from the current page to the site root.
+        lazy: Load the image when it nears the view. Pass False for an image at the top of a page.
+    """
+    hero = article.get('hero_image')
+    if not hero:
+        return ''
+    source = Path(article['source_dir']) / hero
+    key = world['key']
+    cached = _plate_cache.get(key)
+    if not cached or (cached[0].startswith('img/home/') and not (DIST_DIR / cached[0]).exists()):
+        src, clear = '', _has_transparency(source)
+        if clear:
+            try:
+                out_dir = DIST_DIR / 'img' / 'home'
+                out_dir.mkdir(parents=True, exist_ok=True)
+                with Image.open(source) as img:
+                    img = img.convert('RGBA')
+                    if img.width > 800:
+                        img = img.resize((800, round(img.height * 800 / img.width)), Image.LANCZOS)
+                    img.save(out_dir / f'{key}-plate.webp', 'WEBP', quality=80)
+                src = f'img/home/{key}-plate.webp'
+            except Exception:
+                clear = False
+        if not src:
+            src = _home_small_image(article, key, 'card')
+        size = _image_size(source)
+        attrs = ''
+        if size and src.startswith('img/home/'):
+            width, height = size
+            if width > 800:
+                width, height = 800, round(height * 800 / width)
+            attrs = f' width="{width}" height="{height}"'
+        _plate_cache[key] = (src, attrs, clear)
+    src, attrs, clear = _plate_cache[key]
+    if not src:
+        return ''
+    loading = 'loading="lazy"' if lazy else 'fetchpriority="high"'
+    return (f'<div class="pw{" clear" if clear else ""}"><img class="pl" src="{prefix}{escape(src)}" alt=""'
+            f'{attrs} {loading} decoding="async"></div>')
+
+
+def render_article_card(article: dict, depth: int = 0, number: int = 0, lead: bool = False,
+                        heading: str = 'h2', delay: float = 0.0) -> str:
+    """Render an essay as a tile in its world, for the Articles archive and the topic pages.
+
+    The frame at the top is in the essay's world colors: its number, its word, its
+    plate (the hero image) and its tag line. Below it, in the house colors, are the
+    date, the reading time, the title, the subtitle and the tags.
+
+    Args:
+        article: Article dict from ``parse_all_articles()``.
+        depth: Directory depth of the current page below the site root.
+        number: The essay's number in ``_essay_sequence()`` order (1 is the newest). 0 hides it.
+        lead: Render the wide tile that leads the archive.
+        heading: Heading element for the title.
+        delay: Delay of the scroll reveal, in seconds.
+
+    Returns:
+        An ``<li>`` for a ``<ul class="sheetg">``.
+    """
     prefix = '../' * depth
     url = prefix + article['url'].lstrip('/')
     if not url.endswith('/'):
         url += '/'
-    tags_html = render_tags_html(article['tags'])
+    world = worlds.get_world(article['slug'], article['title'])
+    word = escape(world['word'])
 
-    hero = ''
-    if article.get('hero_image'):
-        hero_fname = _webp_name(article['hero_image'])
-        hero_src = prefix + f"articles/{article['year']}/{article['month']}/{article['slug']}/{hero_fname}"
-        hero = f'<img class="article-card-hero" src="{hero_src}" alt="" loading="lazy">'
+    num = f'<b>{number:02d}</b>' if number else ''
+    # The lead tile is at the top of the archive, so its plate loads at once.
+    plate_html = _plate_image_html(article, world, prefix, lazy=not lead)
+    tag_line = f'<p class="ft">{escape(world["tag"])}</p>' if world.get('tag') else ''
+    frame = (
+        f'<div class="fr{"" if plate_html else " blank"}"><span class="fw" aria-hidden="true">{word}</span>'
+        f'<p class="fl">{num}<span>{word}</span></p>{plate_html}{tag_line}</div>')
 
-    subtitle_html = ''
-    if article.get('subtitle'):
-        subtitle_html = f'<div class="article-card-subtitle">{escape(article["subtitle"])}</div>'
+    latest = '<p class="lbl"><b>Latest</b></p>' if lead else ''
+    when = (f'<p class="lbl"><time datetime="{escape(article["date"])}">{house_date(article["date"])}</time>'
+            f' · {escape(article["reading_time"])}</p>')
+    blurb = article.get('subtitle') or article.get('description') or ''
+    blurb_html = f'<p class="es">{house_brands(escape(blurb))}</p>' if blurb else ''
+    style = (f'--wg:{world["ground"]};--ww:{world["wordc"]};--wt:{world["text"]};'
+             f'--wa:{world["accent"]};--wo:{world["on"]};--d:{delay:.2f}s')
+    return (
+        f'<li class="ess{" lead" if lead else ""} rv" style="{style}">'
+        f'<a class="card{" hot" if lead else ""}" href="{escape(url)}">{frame}'
+        f'<div class="eb">{latest}{when}'
+        f'<{heading} class="et hn"><span>{house_brands(escape(article["title"]))}</span></{heading}>'
+        f'{blurb_html}{house_tags(article["tags"], limit=3)}</div></a></li>')
 
-    return f'''<a href="{url}" class="article-card">
-  {hero}
-  <div class="article-card-body">
-    <div class="article-card-title">{escape(article['title'])}</div>
-    {subtitle_html}
-    <div class="card-footer"><div class="card-tags">{tags_html}</div><div class="card-meta"><span class="card-date">{article['date']}</span><span class="card-reading-time">{article['reading_time']}</span></div></div>
-  </div>
-</a>'''
+
+def generate_articles_archive(articles: list[dict], topics: list[dict]) -> str:
+    """Generate the /articles/ archive page in the house world.
+
+    Layout: a contact sheet of the essays, newest first. Each essay is a tile in its
+    world. The newest one leads as a wide tile. A row of links under the page head
+    goes to the essays of each topic, and the subscribe block closes the page.
+
+    Args:
+        articles: Public (non-draft) articles from ``parse_all_articles()``.
+        topics: Topics from site.yaml.
+
+    Returns:
+        The complete HTML document.
+    """
+    numbers = {a['slug']: i for i, a in enumerate(_essay_sequence(), 1)}
+    ordered = sorted(articles, key=lambda a: (a['date'], a['slug']), reverse=True)
+    total = len(ordered)
+
+    tiles = ''.join(
+        render_article_card(a, depth=1, number=numbers.get(a['slug'], i + 1), lead=(i == 0 and total > 1),
+                            delay=((i - 1) % 3) * 0.06 if i else 0.0)
+        for i, a in enumerate(ordered))
+    sheet = (f'<ol class="sheetg" aria-label="Essays, newest first">{tiles}</ol>' if tiles
+             else '<p class="empty">No essays yet.</p>')
+
+    by_topic = []
+    for topic in topics or []:
+        count = sum(1 for a in ordered if assign_post_topics(a, [topic]))
+        if count:
+            by_topic.append((f'../topics/{topic["slug"]}/#essays', topic['name'], str(count)))
+    topics_html = _pages_jump_html('By topic', by_topic, 'Essays by topic', cls='ruled')
+
+    years = sorted({a['year'] for a in ordered})
+    span = (years[0] if len(years) == 1 else f'{years[0]} – {years[-1]}') if years else ''
+    meta = (f'<b class="plain">{total}</b> {"essay" if total == 1 else "essays"}'
+            ' · <a class="lk" href="../posts/">Short-form lives in Posts</a>')
+    body = (
+        house_page_head('Articles', 'Articles',
+                        "Long-form essays on AI, engineering, and the judgment that doesn't automate.",
+                        meta_html=meta, label_parts=tuple(p for p in ('Long-form', span) if p))
+        + f'\n{topics_html}\n<div class="pg first">\n{sheet}\n</div>\n{house_subscribe_html()}')
+    return house_page('Articles', body, depth=1, description=f'Long-form writing by {SITE_NAME}.',
+                      canonical_path='/articles/', extra_head=_pages_head(1))
 
 
-def _render_work_entry(title: str, body_md: str, stack: str, links: str) -> str:
-    """Render one work.md entry as a card."""
-    body_html = ''
-    if body_md:
-        md_renderer.reset()
-        body_html = style_bridge_in(autolink_urls(md_renderer.convert(body_md)))
+# ---- Work ----
+
+def _render_work_entry(title: str, body_md: str, stack: str, links: str,
+                       number: int = 0, anchor: str = '') -> str:
+    """Render one work.md entry as a numbered card.
+
+    Args:
+        title: The entry's ``##`` heading.
+        body_md: The entry's text, in markdown.
+        stack: The value of its ``Stack:`` line: items separated by commas or middle dots.
+        links: The value of its ``Link:`` line: links separated by middle dots.
+        number: Number of the entry, starting at 1. 0 hides it.
+        anchor: Element id of the card.
+
+    Returns:
+        An ``<li>`` for the ``<ol class="projs">`` of the Work page.
+    """
+    anchor = anchor or slugify(title) or 'entry'
+    body_html = f'<div class="prose">{_pages_md(body_md)}</div>' if body_md else ''
 
     stack_html = ''
-    if stack:
-        pills = ''.join(
-            f'<span class="work-tech">{escape(s)}</span>'
-            for s in (p.strip() for p in re.split(r'\s*[,·]\s*', stack))
-            if s
-        )
-        stack_html = f'\n  <div class="work-stack">{pills}</div>'
+    items = [s for s in (p.strip() for p in re.split(r'\s*[,·]\s*', stack)) if s] if stack else []
+    if items:
+        stack_html = f'<div class="proj-s"><p class="lbl">Stack</p>{house_tags(items, limit=len(items), label="Stack")}</div>'
 
     links_html = ''
     if links:
@@ -1389,37 +1779,43 @@ def _render_work_entry(title: str, body_md: str, stack: str, links: str) -> str:
                 raw = m.group(1)
                 href = raw if raw.lower().startswith('http') else f'https://{raw}'
                 anchors.append(
-                    f'<a href="{escape(href)}" target="_blank" rel="noopener">{escape(part)}</a>'
-                )
+                    f'<a class="pill act" href="{escape(href)}" target="_blank" rel="noopener">'
+                    f'<span>{escape(part)}</span> <span class="ar" aria-hidden="true">↗</span></a>')
             else:
-                anchors.append(f'<span>{escape(part)}</span>')
+                anchors.append(f'<span class="lbl">{escape(part)}</span>')
         if anchors:
-            links_html = f'\n  <div class="work-links">{"".join(anchors)}</div>'
+            label = 'Link' if len(anchors) == 1 else 'Links'
+            links_html = f'<div class="proj-s"><p class="lbl">{label}</p><p class="proj-a">{"".join(anchors)}</p></div>'
 
+    num = f'<span class="num" aria-hidden="true">{number:02d}</span>' if number else ''
     return (
-        '<article class="work-card">\n'
-        f'  <h2 class="work-card-title">{escape(title)}</h2>\n'
-        f'  <div class="work-card-body">{body_html}</div>'
-        f'{stack_html}{links_html}\n'
-        '</article>'
-    )
+        f'<li class="proj card rv" id="{anchor}" style="--d:{max(number - 1, 0) * 0.06:.2f}s">'
+        f'<article aria-labelledby="h-{anchor}">\n'
+        f'  <div class="proj-h">{num}<h2 class="ht" id="h-{anchor}">{escape(title)}</h2></div>\n'
+        f'  <div class="proj-b">{body_html}{stack_html}{links_html}</div>\n'
+        '</article></li>')
 
 
 def generate_work() -> str:
-    """Generate the /work page from work.md."""
+    """Generate the /work page from ``content/work.md`` in the house world.
+
+    Layout: the page head carries the intro line of work.md. Each ``## Title`` entry
+    is a numbered card: its name on the left, its text, stack, and links on the right.
+
+    Returns:
+        The complete HTML document.
+    """
     _, content = parse_frontmatter(WORK_FILE.read_text(encoding='utf-8'))
     sections = _parse_cv_sections(content)
 
     intro_raw = sections.pop('_intro', '')
     if not isinstance(intro_raw, str):
         intro_raw = ''
-    intro_md = '\n'.join(
-        l for l in intro_raw.split('\n') if not l.strip().startswith('# ')
-    ).strip()
-    intro_html = f'<p class="work-intro">{escape(intro_md)}</p>' if intro_md else ''
+    intro = '\n'.join(l for l in intro_raw.split('\n') if not l.strip().startswith('# ')).strip()
 
+    used: set = set()
     cards = []
-    for title, text in sections.items():
+    for number, (title, text) in enumerate(sections.items(), 1):
         body_lines, stack, links = [], '', ''
         for line in text.split('\n'):
             s = line.strip()
@@ -1431,59 +1827,21 @@ def generate_work() -> str:
                 links = ml.group(1).strip()
             else:
                 body_lines.append(line)
-        body_md = '\n'.join(body_lines).strip()
-        cards.append(_render_work_entry(title, body_md, stack, links))
+        cards.append(_render_work_entry(title, '\n'.join(body_lines).strip(), stack, links,
+                                        number=number, anchor=_pages_anchor(title, used)))
 
-    cards_html = '\n'.join(cards)
-
-    return f'''{head_html("Work", depth=1, description=f"Selected things {SITE_NAME} has built and shipped: agentic systems, production RAG, and open-source tools.", canonical_path='/work/')}
-<body>
-<div class="noise-overlay" aria-hidden="true"></div>
-{nav_html(active='work', depth=1)}
-
-<div class="page-container">
-  <div class="about-header">
-    <h1>Work</h1>
-  </div>
-  {intro_html}
-  <div class="work-grid">
-    {cards_html}
-  </div>
-</div>
-
-{footer_html()}
-</body>
-</html>'''
-
-
-def generate_articles_archive(articles: list[dict], topics: list[dict]) -> str:
-    """Generate the /articles/ archive page."""
-    total = len(articles)
-
-    cards_html = '\n'.join(render_article_card(a, depth=1) for a in articles)
-
-    return f'''{head_html("Articles", depth=1, description=f"Long-form writing by {SITE_NAME}.", canonical_path='/articles/')}
-<body>
-<div class="noise-overlay" aria-hidden="true"></div>
-{nav_html(active='articles', depth=1)}
-
-<div class="page-container">
-  <div class="posts-header">
-    <h1>Articles</h1>
-    <span class="posts-count">{total} articles</span>
-    <p class="posts-description">Long-form essays on AI, engineering, and the judgment that doesn't automate.</p>
-  </div>
-
-  <div class="articles-grid">
-    {cards_html}
-  </div>
-
-  {newsletter_cta_html()}
-</div>
-
-{footer_html()}
-</body>
-</html>'''
+    list_html = (f'<ol class="projs">\n{chr(10).join(cards)}\n</ol>' if cards
+                 else '<p class="empty">No entries yet.</p>')
+    meta = (f'<b class="plain">{len(cards)}</b> {"project" if len(cards) == 1 else "projects"}'
+            ' · <a class="lk" href="../about/#path">Career history on About</a>')
+    body = (
+        f'{house_page_head("Work", "Work", intro, meta_html=meta, label_parts=("Shipped",))}\n'
+        f'<div class="pg first">\n{list_html}\n</div>')
+    return house_page(
+        'Work', body, depth=1,
+        description=(f'Selected things {SITE_NAME} has built and shipped: agentic systems, '
+                     'production RAG, and open-source tools.'),
+        canonical_path='/work/', extra_head=_pages_head(1))
 
 
 # ---- Essay pages: the "worlds" design ----
@@ -1593,6 +1951,9 @@ def _essay_body(article: dict, world: dict, prefix: str) -> tuple[str, list[tupl
     md_renderer.reset()
     body = externalize_links(_rewrite_img_to_webp(style_bridge_in(autolink_urls(
         md_renderer.convert(expand_wide_fences(article['content']))))))
+
+    # Charts that have a spec become figures that serve the themed site variants.
+    body = charts.chart_figures(body, Path(article['source_dir']) / 'media', kind='article')
 
     # Images: lazy loading and intrinsic dimensions, so the page does not jump as they load.
     def _img(m: 're.Match') -> str:
@@ -2076,44 +2437,6 @@ def generate_article_page(article: dict, topics: list[dict], depth: Optional[int
 </html>'''
 
 
-def _topics_home_html(posts: list[dict], topics: list[dict]) -> str:
-    """Render the top 3 topics (by post count) as cards on the home page."""
-    if not topics:
-        return ''
-    scored = []
-    for topic in topics:
-        count = sum(
-            1 for p in posts
-            if any(t['slug'] == topic['slug'] for t in p.get('topics', []))
-        )
-        if count:
-            scored.append((count, topic))
-    if not scored:
-        return ''
-    scored.sort(key=lambda x: x[0], reverse=True)
-    top = scored[:3]
-
-    cards_html = ''
-    for count, topic in top:
-        url = f'/topics/{topic["slug"]}/'
-        desc = escape(topic.get('description', ''))
-        cards_html += f'''<a href="{url}" class="topic-card reveal">
-      <div class="topic-card-name">{escape(topic["name"])}</div>
-      <div class="topic-card-desc">{desc}</div>
-      <div class="topic-card-count">{count} posts</div>
-    </a>\n'''
-
-    return f'''<section class="section" aria-label="Topics">
-    <div class="section-header">
-      <div class="section-title">Topics</div>
-      <a href="topics/" class="view-all">All topics &rarr;</a>
-    </div>
-    <div class="topics-grid">
-      {cards_html}
-    </div>
-  </section>'''
-
-
 # ============================================================
 # Home page (direction F: each essay is a world)
 # ============================================================
@@ -2526,6 +2849,222 @@ def generate_home(posts: list[dict], articles: Optional[list[dict]] = None) -> s
 </html>'''
 
 
+# ============================================================
+# House world: the shell and shared pieces
+#
+# Every page that is not the home page or an essay uses one fixed look, the
+# "house world". Its palette comes from `house:` in config/worlds.yaml through
+# worlds.get_house(). Styles are in web/css/house.css, behavior in web/js/house.js.
+#
+# A house page is built like this:
+#
+#     body = house_page_head('Work', 'Work', 'What I shipped.') + '<div class="wrap">...</div>'
+#     return house_page('Work', body, depth=1, canonical_path='/work/')
+#
+# Pieces, all returning HTML strings:
+#     house_page()          whole document: head, top bar, menu, <main>, footer
+#     house_head()          <head> only, when a page needs its own body structure
+#     house_bar_html()      skip link, top bar, full-page menu
+#     house_footer_html()   footer with plain links to every part of the site
+#     house_page_head()     label, big title, description (class "phead")
+#     house_section_head()  numbered section heading (classes "sec-h", "num")
+#     house_label()         small uppercase label (class "lbl")
+#     house_tags()          tag chips (classes "tags", "tag")
+#     house_brands()        company names as brand chips (class "brand")
+#     house_subscribe_html() subscribe block (classes "subwrap", "sub")
+#     house_world_mark()    an essay's world as a two-color disc (class "wmark")
+#     house_date()          '2026-12-07' as '7 Dec 2026'
+#     house_post_rows()     list rows for posts, with month headings (in the Posts section)
+# The class conventions are documented at the top of each section of house.css.
+# ============================================================
+
+HOUSE = worlds.get_house()
+# No chromatic accent: house.css then marks links and highlights without color.
+HOUSE_MONO = HOUSE['accent'].lower() == HOUSE['ink'].lower()
+
+# Sets the `js` class before first paint. house.css hides not-yet-revealed blocks
+# only under that class, so pages are complete without JavaScript.
+_HOUSE_JS_GATE = '<script>document.documentElement.classList.add("js")</script>'
+
+_MONTH_ABBR = ('', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec')
+_MONTH_NAMES = ('', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August',
+                'September', 'October', 'November', 'December')
+
+
+def house_date(date_str: str) -> str:
+    """Format an ISO date as '7 Dec 2026'. Returns the input unchanged if it is not a date."""
+    m = re.match(r'^(\d{4})-(\d{2})-(\d{2})', str(date_str))
+    if not m or not 1 <= int(m.group(2)) <= 12:
+        return str(date_str)
+    return f'{int(m.group(3))} {_MONTH_ABBR[int(m.group(2))]} {m.group(1)}'
+
+
+def house_head(title: str, depth: int = 0, description: str = '', og_type: str = 'website',
+               og_image: str = '', jsonld: str = '', noindex: bool = False,
+               large_image: bool = False, canonical_path: str = '', extra_head: str = '',
+               scripts: tuple = ()) -> str:
+    """Return the <head> of a house page.
+
+    Wraps ``head_html()`` with the house stylesheets (``chrome.css``, ``house.css``),
+    sets the palette and the ``house`` class on ``<html>``, and loads ``chrome.js``
+    and ``house.js``. The other arguments are passed to ``head_html()`` unchanged.
+
+    Args:
+        title: Page title, without the site name.
+        depth: Directory depth of the page below the site root.
+        extra_head: Extra markup for the end of ``<head>``.
+        scripts: Names of more files in web/js to load with ``defer``, for example ``('posts.js',)``.
+
+    Returns:
+        The document up to and including ``</head>``.
+    """
+    prefix = '../' * depth
+    script_tags = ''.join(
+        f'<script src="{prefix}js/{name}?v={asset_ver("js", name)}" defer></script>'
+        for name in ('chrome.js', 'house.js', *scripts))
+    head = head_html(
+        title, depth=depth, description=description, og_type=og_type, og_image=og_image,
+        jsonld=jsonld, noindex=noindex, large_image=large_image, canonical_path=canonical_path,
+        extra_head=f'{_HOUSE_JS_GATE}{script_tags}{extra_head}',
+        world_css=['chrome.css', 'house.css'], theme_color=HOUSE['ground'])
+    cls = 'house mono' if HOUSE_MONO else 'house'
+    return head.replace('<html lang="en">', f'<html lang="en" class="{cls}" style="{worlds.house_vars(HOUSE)}">', 1)
+
+
+def house_bar_html(depth: int = 0) -> str:
+    """Return the skip link, the top bar, and the full-page menu of a house page.
+
+    The menu needs JavaScript. Without it the bar links to the footer, which
+    ``house_footer_html()`` fills with plain links.
+    """
+    prefix = '../' * depth
+    return (
+        '<a class="skip" href="#main">Skip to content</a>\n'
+        f'<nav class="bar" aria-label="Top"><a class="n" href="{prefix or "./"}">{escape(SITE_NAME)}</a>'
+        f'{worlds.MENU_BUTTON}<a class="nojs" href="#site-nav">Menu ↓</a></nav>\n'
+        f'{world_menu_html(depth)}')
+
+
+def house_footer_html(depth: int = 0) -> str:
+    """Return the footer of a house page: plain links to every part of the site, and social links."""
+    prefix = '../' * depth
+    pages = [('Home', prefix or './'), ('About', f'{prefix}about/')]
+    if WORK_FILE.exists():
+        pages.append(('Work', f'{prefix}work/'))
+    if _has_public_articles():
+        pages.append(('Articles', f'{prefix}articles/'))
+    pages.append(('Posts', f'{prefix}posts/'))
+    if SITE.get('topics'):
+        pages.append(('Topics', f'{prefix}topics/'))
+    if NOW_FILE.exists():
+        pages.append(('Now', f'{prefix}now/'))
+    nav = ''.join(f'<a href="{href}">{label}</a>' for label, href in pages)
+    if SITE.get('newsletter_url'):
+        nav += f'<a href="{escape(SITE["newsletter_url"])}" target="_blank" rel="noopener">Subscribe</a>'
+    socials = [f'<a href="{escape(href)}" target="_blank" rel="noopener">{label}</a>' for label, href in (
+        ('LinkedIn', LINKEDIN), ('GitHub', GITHUB), ('X', TWITTER), ('Substack', SUBSTACK)) if href]
+    socials.append(f'<a href="{prefix}feed.xml">RSS</a>')
+    return (
+        '<footer class="foot">\n'
+        f'  <nav class="foot-nav lbl" id="site-nav" aria-label="Site">{nav}</nav>\n'
+        f'  <div class="foot-row"><span class="lbl">{escape(SITE["footer_text"])}</span>'
+        f'<span class="lbl">{" · ".join(socials)}</span></div>\n'
+        '</footer>')
+
+
+def house_page(title: str, body_html: str, depth: int = 0, **head_args) -> str:
+    """Return a complete house page: head, top bar, menu, ``<main>``, and footer.
+
+    Args:
+        title: Page title, without the site name.
+        body_html: Content of ``<main>``.
+        depth: Directory depth of the page below the site root.
+        **head_args: Passed to ``house_head()`` (description, canonical_path, jsonld, scripts, ...).
+    """
+    return (
+        f'{house_head(title, depth=depth, **head_args)}\n<body>\n'
+        f'{house_bar_html(depth)}\n<main id="main">\n{body_html}\n</main>\n'
+        f'{house_footer_html(depth)}\n</body>\n</html>')
+
+
+def house_label(*parts: str, lead: str = '', cls: str = '') -> str:
+    """Return a small uppercase label: an optional lead word, then parts joined by middle dots.
+
+    ``lead`` and ``parts`` are HTML, so escape plain text before passing it.
+    """
+    items = ([f'<b>{lead}</b>'] if lead else []) + [p for p in parts if p]
+    classes = f'lbl {cls}'.strip()
+    return f'<p class="{classes}">{" · ".join(items)}</p>'
+
+
+def house_tags(tags: list, limit: int = 5, label: str = 'Tags') -> str:
+    """Return tag chips as a list, or '' when there are no tags."""
+    items = ''.join(f'<li class="tag">{escape(str(t))}</li>' for t in list(tags)[:limit])
+    return f'<ul class="tags" aria-label="{escape(label)}">{items}</ul>' if items else ''
+
+
+def house_brands(html: str) -> str:
+    """Render every company name in BRAND_COLORS as a chip filled with its brand color."""
+    def _wrap(m: 're.Match') -> str:
+        name = m.group(0)
+        color = BRAND_COLORS[name]
+        return f'<span class="brand" style="--b:{color};--bt:{_chip_ink(color)}">{name}</span>'
+    return _BRAND_RE.sub(_wrap, html)
+
+
+def house_page_head(lead: str, title: str, description: str = '', meta_html: str = '',
+                    label_parts: tuple = ()) -> str:
+    """Return the head of a list or index page: label, big title, description, and a meta line.
+
+    Args:
+        lead: Lead word of the label above the title, for example 'Posts'.
+        title: The page's ``<h1>``.
+        description: One sentence, shown in italic serif beside the title.
+        meta_html: HTML for a small label line under the description.
+        label_parts: More label parts after the lead word (plain text).
+    """
+    about = ''
+    if description or meta_html:
+        desc = f'<p class="desc">{escape(description)}</p>' if description else ''
+        meta = f'<p class="lbl">{meta_html}</p>' if meta_html else ''
+        about = f'<div class="about">{desc}{meta}</div>'
+    label = house_label(*(escape(p) for p in label_parts), lead=escape(lead), cls='top')
+    return (f'<header class="phead rv">\n  {label}\n'
+            f'  <h1 class="ht">{escape(title)}</h1>\n  {about}\n</header>')
+
+
+def house_section_head(num: str, title: str, anchor: str, aside_html: str = '') -> str:
+    """Return a numbered section heading. Put it first inside ``<section class="sec" aria-labelledby=...>``.
+
+    Args:
+        num: Section number as shown, for example '02'.
+        title: Heading text.
+        anchor: Id of the ``<h2>``, for ``aria-labelledby``.
+        aside_html: Optional italic note at the right of the heading (HTML).
+    """
+    aside = f'<p class="aside">{aside_html}</p>' if aside_html else ''
+    return (f'<div class="sec-h"><span class="num" aria-hidden="true">{escape(num)}</span>'
+            f'<h2 class="ht" id="{escape(anchor)}">{escape(title)}</h2>{aside}</div>')
+
+
+def house_subscribe_html(kicker: str = 'Essays and notes by email') -> str:
+    """Return the subscribe block, or '' when site.yaml has no ``newsletter_url``."""
+    url = SITE.get('newsletter_url', '')
+    if not url:
+        return ''
+    return (
+        '<div class="subwrap"><aside class="sub rv" aria-label="Subscribe">'
+        f'<div><p>{escape(kicker)}</p><h2>Stay in<br>the loop</h2></div>'
+        f'<a href="{escape(url)}" target="_blank" rel="noopener">'
+        '<span class="btn">Subscribe <span aria-hidden="true">→</span></span></a></aside></div>')
+
+
+def house_world_mark(world: dict) -> str:
+    """Return an essay's world as a small two-color disc (its ground and its accent)."""
+    return (f'<i class="wmark" style="--wg:{world["ground"]};--wa:{world["accent"]}" '
+            'aria-hidden="true"></i>')
+
+
 def _fmt_date_range(date_str: str) -> str:
     """Convert 'January 2024 – November 2025' → 'JAN 2024 — NOV 2025'."""
     parts = re.split(r'\s*[–—]\s*', date_str.strip())
@@ -2620,77 +3159,6 @@ def _parse_experience_entries(text: str) -> list[dict]:
     return entries
 
 
-def _render_timeline(entries: list[dict]) -> str:
-    """Render .timeline HTML from parsed experience entries."""
-    nodes = []
-    for e in entries:
-        company_html = style_bridge_in(escape(e['company']))
-        bullets_html = ''
-        if e['bullets']:
-            items = ''.join(f'<li>{escape(b)}</li>' for b in e['bullets'])
-            bullets_html = f'\n      <ul class="timeline-highlights">{items}</ul>'
-        badges_html = ''
-        if e.get('badges'):
-            pills = ''.join(
-                f'<span class="timeline-badge">{escape(b)}</span>' for b in e['badges']
-            )
-            badges_html = f'\n      <div class="timeline-badges">{pills}</div>'
-        nodes.append(
-            f'    <div class="timeline-node">\n'
-            f'      <div class="timeline-date">{escape(e["date"])}</div>\n'
-            f'      <div class="timeline-company">{company_html}</div>\n'
-            f'      <div class="timeline-role">{escape(e["role"])}</div>\n'
-            f'      <div class="timeline-location">{escape(e["location"])}</div>'
-            f'{bullets_html}'
-            f'{badges_html}\n'
-            f'    </div>'
-        )
-    return '<div class="timeline">\n\n' + '\n\n'.join(nodes) + '\n\n  </div>'
-
-
-def _render_skills(text: str) -> str:
-    """Render .skills-section HTML from the Top Skills list."""
-    rows = []
-    for line in text.split('\n'):
-        line = line.strip()
-        if line.startswith('- '):
-            skill = escape(line[2:].strip())
-            rows.append(
-                f'<div class="skill-row"><span class="skill-label">{skill}</span></div>'
-            )
-    if not rows:
-        return ''
-    return '<div class="skills-section">\n    ' + '\n    '.join(rows) + '\n  </div>'
-
-
-def _render_stack(text: str) -> str:
-    """Render the About-page Stack block from the cv.md `## Stack` section.
-
-    Each line is `**Label:** item, item`. Renders as labelled rows.
-    """
-    groups = []
-    for line in (text or '').split('\n'):
-        line = line.strip()
-        m = re.match(r'^\*\*(.+?):\*\*\s*(.+)$', line)
-        if not m:
-            continue
-        groups.append(
-            '<div class="stack-group">'
-            f'<span class="stack-label">{escape(m.group(1).strip())}</span>'
-            f'<span class="stack-items">{escape(m.group(2).strip())}</span>'
-            '</div>'
-        )
-    if not groups:
-        return ''
-    return (
-        '<section class="about-stack">\n'
-        '  <div class="about-stack-label">Stack</div>\n'
-        '  <div class="stack-groups">\n    '
-        + '\n    '.join(groups)
-        + '\n  </div>\n</section>'
-    )
-
-
 def _parse_about_section(text: str) -> dict:
     """Parse a section into italic sub-headline, body markdown, and badges.
 
@@ -2723,84 +3191,6 @@ def _parse_about_section(text: str) -> dict:
     return {'italic': italic, 'body_md': body_md, 'badges': badges}
 
 
-def _render_hero(name: str, parsed: dict, summary_md: str) -> str:
-    """Render the about-page hero: name, italic headline, stat callouts, context."""
-    headline = parsed.get('italic', '')
-    stat_pairs = parsed.get('badges', [])
-
-    headline_html = (
-        f'  <p class="about-hero-headline">{escape(headline)}</p>\n' if headline else ''
-    )
-
-    stats_html = ''
-    if stat_pairs and SITE.get('show_hero_stats', True):
-        items = []
-        for pair in stat_pairs:
-            if '/' in pair:
-                value, label = [p.strip() for p in pair.split('/', 1)]
-            else:
-                value, label = pair, ''
-            items.append(
-                '<div class="about-hero-stat">'
-                f'<div class="about-hero-stat-value">{escape(value)}</div>'
-                f'<div class="about-hero-stat-label">{escape(label)}</div>'
-                '</div>'
-            )
-        stats_html = '  <div class="about-hero-stats">' + ''.join(items) + '</div>\n'
-
-    context_html = ''
-    if summary_md:
-        md_renderer.reset()
-        rendered = style_bridge_in(autolink_urls(md_renderer.convert(summary_md)))
-        context_html = f'  <div class="about-hero-context">{rendered}</div>\n'
-
-    return (
-        '<section class="about-hero">\n'
-        f'  <h1 class="about-hero-name">{escape(name)}</h1>\n'
-        f'{headline_html}{stats_html}{context_html}'
-        '</section>'
-    )
-
-
-def _render_about_section(num: str, label: str, parsed: dict,
-                         body_html_override: Optional[str] = None,
-                         extra_class: str = '') -> str:
-    """Render a numbered about-page section."""
-    italic_html = ''
-    if parsed.get('italic'):
-        italic_html = (
-            f'\n  <div class="about-section-italic">{style_brands(escape(parsed["italic"]))}</div>'
-        )
-
-    if body_html_override is not None:
-        body_inner = body_html_override
-    elif parsed.get('body_md'):
-        md_renderer.reset()
-        body_inner = style_bridge_in(autolink_urls(md_renderer.convert(parsed['body_md'])))
-    else:
-        body_inner = ''
-
-    badges_html = ''
-    if parsed.get('badges'):
-        pills = ''.join(
-            f'<span class="about-badge">{escape(b)}</span>' for b in parsed['badges']
-        )
-        badges_html = f'\n  <div class="about-badges">{pills}</div>'
-
-    cls = 'about-section' + (f' {extra_class}' if extra_class else '')
-    return (
-        f'<section class="{cls}">\n'
-        '  <div class="about-section-header">\n'
-        f'    <span class="about-section-num">{escape(num)}</span>\n'
-        f'    <span class="about-section-label">{escape(label)}</span>\n'
-        '  </div>'
-        f'{italic_html}\n'
-        f'  <div class="about-section-body">{body_inner}</div>'
-        f'{badges_html}\n'
-        '</section>'
-    )
-
-
 def _extract_name_from_intro(intro: str, fallback: str) -> str:
     """Pull the name from cv.md `# Name` header; fall back to provided default."""
     for line in (intro or '').split('\n'):
@@ -2810,376 +3200,999 @@ def _extract_name_from_intro(intro: str, fallback: str) -> str:
     return fallback
 
 
-def generate_about() -> str:
-    """Generate the about page HTML from cv.md (if present).
+# ============================================================
+# About page (house world)
+# ============================================================
 
-    Structure:
-      Hero (name, italic headline, 3 stat callouts, context paragraph)
-      01 — Thesis
-      02 — What I'm Building
-      03 — How I Got Here  (timeline with metric badges)
-      04 — Open To  (soft-pitch CTA)
-      Footer CTA (social links + Download CV + small Education/Languages strip)
+# Shown beside the timeline heading.
+_ABOUT_HISTORY_NOTE = 'Fifteen years before Tribe AI.'
+# The name fills the width. These are the font sizes, in percent of the width, that fit a
+# 14-letter name on one line and a 9-letter word on its own line. Other lengths scale from them.
+_ABOUT_NAME_FIT = (12.25, 14, 16.0)
+_ABOUT_WORD_FIT = (18.4, 9, 26.0)
+
+
+def _about_md(md_text: str) -> str:
+    """Render About markdown: links open in a new tab and company names become brand chips."""
+    md_renderer.reset()
+    return house_brands(externalize_links(autolink_urls(md_renderer.convert(md_text))))
+
+
+def _about_emphasis(text: str, clause: bool = False) -> str:
+    """Escape ``text`` and wrap its closing words in the highlight span.
+
+    The highlight is the last sentence. With ``clause``, a last sentence that
+    contains ", and " is cut there, so only its final clause is highlighted.
+    A text of one sentence gets no highlight.
     """
-    # Social links
-    social_parts = []
-    if LINKEDIN:
-        social_parts.append(f'<a href="{LINKEDIN}" target="_blank" rel="noopener">LinkedIn</a>')
-    if GITHUB:
-        social_parts.append(f'<a href="{GITHUB}" target="_blank" rel="noopener">GitHub</a>')
-    if TWITTER:
-        social_parts.append(f'<a href="{TWITTER}" target="_blank" rel="noopener">X</a>')
-    if SUBSTACK:
-        social_parts.append(f'<a href="{SUBSTACK}" target="_blank" rel="noopener">Substack</a>')
-    if CV_PDF.exists():
-        social_parts.append('<a href="cv_joaofogoncalves.pdf" download>Download CV</a>')
+    sentences = re.split(r'(?<=[.!?])\s+', text.strip())
+    if len(sentences) < 2:
+        return escape(text.strip())
+    last = sentences[-1]
+    head = text.strip()[:-len(last)]
+    if clause and ', and ' in last:
+        cut = last.rfind(', and ') + len(', and ')
+        head, last = head + last[:cut], last[cut:]
+    return f'{escape(head)}<em class="hl">{escape(last)}</em>'
 
-    sep = '<span class="muted" style="margin:0 0.75rem">&middot;</span>'
-    social_html = sep.join(social_parts)
+
+def _about_intro(intro: str) -> tuple[str, str]:
+    """Return ``(tagline, location)`` from the lines under the ``# Name`` heading of cv.md."""
+    tagline = location = ''
+    for line in (intro or '').split('\n'):
+        stripped = line.strip()
+        if not stripped or stripped.startswith('#'):
+            continue
+        m = re.match(r'^\*\*(.+?)\*\*$', stripped)
+        if m and not tagline:
+            tagline = m.group(1).strip()
+        elif not location:
+            location = stripped
+    return tagline, location
+
+
+def _about_contact(text: str) -> dict:
+    """Parse the ``## Contact`` list of cv.md (``- Label: value``) into a dict keyed by lowercase label."""
+    out = {}
+    for line in (text or '').split('\n'):
+        m = re.match(r'^-\s*([^:]+):\s*(.+)$', line.strip())
+        if m:
+            out[m.group(1).strip().lower()] = m.group(2).strip()
+    return out
+
+
+def _about_block(raw: str) -> dict:
+    """Parse one block of the Building section.
+
+    Recognized lines:
+      - ``*Company, dates.*``  first italic line: the company and when
+      - ``[badges] a · b``     chips
+      - ``[stats] 30 / label · 97% / label``  a row of numbers
+    Everything else is body markdown.
+    """
+    italic = ''
+    badges: list[str] = []
+    stats: list[tuple[str, str]] = []
+    body: list[str] = []
+    for line in raw.split('\n'):
+        stripped = line.strip()
+        m = re.match(r'^\*([^*]+?)\*$', stripped)
+        if m and not italic and not any(b.strip() for b in body):
+            italic = m.group(1).strip()
+            continue
+        bm = re.match(r'^\[(badges|stats)\]\s*(.+)$', stripped, re.IGNORECASE)
+        if bm:
+            items = [b.strip() for b in re.split(r'\s*[·•]\s*', bm.group(2)) if b.strip()]
+            if bm.group(1).lower() == 'badges':
+                badges = items
+            else:
+                stats = [tuple(p.strip() for p in (i.split('/', 1) + [''])[:2]) for i in items]
+            continue
+        body.append(line)
+    company, _, when = italic.partition(',')
+    return {'company': company.strip(), 'when': when.strip().rstrip('.'),
+            'body_md': '\n'.join(body).strip(), 'badges': badges, 'stats': stats}
+
+
+def _about_jobs_html(text: str, entries: list[dict]) -> str:
+    """Render the Building section: one card per block, blocks separated by ``---`` lines."""
+    roles = {}
+    for e in entries:
+        roles.setdefault(e['company'], e['role'])
+    cards = []
+    for raw in re.split(r'\n-{3,}\s*\n', text):
+        block = _about_block(raw)
+        if not block['body_md']:
+            continue
+        current = 'present' in block['when'].lower()
+        label = house_label(escape(block['when']), lead='Now' if current else '')
+        company = f'<h3 class="ht">{house_brands(escape(block["company"]))}</h3>' if block['company'] else ''
+        role = roles.get(block['company'], '')
+        role_html = f'<p class="jrole">{escape(role)}</p>' if role else ''
+        stats_html = ''
+        if block['stats']:
+            cells = ''.join(f'<li><b class="ht">{escape(v)}</b><span>{escape(l)}</span></li>'
+                            for v, l in block['stats'])
+            stats_html = f'\n  <ul class="rcpt wide">{cells}</ul>'
+        cards.append(
+            f'<article class="job card{" now" if current else ""} rv">\n'
+            f'  <div class="job-h">{label}{company}{role_html}</div>\n'
+            f'  <div><div class="prose">{_about_md(block["body_md"])}</div>'
+            f'{house_tags(block["badges"], limit=8, label="Highlights")}</div>{stats_html}\n'
+            '</article>')
+    return '\n'.join(cards)
+
+
+def _about_timeline_html(entries: list[dict]) -> str:
+    """Render the experience timeline.
+
+    Roles with two or more bullets get a full row: the first bullet as the lead,
+    the badges, and the other bullets behind a disclosure. Roles with one bullet
+    go in a compact "Earlier career" list. cv/generate.py splits the PDF the same way.
+    """
+    rows, early = [], []
+    for e in entries:
+        when = escape(e['date'].replace(' \u2014 ', ' \u2013 '))
+        if len(e['bullets']) >= 2:
+            rest = e['bullets'][1:]
+            more = f'{len(rest)} more point{"s" if len(rest) != 1 else ""}'
+            items = ''.join(f'<li>{house_brands(escape(b))}</li>' for b in rest)
+            rows.append(
+                f'<li class="role" style="--i:{len(rows)}">'
+                f'<p class="when lbl">{when}<span>{escape(e["location"])}</span></p>'
+                f'<div class="what"><h3 class="ht">{house_brands(escape(e["company"]))}</h3>'
+                f'<p class="rl">{escape(e["role"])}</p></div>'
+                f'<div class="how"><p class="lead">{house_brands(escape(e["bullets"][0]))}</p>'
+                f'{house_tags(e["badges"], limit=8, label="Highlights")}'
+                f'<details><summary><span>{more}</span></summary><ul class="dash">{items}</ul></details>'
+                '</div></li>')
+        else:
+            years = re.findall(r'\d{4}', e['date'])
+            span = ' – '.join(dict.fromkeys(years)) if years else when
+            text = escape(e['bullets'][0]) if e['bullets'] else ''
+            early.append(
+                f'<li style="--i:{len(early)}"><span class="lbl">{span}</span>'
+                f'<b>{escape(e["company"])}<small>{escape(e["role"])}</small></b><p>{text}</p></li>')
+    out = f'<ol class="roles rv">\n{"".join(rows)}\n</ol>' if rows else ''
+    if early:
+        years = sorted(y for e in entries if len(e['bullets']) < 2 for y in re.findall(r'\d{4}', e['date']))
+        span = f' · {years[0]} – {years[-1]}' if years else ''
+        out += (f'\n<h3 class="lbl early-h"><b>Earlier career</b>{span}</h3>\n'
+                f'<ul class="early rv">\n{"".join(early)}\n</ul>')
+    return out
+
+
+def _about_stack_html(sections: dict) -> str:
+    """Render the Stack section: the stack table, top skills, education, and languages."""
+    rows = []
+    for line in sections.get('Stack', '').split('\n'):
+        m = re.match(r'^\*\*(.+?):\*\*\s*(.+)$', line.strip())
+        if m:
+            rows.append(f'<tr><th scope="row" class="lbl">{escape(m.group(1).strip())}</th>'
+                        f'<td>{escape(m.group(2).strip())}</td></tr>')
+    table = f'<table class="rv"><tbody>{"".join(rows)}</tbody></table>' if rows else ''
+
+    side = []
+    skills = [l.strip()[2:].strip() for l in sections.get('Top Skills', '').split('\n') if l.strip().startswith('- ')]
+    if skills:
+        side.append(f'<div><h3 class="lbl">Top skills</h3>{house_tags(skills, limit=12, label="Top skills")}</div>')
+    edu = [l.strip() for l in sections.get('Education', '').split('\n') if l.strip()]
+    if edu:
+        detail = f'<small>{escape(edu[1])}</small>' if len(edu) > 1 else ''
+        side.append(f'<div><h3 class="lbl">Education</h3><p>{escape(edu[0].lstrip("#").strip())}{detail}</p></div>')
+    langs = [l.strip()[2:].strip() for l in sections.get('Languages', '').split('\n') if l.strip().startswith('- ')]
+    if langs:
+        side.append(f'<div><h3 class="lbl">Languages</h3><p>{escape(" · ".join(langs))}</p></div>')
+    side_html = f'<div class="side rv" style="--d:.12s">{"".join(side)}</div>' if side else ''
+    if not table and not side_html:
+        return ''
+    solo = '' if table and side_html else ' solo'
+    return f'<div class="stack{solo}">{table}{side_html}</div>'
+
+
+def _about_open_html(parsed: dict, buttons_html: str) -> str:
+    """Render the Open To block: the italic line as a statement, then the body.
+
+    A paragraph that opens with a short phrase and a colon ("What I won't: ...")
+    becomes a labelled part. ``speaking_text`` from site.yaml adds a "Speaking" part.
+    """
+    plain, parts = [], []
+    for para in re.split(r'\n\s*\n', parsed.get('body_md', '')):
+        para = para.strip()
+        if not para:
+            continue
+        m = re.match(r'^([A-Z][^:.\n]{2,30}):\s+(.+)$', para, re.DOTALL)
+        if m:
+            text = m.group(2).strip()
+            parts.append((m.group(1).strip(), text[:1].upper() + text[1:]))
+        elif parts:
+            parts.append(('', para))
+        else:
+            plain.append(para)
+    if SITE.get('speaking_text'):
+        parts.append(('Speaking', SITE['speaking_text']))
+    body = f'<div class="prose">{_about_md(chr(10).join(p + chr(10) for p in plain))}</div>' if plain else ''
+    for label, text in parts:
+        head = f'<p class="lbl">{escape(label)}</p>' if label else ''
+        body += f'<div class="part prose">{head}{_about_md(text)}</div>'
+    statement = f'<h3>{house_brands(escape(parsed["italic"]))}</h3>' if parsed.get('italic') else ''
+    buttons = f'<div class="row">{buttons_html}</div>' if buttons_html else ''
+    return (f'<div class="opento rv"><div class="lead-col">{statement}{buttons}</div>'
+            f'<div>{body}</div></div>')
+
+
+def generate_about() -> str:
+    """Generate the About page from ``content/cv.md`` in the house world.
+
+    Layout: a hero (name, the Hero statement, the Summary, the portrait, a fact list,
+    and the stats when ``show_hero_stats`` is on), then numbered sections with a
+    contents rail: Thesis, What I'm building, How I got here (timeline with badges),
+    Stack (stack, top skills, education, languages), and Open to.
+
+    Sections that cv.md does not have are left out, and the numbering follows.
+    Without cv.md the page shows a short placeholder.
+
+    Returns:
+        The complete HTML document.
+    """
+    arrow = '<span class="ar" aria-hidden="true">→</span>'
+    cv_button = ('<a class="pill" href="cv_joaofogoncalves.pdf" download>Download CV '
+                 '<span aria-hidden="true">(PDF)</span></a>') if CV_PDF.exists() else ''
+    linkedin_button = (f'<a class="pill" href="{escape(LINKEDIN)}" target="_blank" rel="noopener">LinkedIn</a>'
+                       if LINKEDIN else '')
+    head_args = dict(jsonld=jsonld_person(), canonical_path='/about/')
 
     if not CV_FILE.exists():
         body = (
-            '<p class="muted">Add a <code>content/cv.md</code> file '
-            'to populate this page.</p>'
-        )
-        return f'''{head_html("About", depth=1, jsonld=jsonld_person(), canonical_path='/about/')}
-<body>
-<div class="noise-overlay" aria-hidden="true"></div>
-{nav_html(active='about', depth=1)}
+            f'{house_page_head("About", "About")}\n'
+            '<div class="wrap"><div class="prose"><p>Add a <code>content/cv.md</code> file to populate '
+            f'this page.</p></div><div class="row">{linkedin_button}{cv_button}</div></div>')
+        return house_page('About', body, depth=1, **head_args)
 
-<div class="page-container">
-  <div class="about-header">
-    <h1>About</h1>
-  </div>
-  {body}
-  <div class="about-cta">
-    <div class="about-cta-links">{social_html}</div>
-  </div>
-</div>
-
-{footer_html()}
-</body>
-</html>'''
-
-    cv_text = CV_FILE.read_text(encoding='utf-8')
-    _, cv_content = parse_frontmatter(cv_text)
+    _, cv_content = parse_frontmatter(CV_FILE.read_text(encoding='utf-8'))
     sections = _parse_cv_sections(cv_content)
-
     name = _extract_name_from_intro(sections.get('_intro', ''), SITE_NAME)
+    tagline, location = _about_intro(sections.get('_intro', ''))
+    entries = _parse_experience_entries(sections.get('Experience', ''))
+    hero = _parse_about_section(sections.get('Hero', ''))
+    thesis = _parse_about_section(sections.get('Thesis', ''))
+    open_to = _parse_about_section(sections.get('Open To', ''))
+    contact = _about_contact(sections.get('Contact', ''))
+    current = entries[0] if entries and 'PRESENT' in entries[0]['date'] else None
 
-    hero_parsed = _parse_about_section(sections.get('Hero', ''))
-    summary_md = sections.get('Summary', '').strip()
-    thesis_parsed = _parse_about_section(sections.get('Thesis', ''))
-    building_parsed = _parse_about_section(sections.get('Building', ''))
-    open_to_parsed = _parse_about_section(sections.get('Open To', ''))
-    stack_html = _render_stack(sections.get('Stack', ''))
+    email_button = (f'<a class="pill fill" href="mailto:{escape(contact["email"])}">Email me {arrow}</a>'
+                    if contact.get('email') else '')
+    buttons = f'{email_button}{cv_button}{linkedin_button}'
 
-    hero_html = _render_hero(name, hero_parsed, summary_md)
+    # ---- Hero ----
+    role = current['role'] if current else tagline.split('·')[0].strip()
+    label_parts = [('<b>About</b>', False)]  # (html, hidden on phones)
+    if role:
+        label_parts.append((f'<span class="long">{escape(role)}</span>', True))
+    if current:
+        label_parts.append((house_brands(escape(current['company'])), False))
+    if location:
+        label_parts.append((f'<span>{escape(location)}</span>', False))
+    label_html = label_parts[0][0] + ''.join(
+        f'<i{" class=" + chr(34) + "long" + chr(34) if narrow_hidden else ""} aria-hidden="true">·</i>{part}'
+        for part, narrow_hidden in label_parts[1:])
 
-    thesis_html = (
-        _render_about_section('01', 'Thesis', thesis_parsed)
-        if thesis_parsed['body_md']
-        else ''
-    )
+    words = name.split()
+    n1 = min(_ABOUT_NAME_FIT[0] * _ABOUT_NAME_FIT[1] / max(len(name), 1), _ABOUT_NAME_FIT[2])
+    n2 = min(_ABOUT_WORD_FIT[0] * _ABOUT_WORD_FIT[1] / max(max(len(w) for w in words), 1), _ABOUT_WORD_FIT[2])
+    name_html = ' '.join(f'<span class="ln"><span>{escape(w)}</span></span>' for w in words)
 
-    building_html = (
-        _render_about_section('02', "What I'm Building", building_parsed)
-        if building_parsed['body_md']
-        else ''
-    )
+    say = f'<p class="say">{_about_emphasis(hero["italic"], clause=True)}</p>' if hero['italic'] else ''
+    summary = sections.get('Summary', '').strip()
+    ctx = f'<div class="ctx">{_about_md(summary)}</div>' if summary else ''
+    row = f'<div class="row">{buttons}</div>' if buttons else ''
+    pitch = f'<div class="pitch rv" style="--d:.25s">{say}{ctx}{row}</div>'
 
-    # 03 — How I Got Here: render the timeline as the section body
-    experience_text = sections.get('Experience', '')
-    entries = _parse_experience_entries(experience_text)
-    history_html = ''
+    has_photo = (IMG_SRC / 'headshot.jpg').exists()
+    photo = ''
+    if has_photo:
+        place = escape(location.split(',')[0]) if location else ''
+        photo = (
+            '<figure class="photo rv"><div class="ph">'
+            f'<img src="../img/headshot.jpg" alt="Portrait of {escape(name)}" width="1024" height="1024"></div>'
+            f'<figcaption class="lbl"><span>{escape(name)}</span><span>{place}</span></figcaption></figure>')
+
+    facts = []
+    if current:
+        since = re.match(r'^([A-Z]{3}) (\d{4})', current['date'])
+        small = f'<small>Since {since.group(1).title()} {since.group(2)}</small>' if since else ''
+        facts.append(('Now', f'{escape(current["role"])} at {house_brands(escape(current["company"]))}{small}'))
+    before = entries[1:3] if current else entries[:2]
+    if before:
+        small = (f'<small>{escape(before[1]["role"])} at {house_brands(escape(before[1]["company"]))}</small>'
+                 if len(before) > 1 else '')
+        facts.append(('Before', f'{escape(before[0]["role"])} at {house_brands(escape(before[0]["company"]))}{small}'))
+    based = [p.strip() for p in (current['location'] if current else location).split('·') if p.strip()]
+    if based:
+        small = f'<small>{escape(" · ".join(based[1:]))}</small>' if len(based) > 1 else ''
+        facts.append(('Based', f'{escape(based[0])}{small}'))
+    if open_to['italic'] and open_to['body_md']:
+        facts.append(('Open to', f'<a class="lk" href="#open-to">{escape(open_to["italic"].rstrip("."))}</a>'))
+    facts_html = ''
+    if facts:
+        rows = ''.join(f'<div><dt class="lbl">{k}</dt><dd>{v}</dd></div>' for k, v in facts)
+        facts_html = f'<dl class="facts rv" style="--d:.4s">{rows}</dl>'
+
+    stats_html = ''
+    if hero['badges'] and SITE.get('show_hero_stats', True):
+        cells = []
+        for i, pair in enumerate(hero['badges']):
+            value, _, label = pair.partition('/')
+            cells.append(
+                f'<li class="stat card{" hot" if i == 0 else ""} rv" style="--d:{0.05 + i * 0.07:.2f}s">'
+                f'<b class="ht">{escape(value.strip())}</b><span class="lbl">{escape(label.strip())}</span></li>')
+        stats_html = f'\n  <ul class="stats" aria-label="Key numbers">{"".join(cells)}</ul>'
+
+    hero_html = (
+        '<header class="hero">\n'
+        f'  <p class="lbl hero-lbl">{label_html}</p>\n'
+        f'  <div class="name rv" style="--n1:{n1:.2f};--n2:{n2:.2f}"><h1>{name_html}</h1></div>\n'
+        f'  <div class="hero-row{"" if has_photo else " no-photo"}">{pitch}{photo}{facts_html}</div>'
+        f'{stats_html}\n</header>')
+
+    # ---- Numbered sections ----
+    blocks: list[tuple[str, str, str, str]] = []  # (anchor, title, aside, body)
+    if thesis['body_md']:
+        quote = f'<p class="q rv">{_about_emphasis(thesis["italic"])}</p>' if thesis['italic'] else ''
+        blocks.append(('thesis', 'Thesis', '',
+                       f'<div class="thesis{"" if quote else " solo"}">{quote}'
+                       f'<div class="prose rv" style="--d:.12s">{_about_md(thesis["body_md"])}</div></div>'))
+    jobs_html = _about_jobs_html(sections.get('Building', ''), entries)
+    if jobs_html:
+        blocks.append(('building', "What I'm building", '', jobs_html))
     if entries:
-        timeline_html = _render_timeline(entries)
-        history_parsed = {
-            'italic': 'Fifteen years before Tribe AI.',
-            'body_md': '',
-            'badges': [],
-        }
-        history_html = _render_about_section(
-            '03',
-            'How I Got Here',
-            history_parsed,
-            body_html_override=timeline_html,
-        )
+        blocks.append(('path', 'How I got here', house_brands(escape(_ABOUT_HISTORY_NOTE)),
+                       _about_timeline_html(entries)))
+    stack_html = _about_stack_html(sections)
+    if stack_html:
+        blocks.append(('stack', 'Stack', '', stack_html))
+    if open_to['body_md']:
+        blocks.append(('open-to', 'Open to', '', _about_open_html(open_to, buttons.replace(
+            f'Email me {arrow}', f'{escape(contact.get("email", ""))} {arrow}'))))
 
-    # 04 — Open To: stronger CTA styling via .about-pitch variant
-    open_to_html = (
-        _render_about_section(
-            '04',
-            'Open To',
-            open_to_parsed,
-            extra_class='about-pitch',
-        )
-        if open_to_parsed['body_md']
-        else ''
-    )
+    rail_items, section_html = [], []
+    for i, (anchor, title, aside, body) in enumerate(blocks, 1):
+        num = f'{i:02d}'
+        rail_items.append(f'<li><a href="#{anchor}"><span>{num}</span>{escape(title)}</a></li>')
+        section_html.append(
+            f'<section class="sec" id="{anchor}" aria-labelledby="h-{anchor}">\n'
+            f'{house_section_head(num, title, f"h-{anchor}", aside)}\n{body}\n</section>')
+    rail_cv = cv_button.replace('Download CV <span aria-hidden="true">(PDF)</span>',
+                                'CV (PDF) <span class="ar" aria-hidden="true">↓</span>')
+    rail = (
+        '<aside class="rail" aria-label="On this page">'
+        f'{house_label("On this page", lead="About")}<ol>{"".join(rail_items)}</ol>{rail_cv}</aside>'
+    ) if rail_items else ''
 
-    # Footer metadata strip: Education + Languages
-    edu_text = ''
-    edu_raw = sections.get('Education', '').strip()
-    if edu_raw:
-        edu_lines = [l for l in edu_raw.split('\n') if l.strip()]
-        if edu_lines:
-            uni = edu_lines[0].lstrip('#').strip()
-            degree = ''
-            if len(edu_lines) > 1:
-                degree = edu_lines[1].split('·')[0].split('(')[0].strip()
-            edu_text = uni + (f' — {degree}' if degree else '')
-
-    languages_text = ''
-    lang_raw = sections.get('Languages', '').strip()
-    if lang_raw:
-        langs = []
-        for line in lang_raw.split('\n'):
-            line = line.strip()
-            if line.startswith('- '):
-                lang = line[2:].split('(')[0].strip()
-                if lang:
-                    langs.append(lang)
-        if langs:
-            languages_text = ' · '.join(langs)
-
-    meta_lines = []
-    if edu_text:
-        meta_lines.append(f'<div>{escape(edu_text)}</div>')
-    if languages_text:
-        meta_lines.append(f'<div>{escape(languages_text)}</div>')
-    meta_block = ''
-    if meta_lines:
-        meta_block = (
-            '\n  <div class="about-cta-meta">\n    '
-            + '\n    '.join(meta_lines)
-            + '\n  </div>'
-        )
-
-    cta_html = (
-        '<div class="about-cta">\n'
-        f'  <div class="about-cta-links">{social_html}</div>'
-        f'{meta_block}\n'
-        '</div>'
-    )
-
-    return f'''{head_html("About", depth=1, jsonld=jsonld_person(), canonical_path='/about/')}
-<body>
-<div class="noise-overlay" aria-hidden="true"></div>
-{nav_html(active='about', depth=1)}
-
-<div class="page-container about-page">
-  {hero_html}
-  {stack_html}
-  {thesis_html}
-  {building_html}
-  {history_html}
-  {open_to_html}
-  {cta_html}
-</div>
-
-{footer_html()}
-</body>
-</html>'''
+    body = (
+        f'{hero_html}\n<div class="sheet">\n{rail}\n<div class="col">\n'
+        + '\n'.join(section_html) + '\n</div>\n</div>')
+    return house_page('About', body, depth=1, **head_args)
 
 
-def _render_list_card(post: dict, depth: int = 0) -> str:
-    """Render a post as a full-width list row (spotlight-style)."""
+# ============================================================
+# Posts (house world): the list, year pages, posts.json, and post pages
+#
+# Shared by all of them:
+#     _post_view()      headline, body, and list preview of a post
+#     _post_media()     the post's media as built (real file names, sizes, alt text)
+#     _post_essay()     the site's own article a post points to, if any
+#     house_post_rows() list rows with month headings (also usable on other list pages)
+# web/js/posts.js renders the same row markup from posts.json. Keep the two in step.
+# ============================================================
+
+POSTS_PAGE_SIZE = 20  # Rows in the static list, and rows that "Older posts" adds.
+_POST_LINE_MAX = 160  # A first line up to this length is the whole headline.
+_POST_SENTENCE_MAX = 300  # A longer first line gives its first sentence, up to this length.
+_POST_LONG_HEADLINE = 150  # Headlines longer than this are set smaller,
+_POST_XLONG_HEADLINE = 220  # and longer than this, smaller again on the post page.
+_POST_IMAGE_EXTS = ('.jpg', '.jpeg', '.png', '.webp', '.gif', '.svg')
+_POST_VIDEO_EXTS = ('.mp4', '.mov')
+_POST_OG_EXTS = ('.jpg', '.jpeg', '.png', '.webp', '.gif')
+_POST_NO_TEXT = 'A post without text'
+_OWN_ARTICLE_RE = re.compile(r'/articles/\d{4}/\d{2}/([a-z0-9-]+)/?$')
+_SENTENCE_END_RE = re.compile(r'[.!?]["”’)]*(?=\s+["“‘(]?[A-Z0-9]|\s*$)')
+_ABBREVIATION_RE = re.compile(r'(?:\b[A-Z]|\b(?:e\.g|i\.e|vs|etc|Mr|Mrs|Ms|Dr|St|Inc|Ltd|No|U\.S|U\.K|a\.m|p\.m))$')
+_HOUSE_ESSAYS: Optional[dict] = None
+
+
+def _cut_words(text: str, limit: int, tail: str = '…') -> str:
+    """Cut text at a word boundary so that it fits in ``limit`` characters."""
+    if len(text) <= limit:
+        return text
+    return text[:limit].rsplit(' ', 1)[0].rstrip(' ,;:') + tail
+
+
+def _first_sentence(line: str) -> str:
+    """Return the first sentence of a line, or '' when no sentence end is found.
+
+    A period after an initial or a common abbreviation does not end the sentence,
+    and neither does one in the first 25 characters.
+    """
+    for m in _SENTENCE_END_RE.finditer(line):
+        if m.start() < 25 or _ABBREVIATION_RE.search(line[:m.start()]):
+            continue
+        return line[:m.end()]
+    return ''
+
+
+def _plain_text(md_text: str) -> str:
+    """Reduce markdown to plain text on one line, for previews."""
+    text = re.sub(r'\[([^\]]+)\]\([^)]+\)', r'\1', md_text)
+    text = re.sub(r'(?m)^\s*(?:#{1,6}|[-*+>]|\d+[.)])\s+', '', text)
+    text = re.sub(r'\*\*|__|[*`]', '', text)
+    return ' '.join(text.split())
+
+
+def _post_view(post: dict) -> dict:
+    """Split a post into the headline shown as its title and the body that follows.
+
+    Posts have no title of their own. The headline is the first line when it is short,
+    or else its first sentence, and the body then starts after it, so nothing is shown
+    twice. When the first line cannot be split cleanly (it holds a link or markup, or
+    its first sentence is very long), the headline is a shortened copy and the body
+    stays whole.
+
+    Returns:
+        A dict with ``headline``, ``size`` ('', 'long', or 'xlong': set a long
+        headline smaller), ``body_md``, and ``lede`` (plain text after the headline,
+        for list previews). The result is cached on the post.
+    """
+    if '_view' in post:
+        return post['_view']
+    body = clean_content(post['content'])
+    # Media render in the figure, so the inline references and the scraper's "Media" heading go.
+    body = re.sub(r'!\[[^\]]*\]\(media/[^)]+\)\s*', '', body)
+    body = re.sub(r'(?:^|\n)##\s+Media\s*(?:\S+\s*[*_]Media not available locally[*_]\s*)?$', '', body.rstrip())
+    body = re.sub(r'(?:^|\n)-{3,}\s*$', '', body.rstrip()).strip()
+    # Closing lines made only of hashtags go too. The tags show in the detail rows.
+    body = re.sub(r'(?:(?:^|\n)[ \t]*(?:#\w+[ \t]*)+)+$', '', body).strip()
+
+    # The scraper puts an inline hashtag at the start of a new line, so a line that
+    # stops mid-sentence continues on a next line that starts with a hashtag.
+    lines = body.split('\n')
+    taken = 1
+    while (taken < len(lines) and re.match(r'#[A-Za-z]', lines[taken].lstrip())
+           and not re.search(r'[.!?:]["”’)]*\s*$', lines[taken - 1])):
+        taken += 1
+    first = ' '.join(line.strip() for line in lines[:taken])
+    rest = '\n'.join(lines[taken:])
+    plain = _plain_text(first)
+    body_md = body
+    if not body or body.lower() == '(no text content)':
+        headline, body_md = _POST_NO_TEXT, ''
+    elif re.fullmatch(r'https?://\S+', first):
+        headline = f'A link to {urlparse(first).netloc.removeprefix("www.")}'
+    elif re.search(r'\]\(|https?://', first) or re.match(r'(?:#{1,6}|[-+>]|\d+[.)])\s', first):
+        headline = _cut_words(plain, _POST_LINE_MAX)
+    elif len(plain) <= _POST_LINE_MAX:
+        headline, body_md = plain, rest.strip()
+    else:
+        sentence = '' if re.search(r'[*`]', first) else _first_sentence(first)
+        if sentence and len(sentence) <= _POST_SENTENCE_MAX:
+            headline = sentence
+            body_md = f'{first[len(sentence):].strip()}\n{rest}'.strip()
+        else:
+            headline = _cut_words(plain, _POST_LINE_MAX)
+    lede = _plain_text(body_md)
+    if len(lede) > 250:
+        lede = lede[:250].rsplit(' ', 1)[0] + '...'
+    post['_view'] = {
+        'headline': headline,
+        'size': ('xlong' if len(headline) > _POST_XLONG_HEADLINE
+                 else 'long' if len(headline) > _POST_LONG_HEADLINE else ''),
+        'body_md': body_md,
+        'lede': lede,
+    }
+    return post['_view']
+
+
+def _built_media_name(media_dir: Path, fname: str) -> str:
+    """Return the name a media file has in the built site.
+
+    ``_optimize_image()`` turns a JPG or PNG into WebP only when that is smaller, so
+    the built name cannot be derived from the source name. This reads the built
+    folder, which ``build()`` fills before it generates pages. When the folder is
+    not there, it falls back to ``_webp_name()``.
+    """
+    webp = _webp_name(fname)
+    if webp != fname and not (media_dir / webp).exists() and (media_dir / fname).exists():
+        return fname
+    return webp
+
+
+def _media_size(path: Path, rotated_by_exif: bool) -> tuple[int, int]:
+    """Return the pixel size of an image file, or (0, 0) when it cannot be read."""
+    try:
+        if path.suffix.lower() == '.svg':
+            m = re.search(r'viewBox="[\d.\-]+[ ,]+[\d.\-]+[ ,]+([\d.]+)[ ,]+([\d.]+)"',
+                          path.read_text(encoding='utf-8', errors='ignore')[:2000])
+            return (round(float(m.group(1))), round(float(m.group(2)))) if m else (0, 0)
+        with Image.open(path) as img:
+            width, height = img.size
+            # A browser applies the EXIF rotation of a JPEG. The WebP copy has none.
+            if rotated_by_exif and img.getexif().get(0x0112) in (5, 6, 7, 8):
+                width, height = height, width
+        return width, height
+    except Exception:
+        return 0, 0
+
+
+def _media_alt(description: str) -> str:
+    """Return alt text from a ``media_descriptions`` entry: its first sentence, kept short."""
+    text = ' '.join(str(description or '').split())
+    return _cut_words(_first_sentence(text) or text, 220)
+
+
+def _post_media(post: dict) -> list[dict]:
+    """Return a post's media as built, in file order.
+
+    Returns:
+        One dict per file with ``name`` (built file name), ``kind`` ('image' or
+        'video'), ``og`` (usable as a social preview image), ``alt``, ``w``, and
+        ``h`` (0 when unknown). The result is cached on the post.
+    """
+    if '_media' in post:
+        return post['_media']
+    src_dir = Path(post['source_dir']) / 'media'
+    built_dir = DIST_DIR / 'posts' / post['year'] / post['month'] / post['slug'] / 'media'
+    descriptions = post.get('media_descriptions') or {}
+    items = []
+    for fname in post['media']:
+        ext = os.path.splitext(fname)[1].lower()
+        kind = 'video' if ext in _POST_VIDEO_EXTS else 'image' if ext in _POST_IMAGE_EXTS else ''
+        if not kind:
+            continue
+        name = _built_media_name(built_dir, fname)
+        width, height = (0, 0) if kind == 'video' else _media_size(src_dir / fname, name == fname)
+        items.append({'name': name, 'kind': kind, 'og': ext in _POST_OG_EXTS,
+                      'alt': _media_alt(descriptions.get(fname, '')), 'w': width, 'h': height})
+    post['_media'] = items
+    return items
+
+
+def _post_thumb(post: dict) -> str:
+    """Return the built file name of the post's first image, or '' when it has none."""
+    return next((m['name'] for m in _post_media(post) if m['kind'] == 'image'), '')
+
+
+def _post_thumb_ratio(post: dict) -> float:
+    """Return width over height of the post's first image, or 0 when unknown."""
+    item = next((m for m in _post_media(post) if m['kind'] == 'image'), None)
+    return round(item['w'] / item['h'], 2) if item and item['w'] and item['h'] else 0
+
+
+def _essays_by_key() -> dict:
+    """Return the published articles keyed by ``worlds.world_key()`` of their folder name."""
+    global _HOUSE_ESSAYS
+    if _HOUSE_ESSAYS is None:
+        _HOUSE_ESSAYS = {worlds.world_key(a['slug']): a
+                         for a in parse_all_articles() if not a.get('draft')}
+    return _HOUSE_ESSAYS
+
+
+def _own_article(url: str) -> Optional[dict]:
+    """Return the published article a URL points to, or None.
+
+    The match is on the path (``/articles/YYYY/MM/<folder>/``) and the folder name
+    without its date prefix, so links survive the rename that ``/publish`` performs.
+    """
+    m = _OWN_ARTICLE_RE.search(urlparse(str(url)).path)
+    return _essays_by_key().get(worlds.world_key(m.group(1))) if m else None
+
+
+def _link_own_articles(html: str, prefix: str) -> str:
+    """Point links to the site's own articles at their current pages.
+
+    Posts link to articles by absolute URL, and some of those URLs carry a folder
+    name from before the article was published. A bare URL becomes the article's
+    title; a link with its own text keeps the text.
+    """
+    def bare(m: 're.Match') -> str:
+        article = _own_article(unescape(m.group(1)))
+        if not article:
+            return m.group(0)
+        return f'<a href="{prefix}{article["url"].lstrip("/")}">{escape(article["title"])}</a>'
+
+    def named(m: 're.Match') -> str:
+        article = _own_article(unescape(m.group(1)))
+        return f'<a href="{prefix}{article["url"].lstrip("/")}">' if article else m.group(0)
+
+    html = re.sub(r'<a href="(https?://[^"]+)"[^>]*>\1</a>', bare, html)
+    return re.sub(r'<a href="(https?://[^"]+)"[^>]*>', named, html)
+
+
+def _post_essay(post: dict) -> Optional[dict]:
+    """Return the site's own article that a post points to, with its world, or None.
+
+    A post points to an article when its ``source_urls`` or its body link to one.
+
+    Returns:
+        ``{'article': <article dict>, 'world': <worlds.get_world() dict>}`` or None.
+        The result is cached on the post.
+    """
+    if '_essay' not in post:
+        urls = [str(u) for u in post.get('source_urls') or []]
+        urls += re.findall(r'https?://[^\s)\]>"\']+', post['content'])
+        article = next((a for a in map(_own_article, urls) if a), None)
+        post['_essay'] = ({'article': article,
+                           'world': worlds.get_world(article['slug'], article['title'])}
+                          if article else None)
+    return post['_essay']
+
+
+def _post_sources(post: dict) -> list[tuple[str, str]]:
+    """Return the post's ``source_urls`` as (label, url), without links to the site's own articles."""
+    out, seen = [], {}
+    for url in post.get('source_urls') or []:
+        url = str(url)
+        parts = urlparse(url)
+        if not parts.netloc or _own_article(url):
+            continue
+        label = parts.netloc.removeprefix('www.')
+        if label in ('x.com', 'twitter.com', 'github.com'):
+            # The account says more than the host.
+            first = parts.path.strip('/').split('/')[0]
+            label = f'{label}/{first}' if first else label
+        seen[label] = seen.get(label, 0) + 1
+        out.append((label if seen[label] == 1 else f'{label} ({seen[label]})', url))
+    return out
+
+
+def house_post_rows(posts: list[dict], depth: int = 0, lead: bool = False,
+                    month_totals: Optional[dict] = None, heading_level: int = 2) -> str:
+    """Return list rows for posts, newest first, with a heading before each month.
+
+    Put the result inside ``<ol class="plist">``. posts.js renders the same markup.
+
+    Args:
+        posts: The posts to list, already in order.
+        depth: Directory depth of the page below the site root.
+        lead: Show the first post large, as the latest one.
+        month_totals: Post counts by 'YYYY-MM' for the month headings. Defaults to
+            the counts within ``posts``.
+        heading_level: Heading level of the month headings (2 gives ``<h2>``). Post
+            titles are one level below. Pass 3 when the rows sit under an ``<h2>``.
+    """
     prefix = '../' * depth
-    url = prefix + post['url'].lstrip('/')
-    if not url.endswith('/'):
-        url += '/'
-    tags_html = render_tags_html(post['tags'])
+    if month_totals is None:
+        month_totals = {}
+        for p in posts:
+            month_totals[p['date'][:7]] = month_totals.get(p['date'][:7], 0) + 1
+    month_tag, title_tag = f'h{heading_level}', f'h{heading_level + 1}'
+    rows, last_month = [], ''
+    for i, post in enumerate(posts):
+        year, month, day = post['date'][:4], post['date'][5:7], post['date'][8:10]
+        key = f'{year}-{month}'
+        if key != last_month:
+            last_month = key
+            total = month_totals.get(key, 0)
+            rows.append(
+                f'<li class="mon"><{month_tag} class="lbl"><b>{_MONTH_NAMES[int(month)]} {year}</b></{month_tag}>'
+                f'<span class="lbl">{total} {"post" if total == 1 else "posts"}</span></li>')
+        view = _post_view(post)
+        media = _post_media(post)
+        thumb_name = _post_thumb(post)
+        base = f'{prefix}posts/{post["year"]}/{post["month"]}/{post["slug"]}/'
+        is_lead = lead and i == 0
+        # The lead row shows its image near its own shape. Other rows crop to one shape.
+        ratio = _post_thumb_ratio(post)
+        shape = f' style="--ar:{min(max(ratio, 1.2), 2.8)}"' if is_lead and ratio else ''
+        thumb = (f'<div class="th"{shape}><img src="{base}media/{escape(thumb_name)}" alt="" loading="lazy" '
+                 'decoding="async"></div>') if thumb_name else ''
+        essay = _post_essay(post)
+        from_essay = (
+            f'<p class="from">{house_world_mark(essay["world"])}<span>From the essay '
+            f'<em>{escape(essay["article"]["title"])}</em></span></p>') if essay else ''
+        latest = '<p class="lbl new"><b>Latest</b></p>' if is_lead else ''
+        lede = f'<p class="pv">{escape(view["lede"])}</p>' if view['lede'] else ''
+        note = post['reading_time'] + (' · Video' if any(m['kind'] == 'video' for m in media) else '')
+        classes = ('post' + (' lead' if is_lead else '') + ('' if thumb else ' bare')
+                   + (' long' if view['size'] else ''))
+        rows.append(
+            f'<li class="{classes} rv"><a class="card" href="{base}">'
+            f'<div class="dt"><b class="ht">{day}</b><span class="lbl">{_MONTH_ABBR[int(month)]} {year}</span></div>'
+            f'<div class="bd">{latest}<{title_tag} class="ti hn"><span>{escape(view["headline"])}</span></{title_tag}>'
+            f'{lede}{from_essay}'
+            f'<div class="mt">{house_tags(post["tags"])}<span class="lbl">{escape(note)}</span></div></div>'
+            f'{thumb}<span class="go" aria-hidden="true">→</span></a></li>')
+    return '\n'.join(rows)
 
-    thumb = ''
-    if post.get('media'):
-        thumb_fname = _webp_name(post['media'][0])
-        thumb_src = prefix + f"posts/{post['year']}/{post['month']}/{post['slug']}/media/{thumb_fname}"
-        thumb = f'<div class="list-card-image"><img src="{thumb_src}" alt="" loading="lazy"></div>'
 
-    return f'''<a href="{url}" class="list-card">
-  <div class="list-card-body">
-    <div class="list-card-title">{escape(post['title'])}</div>
-    <div class="list-card-preview">{escape(post['preview'])}</div>
-    <div class="card-footer"><div class="card-tags">{tags_html}</div><div class="card-meta"><span class="card-date">{post['date']}</span><span class="card-reading-time">{post['reading_time']}</span></div></div>
-  </div>
-  {thumb}
-</a>'''
+def _posts_years(posts: list[dict]) -> list[str]:
+    """Return the years that have posts, newest first."""
+    return sorted({p['year'] for p in posts}, reverse=True)
+
+
+def _posts_year_nav(years: list[str], current: str, root: str) -> str:
+    """Return the year navigation. ``root`` is the path to /posts/, '' on the list itself."""
+    def link(label: str, year: str) -> str:
+        here = ' aria-current="true"' if year == current else ''
+        href = f'{root}{year}/' if year else (root or './')
+        return f'<a href="{href}" data-year="{year}"{here}>{label}</a>'
+    return ('<nav class="years" aria-label="Year">' + link('All', '')
+            + ''.join(link(y, y) for y in years) + '</nav>')
 
 
 def generate_posts_archive(posts: list[dict]) -> str:
-    """Generate the posts archive page with JS-powered filtering."""
+    """Generate the Posts list page in the house world.
+
+    The page holds the newest posts as static rows and links to one static page
+    per year, so every post is reachable without JavaScript. With JavaScript,
+    web/js/posts.js loads posts.json and adds search, tag filters, year filters,
+    and "Older posts" across all posts. The filters live in the URL
+    (``?year=``, ``?tag=a,b``, ``?q=``).
+
+    Returns:
+        The complete HTML document.
+    """
     total = len(posts)
+    years = _posts_years(posts)
+    month_totals: dict = {}
+    tag_counts: dict = {}
+    for p in posts:
+        month_totals[p['date'][:7]] = month_totals.get(p['date'][:7], 0) + 1
+        for tag in {str(t).lower() for t in p['tags']}:
+            tag_counts[tag] = tag_counts.get(tag, 0) + 1
+    top_tags = sorted(tag_counts.items(), key=lambda kv: -kv[1])[:15]
+    chips = ''.join(
+        f'<button type="button" class="chip" data-tag="{escape(tag)}" aria-pressed="false">'
+        f'{escape(tag)}<i>{count}</i></button>' for tag, count in top_tags)
 
-    # Server-render the first page for no-JS fallback
-    fallback_cards = '\n'.join(_render_list_card(p, depth=1) for p in posts[:20])
+    span = f'{years[-1]} – {years[0]}' if len(years) > 1 else (years[0] if years else '')
+    articles_link = ' · <a class="lk" href="../articles/">Long-form lives in Articles</a>' if _has_public_articles() else ''
+    head = house_page_head(
+        'Posts', 'Posts', 'Short-form notes on AI, engineering, and the work in flight.',
+        meta_html=f'<b class="plain">{total}</b> posts{articles_link}',
+        label_parts=tuple(p for p in ('Short-form', span) if p))
 
-    return f'''{head_html("Posts", depth=1, canonical_path='/posts/')}
-<body>
-<div class="noise-overlay" aria-hidden="true"></div>
-{nav_html(active='posts', depth=1)}
+    first = posts[:POSTS_PAGE_SIZE]
+    last_year = first[-1]['year'] if first else ''
+    more_static = (
+        f'<a class="pill static" href="{last_year}/">All posts from {last_year} '
+        '<span class="ar" aria-hidden="true">→</span></a>') if total > len(first) else ''
+    body = f'''{head}
 
-<div class="page-container">
-  <div class="posts-header">
-    <h1>Posts</h1>
-    <span class="posts-count" id="posts-count">{total} posts</span>
-    <p class="posts-description">Short-form notes on AI, engineering, and the work in flight.</p>
-  </div>
+<form class="filters" role="search" aria-label="Filter posts">
+  <label class="search"><span class="sr">Search posts</span>
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.6"/><path d="M10.6 10.6L14 14"/></svg>
+    <input type="search" id="q" placeholder="Search all {total} posts" autocomplete="off">
+  </label>
+  {_posts_year_nav(years, '', '')}
+  <div class="chips" role="group" aria-label="Filter by tag">{chips}</div>
+</form>
+<p class="lbl fstat" id="status" role="status" hidden></p>
 
-  <div class="filters">
-    <input type="text" class="search-input" id="search-input" placeholder="Search posts...">
-    <div class="year-filters" id="year-filters"></div>
-    <div class="tag-filters" id="tag-filters"></div>
-    <div class="filter-status" id="filter-status"></div>
-  </div>
+<ol class="plist" id="plist" data-src="posts.json" data-root="../" data-page="{POSTS_PAGE_SIZE}">
+{house_post_rows(first, depth=1, lead=True, month_totals=month_totals)}
+</ol>
+<p class="none" id="none" hidden>No posts match that filter.</p>
 
-  <section id="archive-section">
-    <div class="posts-list" id="archive-list">
-      {fallback_cards}
-    </div>
-    <div class="empty-state" id="empty-state">No posts match that filter.</div>
-    <div class="load-more-container" id="load-more-container">
-      <button class="load-more-btn" id="load-more-btn">Load more</button>
-    </div>
-  </section>
+<div class="more">
+  <p class="lbl" id="shown">Showing <b class="plain">{len(first)}</b> of {total}</p>
+  <button type="button" class="pill" id="more" hidden>Older posts <span class="ar" aria-hidden="true">↓</span></button>
+  {more_static}
 </div>
 
-{footer_html()}
-</body>
-</html>'''
+{house_subscribe_html()}'''
+    return house_page('Posts', body, depth=1, canonical_path='/posts/', scripts=('posts.js',))
+
+
+def generate_posts_year_pages(posts: list[dict]) -> dict[str, str]:
+    """Generate one static page per year, each listing every post of that year.
+
+    The pages make all posts reachable without JavaScript. The Posts list links
+    to them from its year navigation; posts.js turns those links into filters.
+
+    Returns:
+        A dict of year ('2025') to the complete HTML document for /posts/<year>/.
+    """
+    years = _posts_years(posts)
+    pages = {}
+    for year in years:
+        in_year = [p for p in posts if p['year'] == year]
+        count = len(in_year)
+        head = house_page_head(
+            'Posts', year, f'Every post from {year}, newest first.',
+            meta_html=(f'<b class="plain">{count}</b> {"post" if count == 1 else "posts"} · '
+                       '<a class="lk" href="../">Search all posts</a>'),
+            label_parts=('Short-form',))
+        body = f'''{head}
+
+<div class="filters only-years">
+  {_posts_year_nav(years, year, '../')}
+</div>
+
+<ol class="plist">
+{house_post_rows(in_year, depth=2)}
+</ol>
+
+{house_subscribe_html()}'''
+        pages[year] = house_page(
+            f'Posts from {year}', body, depth=2, canonical_path=f'/posts/{year}/',
+            description=f'Short-form posts by {SITE_NAME} from {year}.')
+    return pages
+
+
+def _post_figure_html(post: dict) -> str:
+    """Return the post's media as one figure, or '' when the post has none.
+
+    Every image and video of a post page goes through this function. Images link
+    to the full-size file. One image keeps its shape; with three or more, the first
+    is large and the rest are tiles.
+    """
+    media = _post_media(post)
+    if not media:
+        return ''
+    frames = []
+    images = [m for m in media if m['kind'] == 'image']
+    for i, item in enumerate(media):
+        src = f'media/{escape(item["name"])}'
+        if item['kind'] == 'video':
+            frames.append(f'<div class="frame video"><video controls preload="metadata" playsinline '
+                          f'src="{src}"></video></div>')
+            continue
+        size = f' width="{item["w"]}" height="{item["h"]}"' if item['w'] and item['h'] else ''
+        ratio = f' style="--ar:{item["w"] / item["h"]:.4f}"' if item['w'] and item['h'] else ''
+        number = f' {images.index(item) + 1}' if len(images) > 1 else ''
+        # The alt text names the link. Without it, the link needs its own name.
+        label = '' if item['alt'] else f' aria-label="Open image{number} at full size"'
+        loading = '' if i == 0 else ' loading="lazy"'
+        frames.append(
+            f'<div class="frame"{ratio}><a href="{src}"{label}>'
+            f'<img src="{src}" alt="{escape(item["alt"])}"{size}{loading} decoding="async"></a></div>')
+    count = len(frames)
+    caption = ''
+    if count > 1:
+        videos = count - len(images)
+        parts = ([f'{len(images)} images'] if len(images) > 1 else ['1 image'] if images else []) + (
+            [f'{videos} videos'] if videos > 1 else ['1 video'] if videos else [])
+        hint = ' Select an image to open it at full size.' if images else ''
+        caption = f'<figcaption><b>Media</b><span>{" and ".join(parts)}.{hint}</span></figcaption>'
+    classes = 'nfig rv' + (' many' if count > 1 else '') + (' tiles' if count > 2 else '')
+    return (f'<figure class="{classes}" aria-label="Media"><div class="frames">{"".join(frames)}</div>'
+            f'{caption}</figure>')
+
+
+def _post_essay_card(essay: dict, prefix: str) -> str:
+    """Return the "Full piece" card that links a post to the article it points to."""
+    article, world = essay['article'], essay['world']
+    base = f'{prefix}articles/{article["year"]}/{article["month"]}/{article["slug"]}/'
+    hero = ''
+    if article.get('hero_image'):
+        folder, _, fname = article['hero_image'].rpartition('/')
+        built = _built_media_name(DIST_DIR / 'articles' / article['year'] / article['month']
+                                  / article['slug'] / folder, fname)
+        hero = (f'<img src="{base}{folder + "/" if folder else ""}{escape(built)}" alt="" '
+                'loading="lazy" decoding="async">')
+    tagline = (f'<span class="lbl tagline"><i aria-hidden="true"></i>{escape(world["tag"])}</span>'
+               if world.get('tag') else '')
+    return (
+        f'<a class="essay card rv" href="{base}" style="--wg:{world["ground"]};--wa:{world["accent"]}">'
+        f'<span class="world">{hero}</span><span>'
+        f'<span class="lbl"><b>Full piece</b> · Essay · {escape(article["reading_time"])}</span>'
+        f'<h2><span>{escape(article["title"])}</span></h2>{tagline}</span></a>')
+
+
+def _post_meta_html(post: dict, prefix: str) -> str:
+    """Return the post's detail rows: tags, topics, sources, and where else it was posted."""
+    rows = []
+    if post['tags']:
+        tags = ''.join(
+            f'<li><a class="tag" href="{prefix}posts/?tag={quote(str(t).lower())}">{escape(str(t))}</a></li>'
+            for t in post['tags'])
+        rows.append(('Tags', f'<ul class="tags">{tags}</ul>'))
+    if post.get('topics'):
+        label = 'Topic' if len(post['topics']) == 1 else 'Topics'
+        rows.append((label, ''.join(
+            f'<a href="{prefix}topics/{t["slug"]}/">{escape(t["name"])}</a>' for t in post['topics'])))
+    sources = _post_sources(post)
+    if sources:
+        rows.append(('Source' if len(sources) == 1 else 'Sources', ''.join(
+            f'<a href="{escape(url)}" target="_blank" rel="noopener">{escape(label)} ↗</a>'
+            for label, url in sources)))
+    also = ''.join(
+        f'<a href="{escape(str(post[key]))}" target="_blank" rel="noopener">{label} ↗</a>'
+        for key, label in (('post_url', 'LinkedIn'), ('x_url', 'X'), ('substack_note_url', 'Substack'))
+        if post.get(key))
+    # house.js shows the button where the clipboard works.
+    copy = '<button type="button" class="copy" data-copy-link hidden>Copy link</button>'
+    rows.append(('Also on' if also else 'Share', also + copy))
+    return ('<dl class="meta rv">'
+            + ''.join(f'<div><dt class="lbl">{k}</dt><dd>{v}</dd></div>' for k, v in rows) + '</dl>')
 
 
 def generate_post_page(post: dict, prev_post: Optional[dict], next_post: Optional[dict], depth: int = 4) -> str:
-    """Generate an individual post page."""
-    # Clean and render content. Strip inline media/ image refs — they render in the
-    # bottom gallery instead so the body stays text-first.
-    cleaned = clean_content(post['content'])
-    cleaned = re.sub(r'!\[[^\]]*\]\(media/[^)]+\)\s*', '', cleaned).strip()
+    """Generate an individual post page in the house world.
+
+    Layout: a label line back to the list, then the headline and body on the left
+    and the media on the right (see ``_post_figure_html()``). Below the body: the
+    "Full piece" card when the post points to one of the site's articles, the
+    detail rows, the newer and older posts, and the subscribe block.
+
+    Args:
+        post: The post to render.
+        prev_post: The next newer post, or None for the latest.
+        next_post: The next older post, or None for the first.
+        depth: Directory depth of the page below the site root.
+
+    Returns:
+        The complete HTML document.
+    """
+    prefix = '../' * depth
+    view = _post_view(post)
     md_renderer.reset()
-    body_html = md_renderer.convert(cleaned)
-    body_html = externalize_links(_rewrite_img_to_webp(autolink_urls(body_html)))
+    # A line that starts with a hashtag is text. Markdown would make it a heading.
+    body_md = re.sub(r'(?m)^([ \t]*(?:[-*+] |\d+[.)] )?)#(?=\w)', r'\1\\#', view['body_md'])
+    body_html = externalize_links(autolink_urls(md_renderer.convert(body_md)))
+    body_html = _link_own_articles(body_html, prefix)
+    if not body_html.strip() and view['headline'] == _POST_NO_TEXT:
+        where = (f' <a href="{escape(str(post["post_url"]))}" target="_blank" rel="noopener">See it on LinkedIn</a>.'
+                 if post.get('post_url') else '')
+        body_html = f'<p>This post was shared without any text.{where}</p>'
 
-    tags_html = render_tags_html(post['tags'])
-    read_time = reading_time(cleaned)
+    # Social preview: the first image that works as one. Videos and SVGs do not.
+    media = _post_media(post)
+    og_name = next((m['name'] for m in media if m['og']), '')
+    og_image = f"posts/{post['year']}/{post['month']}/{post['slug']}/media/{og_name}" if og_name else ''
+    og_image_abs = f'{SITE_URL}/{og_image}' if og_image and SITE_URL else ''
 
-    # Topic badges
-    post_topics = post.get('topics', [])
-    topics_html = ''
-    if post_topics:
-        prefix_topics = '../../../../'
-        topics_html = ''.join(
-            f'<a href="{prefix_topics}topics/{t["slug"]}/" class="topic-badge">{escape(t["name"])}</a>'
-            for t in post_topics
-        )
-        topics_html = f'<div class="post-topics">{topics_html}</div>'
+    figure = _post_figure_html(post)
+    essay = _post_essay(post)
+    essay_card = _post_essay_card(essay, prefix) if essay else ''
 
-    # OG image: use first media if available, else headshot
-    post_og_image = ''
-    post_image_abs = ''
-    if post.get('media'):
-        media_fname = _webp_name(post['media'][0])
-        post_og_image = f"posts/{post['year']}/{post['month']}/{post['slug']}/media/{media_fname}"
-        if SITE_URL:
-            post_image_abs = f'{SITE_URL}/{post_og_image.lstrip("/")}'
+    avatar = (f'<span class="av"><img src="{prefix}img/headshot.jpg" alt="" width="64" height="64"></span>'
+              if (IMG_SRC / 'headshot.jpg').exists() else '')
+    dot = '<i aria-hidden="true">·</i>'
+    crumb = (
+        f'<p class="lbl crumb"><a class="back" href="{prefix}posts/"><span class="ar" aria-hidden="true">←</span> '
+        f'Posts</a>{dot}<b class="plain">Post</b>{dot}<time datetime="{post["date"]}">{house_date(post["date"])}</time>'
+        f'{dot}<span>{escape(reading_time(clean_content(post["content"])))}</span></p>')
 
-    # Fix media paths — they reference media/image-1.jpg, which is correct
-    # since media/ is copied into the same directory
+    def neighbor(other: Optional[dict], label: str, arrow: str, cls: str, none_text: str) -> str:
+        if not other:
+            return f'<div class="card none-card"><span class="lbl">{label}</span><span class="off">{none_text}</span></div>'
+        mark = f'<span class="ar" aria-hidden="true">{arrow}</span>'
+        lead_in = (f'{mark} <b class="plain">{label}</b>' if cls == 'prev' else f'<b class="plain">{label}</b>')
+        tail = '' if cls == 'prev' else f' {mark}'
+        return (f'<a class="card {cls} rv" href="{prefix}{other["url"].lstrip("/")}">'
+                f'<span class="lbl">{lead_in} · {house_date(other["date"])}{tail}</span>'
+                f'<span class="ti hn">{escape(_post_view(other)["headline"])}</span></a>')
 
-    # Build prev/next nav
-    prefix = '../../../../'
-    prev_link = ''
-    next_link = ''
-    if prev_post:
-        prev_url = prefix + prev_post['url'].lstrip('/')
-        prev_link = f'<a href="{prev_url}">← Previous</a>'
-    if next_post:
-        next_url = prefix + next_post['url'].lstrip('/')
-        next_link = f'<a href="{next_url}">Next →</a>'
-
-    # Media gallery: render all images at the bottom (inline refs already stripped above)
-    image_exts = ('.jpg', '.jpeg', '.png', '.webp', '.gif')
-    gallery_html = ''
-    if post.get('media'):
-        gallery_items = []
-        for fname in post['media']:
-            if not fname.lower().endswith(image_exts):
-                continue
-            src = _webp_name(fname)
-            gallery_items.append(
-                f'<a class="post-media-item" href="media/{src}" target="_blank" rel="noopener">'
-                f'<img src="media/{src}" alt="" loading="lazy">'
-                f'</a>'
-            )
-        if gallery_items:
-            gallery_html = f'<div class="post-media-gallery">{"".join(gallery_items)}</div>'
-
-    backlinks = []
-    if post.get('post_url'):
-        backlinks.append(f'<a href="{post["post_url"]}" class="post-original-link" target="_blank" rel="noopener">View on LinkedIn →</a>')
-    if post.get('x_url'):
-        backlinks.append(f'<a href="{post["x_url"]}" class="post-original-link" target="_blank" rel="noopener">View on X →</a>')
-    if post.get('substack_note_url'):
-        backlinks.append(f'<a href="{post["substack_note_url"]}" class="post-original-link" target="_blank" rel="noopener">View on Substack →</a>')
-    original_link = ''.join(backlinks)
-
-    description = (post.get('description') or post.get('preview', ''))[:160]
-
-    return f'''{head_html(post['title'][:60], depth=depth,
-        description=description,
-        og_type='article',
-        og_image=post_og_image,
-        large_image=bool(post_og_image),
-        canonical_path=post['url'],
-        jsonld=jsonld_article(post, image_url=post_image_abs))}
-<body>
-<div class="noise-overlay" aria-hidden="true"></div>
-<div id="reading-progress" class="reading-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-hidden="true"></div>
-{nav_html(active='posts', depth=depth)}
-
-<div class="page-container">
-  <div class="post-header">
-    <div class="post-meta">
-      <span class="post-date">{post['date']}</span>
-      <span class="post-reading-time">{read_time}</span>
-    </div>
-    <div class="post-tags">{tags_html}</div>
-  </div>
-
-  <div class="post-content">
-    {body_html}
-  </div>
-
-  {gallery_html}
-
-  <div class="post-footer">
-    {topics_html}
-    <div class="post-actions">
-      {original_link}
-      <button class="copy-link-btn" aria-label="Copy link">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg>
-        <span>Copy link</span>
-      </button>
-    </div>
-    {newsletter_cta_html()}
-    <div class="post-nav">
-      {prev_link}
-      <span></span>
-      {next_link}
+    grid_cls = 'ngrid' + ('' if figure else ' solo')
+    # A one-line post is all headline, so it has no body block.
+    body_block = (f'<div class="nbody rv" style="--d:.15s">\n{body_html}\n    </div>'
+                  if body_html.strip() else '')
+    body = f'''<article class="note">
+  {crumb}
+  <div class="{grid_cls}">
+    <header class="nhead rv">
+      <h1 class="hn{" " + view["size"] if view["size"] else ""}">{escape(view["headline"])}</h1>
+      <p class="dek">{avatar}<span class="lbl">By <a href="{prefix}about/">{escape(SITE_NAME)}</a></span></p>
+    </header>
+    {figure}
+    {body_block}
+    <div class="ntail">
+      {essay_card}
+      {_post_meta_html(post, prefix)}
     </div>
   </div>
-</div>
-
-{footer_html()}
-<script>
-document.querySelector('.copy-link-btn')?.addEventListener('click', function() {{
-  navigator.clipboard.writeText(window.location.href).then(() => {{
-    this.querySelector('span').textContent = 'Copied!';
-    setTimeout(() => this.querySelector('span').textContent = 'Copy link', 2000);
-  }});
-}});
-</script>
-</body>
-</html>'''
+  <nav class="pn" aria-label="More posts">
+    {neighbor(prev_post, 'Newer', '←', 'prev', 'This is the latest post.')}
+    {neighbor(next_post, 'Older', '→', 'next', 'This is the first post.')}
+  </nav>
+  {house_subscribe_html('If this resonates')}
+</article>'''
+    return house_page(
+        post['title'][:60], body, depth=depth,
+        description=(post.get('description') or post.get('preview', ''))[:160],
+        og_type='article', og_image=og_image, large_image=bool(og_image),
+        canonical_path=post['url'], jsonld=jsonld_article(post, image_url=og_image_abs))
 
 
 # ============================================================
@@ -3187,10 +4200,21 @@ document.querySelector('.copy-link-btn')?.addEventListener('click', function() {
 # ============================================================
 
 def generate_posts_json(posts: list[dict]) -> str:
-    """Generate JSON index for client-side search/filter."""
+    """Generate the JSON index that web/js/posts.js searches, filters, and renders rows from.
+
+    Each entry keeps the fields the index has always had (``date``, ``title``,
+    ``preview``, ``reading_time``, ``tags``, ``url``, ``slug``, ``year``, ``month``,
+    ``type``, ``media``). ``media`` is the built name of the first media file.
+    Added for the house list: ``headline``, ``thumb`` (first image), and, when
+    they apply, ``thumb_ar`` (its width over its height), ``lede`` (preview text
+    that follows the headline), ``video``, and ``essay`` (title and world colors
+    of the article the post points to).
+    """
     entries = []
     for p in posts:
-        entries.append({
+        view = _post_view(p)
+        media = _post_media(p)
+        entry = {
             'date': p['date'],
             'title': p['title'],
             'preview': p['preview'],
@@ -3201,8 +4225,21 @@ def generate_posts_json(posts: list[dict]) -> str:
             'year': p['year'],
             'month': p['month'],
             'type': p['post_type'],
-            'media': _webp_name(p['media'][0]) if p['media'] else '',
-        })
+            'media': media[0]['name'] if media else '',
+            'headline': view['headline'],
+            'thumb': _post_thumb(p),
+        }
+        if _post_thumb_ratio(p):
+            entry['thumb_ar'] = _post_thumb_ratio(p)
+        if view['lede'] != p['preview']:
+            entry['lede'] = view['lede']
+        if any(m['kind'] == 'video' for m in media):
+            entry['video'] = True
+        essay = _post_essay(p)
+        if essay:
+            entry['essay'] = {'title': essay['article']['title'],
+                              'wg': essay['world']['ground'], 'wa': essay['world']['accent']}
+        entries.append(entry)
     return json.dumps(entries, ensure_ascii=False, indent=None)
 
 
@@ -3275,6 +4312,7 @@ def copy_media(posts: list[dict]):
             src = src_media / fname
             if src.exists():
                 _optimize_image(src, dst_media)
+        charts.copy_site_variants(src_media, dst_media)
 
 
 def copy_article_media(articles: list[dict]):
@@ -3294,6 +4332,7 @@ def copy_article_media(articles: list[dict]):
             src = src_media / fname
             if src.exists():
                 _optimize_image(src, dst_media)
+        charts.copy_site_variants(src_media, dst_media)
 
 
 def build():
@@ -3333,6 +4372,11 @@ def build():
     shutil.copytree(JS_SRC, DIST_DIR / 'js')
     if IMG_SRC.exists():
         shutil.copytree(IMG_SRC, DIST_DIR / 'img')
+
+    # Copy post media first. Pages read the built file names from the output folder,
+    # because an image only becomes WebP when that is smaller (see _built_media_name).
+    print('Copying media...')
+    copy_media(posts)
 
     # Generate home page
     print('Generating home page...')
@@ -3404,8 +4448,12 @@ def build():
     # Generate posts archive
     print('Generating posts archive...')
     posts_dir = DIST_DIR / 'posts'
-    posts_dir.mkdir(parents=True)
+    posts_dir.mkdir(parents=True, exist_ok=True)
     (posts_dir / 'index.html').write_text(generate_posts_archive(posts), encoding='utf-8')
+    # One static page per year, so every post is reachable without JavaScript.
+    for year, html in generate_posts_year_pages(posts).items():
+        (posts_dir / year).mkdir(parents=True, exist_ok=True)
+        (posts_dir / year / 'index.html').write_text(html, encoding='utf-8')
 
     # Generate posts.json
     (posts_dir / 'posts.json').write_text(generate_posts_json(posts), encoding='utf-8')
@@ -3420,10 +4468,6 @@ def build():
         post_dir.mkdir(parents=True, exist_ok=True)
         html = generate_post_page(post, prev_post, next_post)
         (post_dir / 'index.html').write_text(html, encoding='utf-8')
-
-    # Copy media files
-    print('Copying media...')
-    copy_media(posts)
 
     # Generate RSS feed
     print('Generating RSS feed...')

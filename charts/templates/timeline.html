@@ -3,31 +3,26 @@
 <head>
 <meta charset="UTF-8" />
 <title>Timeline</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
-:root {
-  --cyan-500: #44d8f1; --lav-500: #bdc2ff; --coral: #ff8a9e;
-  --bg: #0e131e; --surface-1: #171b27; --surface-2: #1b1f2b;
-  --border: #3c494c; --border-strong: #869396;
-  --text: #dee2f2; --text-muted: #bbc9cc;
-  --font-sans: "Inter", -apple-system, sans-serif;
-  --font-display: "Space Grotesk", "Inter", sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, monospace;
-}
-html, body { margin: 0; padding: 0; background: var(--bg); font-family: var(--font-sans); color: var(--text); -webkit-font-smoothing: antialiased; }
+/* Colors and fonts come from the theme (charts/theme.js), injected by render.mjs as --t-* variables. */
+html, body { margin: 0; padding: 0; background: var(--t-bg); font-family: var(--t-font-body); color: var(--t-ink); -webkit-font-smoothing: antialiased; }
 #chart-container {
   width: 100vw;
   padding: 36px 40px 110px 40px; box-sizing: border-box;
-  background: var(--bg);
+  background: var(--t-bg);
   display: flex; flex-direction: column; gap: 20px;
 }
-.title { font-family: var(--font-display); font-size: 34px; font-weight: 700; letter-spacing: -0.01em; margin: 0; }
-.subtitle { font-size: 18px; font-weight: 400; color: var(--text-muted); margin: 0; max-width: 1000px; line-height: 1.4; }
+.title { font-family: var(--t-font-title); font-size: 34px; font-weight: var(--t-title-weight); font-stretch: var(--t-title-stretch); text-transform: var(--t-title-case); letter-spacing: -0.01em; margin: 0; }
+.subtitle { font-size: 18px; font-weight: 400; color: var(--t-dim); margin: 0; max-width: 1000px; line-height: 1.4; }
 .tl-wrap { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 0; }
 svg { width: 100%; height: 100%; max-height: 100%; }
-.caption { font-size: 13px; color: var(--text-muted); margin: 0; }
+.caption { font-size: 13px; color: var(--t-dim); margin: 0; }
+
+/* Site layout: drawn at display width, no outer padding. There is no narrow layout:
+   on a phone the page scrolls the site variant sideways inside its figure. */
+.layout-site #chart-container, .layout-narrow #chart-container { padding: 0; gap: 0; }
+.layout-site .tl-wrap, .layout-narrow .tl-wrap { display: block; flex: none; }
+.layout-site svg, .layout-narrow svg { display: block; width: auto; height: auto; max-height: none; }
 </style>
 </head>
 <body>
@@ -38,7 +33,9 @@ svg { width: 100%; height: 100%; max-height: 100%; }
   <p class="caption" id="caption"></p>
 </div>
 <script>
+window.__chart.ready.then(() => {
 const d = window.__DATA__ || {};
+const { T, R } = window.__chart;
 document.getElementById('title').textContent = d.title || '';
 document.getElementById('subtitle').textContent = d.subtitle || '';
 document.getElementById('caption').textContent = d.caption || '';
@@ -56,9 +53,9 @@ const height = padT + tracks.length * (trackH + trackGap) - trackGap + padB;
 const width  = padL + plotW + padR;
 svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
 
-const displayFont = '"Space Grotesk", "Inter", sans-serif';
-const bodyFont    = '"Inter", sans-serif';
-const monoFont    = '"JetBrains Mono", ui-monospace, monospace';
+const displayFont = T.fontDisplay;
+const bodyFont    = T.fontSvg;
+const monoFont    = T.fontMono;
 
 // Position helpers
 function toMinutes(s) {
@@ -86,7 +83,7 @@ function text(tx, ty, str, opts = {}) {
   t.setAttribute('font-family', opts.font || bodyFont);
   t.setAttribute('font-size', opts.size || '14');
   t.setAttribute('font-weight', opts.weight || '500');
-  t.setAttribute('fill', opts.fill || '#dee2f2');
+  t.setAttribute('fill', opts.fill || T.ink);
   t.setAttribute('text-anchor', opts.anchor || 'start');
   t.setAttribute('dominant-baseline', opts.baseline || 'middle');
   t.textContent = str;
@@ -94,12 +91,140 @@ function text(tx, ty, str, opts = {}) {
   return t;
 }
 
+
+// ---- Site layout: drawn at display width, one SVG unit per CSS pixel ----
+// Labels are measured and placed so they never overlap: a label goes to the right of its
+// mark, flips to the left near the right edge, and drops to another lane when both sides are taken.
+function drawSite() {
+  const W = R.width;
+  const F = { label: 13, track: 12, time: 12 };
+  const ctx = document.createElement('canvas').getContext('2d');
+  const measure = (str, font) => { ctx.font = font; return ctx.measureText(str).width; };
+  const labelFont = `500 ${F.label}px ${bodyFont}`;
+  const spanFont = `600 ${F.label}px ${bodyFont}`;
+  const timeFont = `500 ${F.time}px ${monoFont}`;
+  const trackFont = `700 ${F.track}px ${bodyFont}`;
+  const upper = (s) => String(s || '').toUpperCase();
+
+  const padL = Math.ceil(Math.max(40, ...tracks.map(t => measure(upper(t.label), trackFont) * 1.1))) + 14;
+  const padR = 6, padT = 8, laneH = 28, trackPad = 8;
+  const plotW = W - padL - padR;
+  const px = (at) => padL + Math.max(0, Math.min(1, pos(at))) * plotW;
+
+  // Pass 1: choose a lane and a side for every event.
+  const laid = tracks.map(track => {
+    const lanes = []; // per lane: list of [x1, x2] taken
+    const free = (lane, x1, x2) => !(lanes[lane] || []).some(([a, b]) => x1 < b + 10 && x2 > a - 10);
+    const take = (lane, x1, x2) => { (lanes[lane] = lanes[lane] || []).push([x1, x2]); };
+    const events = (track.events || []).map(ev => {
+      const color = ev.color || track.color || T.timelineMark;
+      if (ev.from && ev.to) {
+        const x1 = px(ev.from), x2 = px(ev.to);
+        const w = Math.max(x2 - x1, measure(ev.label || '', spanFont) + 20);
+        let bx = (x1 + x2) / 2 - w / 2;
+        bx = Math.max(padL, Math.min(padL + plotW - w, bx));
+        let lane = 0;
+        while (!free(lane, bx, bx + w)) lane += 1;
+        take(lane, bx, bx + w);
+        return { kind: 'span', ev, color, x1, x2, bx, w, lane };
+      }
+      const cx = px(ev.at);
+      const time = ev.timeLabel ? ev.timeLabel + ' ' : '';
+      const textW = measure(time, timeFont) + measure(ev.label || '', labelFont);
+      const half = 7;
+      for (let lane = 0; ; lane += 1) {
+        const right = [cx - half, cx + half + 6 + textW];
+        const left = [cx - half - 6 - textW, cx + half];
+        if (right[1] <= padL + plotW && free(lane, right[0], right[1])) { take(lane, right[0], right[1]); return { kind: 'point', ev, color, cx, lane, side: 'right', time }; }
+        if (left[0] >= padL && free(lane, left[0], left[1])) { take(lane, left[0], left[1]); return { kind: 'point', ev, color, cx, lane, side: 'left', time }; }
+        if (lane > 6) { take(lane, right[0], right[1]); return { kind: 'point', ev, color, cx, lane, side: 'right', time }; }
+      }
+    });
+    return { track, events, lanes: Math.max(1, lanes.length) };
+  });
+
+  const heights = laid.map(l => l.lanes * laneH + trackPad * 2);
+  const plotH = heights.reduce((a, b) => a + b, 0);
+  const axisY = padT + plotH;
+  const height = axisY + 28;
+  svg.setAttribute('viewBox', `0 0 ${W} ${height}`);
+  svg.setAttribute('width', W);
+  svg.setAttribute('height', height);
+
+  const add = (name, attrs) => {
+    const node = document.createElementNS(NS, name);
+    Object.entries(attrs).forEach(([k, v]) => node.setAttribute(k, v));
+    svg.appendChild(node);
+    return node;
+  };
+  const label = (tx, ty, str, o = {}) => {
+    const t = add('text', {
+      x: tx, y: ty, 'font-family': o.font || bodyFont, 'font-size': o.size || F.label, 'font-weight': o.weight || '500',
+      fill: o.fill || T.ink, 'text-anchor': o.anchor || 'start', 'dominant-baseline': 'central',
+    });
+    if (o.spacing) t.setAttribute('letter-spacing', o.spacing);
+    t.textContent = str;
+    return t;
+  };
+
+  // Tick lines and labels. A label is skipped when it would touch the one before it.
+  let lastEnd = -Infinity;
+  (axis.ticks || []).forEach(tk => {
+    const tx = px(tk.at ?? tk);
+    const text = String(tk.label ?? tk);
+    add('line', { x1: tx, y1: padT, x2: tx, y2: axisY, stroke: T.grid, 'stroke-width': 1 });
+    const w = measure(text, timeFont);
+    const anchor = tx - w / 2 < padL ? 'start' : tx + w / 2 > W ? 'end' : 'middle';
+    const start = anchor === 'start' ? tx : anchor === 'end' ? tx - w : tx - w / 2;
+    if (start < lastEnd + 8) return;
+    lastEnd = start + w;
+    label(tx, axisY + 15, text, { anchor, fill: T.dim, size: F.time, font: monoFont });
+  });
+  add('line', { x1: padL, y1: axisY, x2: padL + plotW, y2: axisY, stroke: T.rule, 'stroke-width': 1.5 });
+
+  let y = padT;
+  laid.forEach((l, ti) => {
+    const h = heights[ti];
+    if (ti > 0) add('line', { x1: 0, y1: y, x2: W, y2: y, stroke: T.gridFaint, 'stroke-width': 1 });
+    label(0, y + trackPad + laneH / 2, upper(l.track.label), { fill: l.track.labelFill || T.dim, weight: '700', size: F.track, spacing: '0.08em' });
+    l.events.forEach(e => {
+      const cy = y + trackPad + e.lane * laneH + laneH / 2;
+      if (e.kind === 'span') {
+        add('rect', { x: e.bx, y: cy - 11, width: e.w, height: 22, rx: T.radiusBox, fill: e.color, 'fill-opacity': 0.2, stroke: e.color, 'stroke-width': 1.5 });
+        if (e.ev.label) label(e.bx + e.w / 2, cy, e.ev.label, { anchor: 'middle', weight: '600' });
+        // The box is as wide as its label. This line under it is the true extent.
+        add('line', { x1: e.x1, y1: cy + 14, x2: Math.max(e.x2, e.x1 + 2), y2: cy + 14, stroke: e.color, 'stroke-width': 2.5, 'stroke-linecap': 'round' });
+        return;
+      }
+      if (e.ev.shape === 'check') {
+        label(e.cx, cy, '✓', { anchor: 'middle', fill: e.color, size: 18, weight: '700' });
+      } else {
+        add('rect', { x: e.cx - 4, y: cy - 9, width: 8, height: 18, rx: 2, fill: e.color });
+      }
+      const text = add('text', {
+        x: e.side === 'right' ? e.cx + 13 : e.cx - 13, y: cy, 'text-anchor': e.side === 'right' ? 'start' : 'end',
+        'dominant-baseline': 'central', 'font-family': bodyFont, 'font-size': F.label, 'font-weight': '500', fill: T.ink,
+      });
+      if (e.time) {
+        const ts = document.createElementNS(NS, 'tspan');
+        ts.setAttribute('font-family', monoFont); ts.setAttribute('font-size', F.time); ts.setAttribute('fill', T.dim);
+        ts.textContent = e.time;
+        text.appendChild(ts);
+      }
+      text.appendChild(document.createTextNode(e.ev.label || ''));
+    });
+    y += h;
+  });
+}
+if (R.layout !== 'classic') { drawSite(); return; }
+
+// ---- Classic layout: one SVG, scaled to the frame ----
 // Axis baseline + ticks
 const axisY = padT + tracks.length * (trackH + trackGap) - trackGap + 16;
 const base = document.createElementNS(NS, 'line');
 base.setAttribute('x1', padL); base.setAttribute('y1', axisY);
 base.setAttribute('x2', padL + plotW); base.setAttribute('y2', axisY);
-base.setAttribute('stroke', '#3c494c'); base.setAttribute('stroke-width', '1.5');
+base.setAttribute('stroke', T.rule); base.setAttribute('stroke-width', '1.5');
 svg.appendChild(base);
 
 const ticks = axis.ticks || [];
@@ -109,10 +234,10 @@ ticks.forEach(tk => {
   const ln = document.createElementNS(NS, 'line');
   ln.setAttribute('x1', tx); ln.setAttribute('y1', padT - 8);
   ln.setAttribute('x2', tx); ln.setAttribute('y2', axisY);
-  ln.setAttribute('stroke', 'rgba(134,147,150,0.18)');
+  ln.setAttribute('stroke', T.grid);
   ln.setAttribute('stroke-width', '1');
   svg.appendChild(ln);
-  text(tx, axisY + 22, label, { anchor: 'middle', fill: '#bbc9cc', size: '14', font: monoFont });
+  text(tx, axisY + 22, label, { anchor: 'middle', fill: T.dim, size: '14', font: monoFont });
 });
 
 // Tracks + events
@@ -121,7 +246,7 @@ tracks.forEach((track, ti) => {
   // track label
   text(padL - 24, y + trackH/2, track.label || '', {
     anchor: 'end',
-    fill: track.labelFill || '#bbc9cc',
+    fill: track.labelFill || T.dim,
     weight: '600',
     font: displayFont,
     size: '14',
@@ -130,12 +255,12 @@ tracks.forEach((track, ti) => {
   const baseLine = document.createElementNS(NS, 'line');
   baseLine.setAttribute('x1', padL); baseLine.setAttribute('y1', y + trackH/2);
   baseLine.setAttribute('x2', padL + plotW); baseLine.setAttribute('y2', y + trackH/2);
-  baseLine.setAttribute('stroke', 'rgba(134,147,150,0.12)');
+  baseLine.setAttribute('stroke', T.gridFaint);
   baseLine.setAttribute('stroke-width', '1');
   svg.appendChild(baseLine);
 
   (track.events || []).forEach(ev => {
-    const color = ev.color || track.color || '#44d8f1';
+    const color = ev.color || track.color || T.timelineMark;
     if (ev.from && ev.to) {
       // span: box is sized to fit the label; a thin underline marks the actual time extent.
       const x1 = x(ev.from), x2 = x(ev.to);
@@ -148,7 +273,7 @@ tracks.forEach((track, ti) => {
       r.setAttribute('x', bx); r.setAttribute('y', y + 10);
       r.setAttribute('width', boxW);
       r.setAttribute('height', trackH - 20);
-      r.setAttribute('rx', 6);
+      r.setAttribute('rx', T.treatment === 'modern' ? T.radiusBox : 6);
       r.setAttribute('fill', color);
       r.setAttribute('fill-opacity', '0.18');
       r.setAttribute('stroke', color);
@@ -156,7 +281,7 @@ tracks.forEach((track, ti) => {
       svg.appendChild(r);
       if (label) {
         text(spanMid, y + trackH/2, label, {
-          anchor: 'middle', fill: '#dee2f2', size: '14', weight: '600', font: bodyFont,
+          anchor: 'middle', fill: T.ink, size: '14', weight: '600', font: bodyFont,
         });
       }
       // span extent marker (thin line under the box)
@@ -192,16 +317,17 @@ tracks.forEach((track, ti) => {
       }
       if (ev.label) {
         text(cx + 14, y + trackH/2, ev.label, {
-          anchor: 'start', fill: '#dee2f2', size: '14', weight: '500', font: bodyFont,
+          anchor: 'start', fill: T.ink, size: '14', weight: '500', font: bodyFont,
         });
       }
       if (ev.timeLabel) {
         text(cx, y - 6, ev.timeLabel, {
-          anchor: 'middle', fill: '#bbc9cc', size: '12', font: monoFont,
+          anchor: 'middle', fill: T.dim, size: '12', font: monoFont,
         });
       }
     }
   });
+});
 });
 </script>
 </body>

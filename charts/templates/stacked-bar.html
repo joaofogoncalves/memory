@@ -3,30 +3,31 @@
 <head>
 <meta charset="UTF-8" />
 <title>Stacked Bar Chart</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 <style>
-:root {
-  --bg: #0e131e; --text: #dee2f2; --text-muted: #bbc9cc;
-  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-display: "Space Grotesk", "Inter", sans-serif;
-}
-html, body { margin: 0; padding: 0; background: var(--bg); font-family: var(--font-sans); color: var(--text); -webkit-font-smoothing: antialiased; }
+/* Colors and fonts come from the theme (charts/theme.js), injected by render.mjs as --t-* variables. */
+html, body { margin: 0; padding: 0; background: var(--t-bg); font-family: var(--t-font-body); color: var(--t-ink); -webkit-font-smoothing: antialiased; }
 #chart-container {
   width: 100vw; height: 100vh;
   padding: 56px 72px; box-sizing: border-box;
-  background: var(--bg);
+  background: var(--t-bg);
   display: flex; flex-direction: column; gap: 20px;
 }
-.title { font-family: var(--font-display); font-size: 34px; font-weight: 700; letter-spacing: -0.01em; margin: 0; }
-.subtitle { font-size: 18px; color: var(--text-muted); margin: 0; max-width: 1100px; line-height: 1.4; }
+.title { font-family: var(--t-font-title); font-size: 34px; font-weight: var(--t-title-weight); font-stretch: var(--t-title-stretch); text-transform: var(--t-title-case); letter-spacing: -0.01em; margin: 0; }
+.subtitle { font-size: 18px; color: var(--t-dim); margin: 0; max-width: 1100px; line-height: 1.4; }
 .legend { display: flex; gap: 28px; flex-wrap: wrap; margin-top: 4px; }
 .legend span { display: inline-flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 500; }
 .legend i { width: 14px; height: 14px; border-radius: 3px; display: inline-block; }
 .chart-wrap { flex: 1; position: relative; min-height: 0; }
-.caption { font-size: 13px; color: var(--text-muted); margin: 0; max-width: 1100px; }
+.caption { font-size: 13px; color: var(--t-dim); margin: 0; max-width: 1100px; }
+
+/* Site and narrow layouts: laid out at display width, no outer padding. The script sets the plot height from the row count. */
+.layout-site #chart-container, .layout-narrow #chart-container { height: auto; padding: 0; gap: 10px; }
+.layout-site .legend, .layout-narrow .legend { gap: 6px 18px; margin-top: 0; }
+.layout-site .legend span, .layout-narrow .legend span { font-size: 13.5px; gap: 7px; }
+.layout-site .legend i, .layout-narrow .legend i { width: 12px; height: 12px; border-radius: 2px; }
+.layout-site .chart-wrap, .layout-narrow .chart-wrap { flex: none; }
+.layout-narrow .legend span { font-size: 13px; }
 </style>
 </head>
 <body>
@@ -34,23 +35,33 @@ html, body { margin: 0; padding: 0; background: var(--bg); font-family: var(--fo
   <h1 class="title" id="title"></h1>
   <p class="subtitle" id="subtitle"></p>
   <div class="legend" id="legend"></div>
-  <div class="chart-wrap"><canvas id="chart"></canvas></div>
+  <div class="chart-wrap" id="wrap"><canvas id="chart"></canvas></div>
   <p class="caption" id="caption"></p>
 </div>
 <script>
 // Horizontal stacked bars: one row per category, one segment per series.
 // Data: { title, subtitle, caption, xMax, highlightIndex, series: [{label, color?}], rows: [{label, values: [...]}] }
+window.__chart.ready.then(() => {
 const data = window.__DATA__ || {};
+const { T, R, util } = window.__chart;
 document.getElementById('title').textContent = data.title || '';
 document.getElementById('subtitle').textContent = data.subtitle || '';
 document.getElementById('caption').textContent = data.caption || '';
 
-const palette = ['#44d8f1', '#bdc2ff', '#e8c87a', '#ff8a9e', '#a6e88e', '#c4a0f5'];
+const fluid = R.layout !== 'classic';
+const narrow = R.layout === 'narrow';
+const palette = T.stackPalette;
 const series = (data.series || []).map((s, i) => ({ label: s.label, color: s.color || palette[i % palette.length] }));
 const rows = data.rows || [];
 const totals = rows.map(r => r.values.reduce((a, b) => a + b, 0));
 const highlightIdx = data.highlightIndex ?? -1;
-const bodyFont = '"Inter", -apple-system, sans-serif';
+const bodyFont = T.fontBody;
+// Value text inside a segment: the theme's fixed color, or whichever of ink and bg reads better on that segment.
+const onSegment = (color) => T.segText || util.textOn(color, [T.ink, T.bg]);
+const sizes = narrow ? { row: 12.5, seg: 11.5, total: 13, tick: 12 } : fluid ? { row: 13.5, seg: 12, total: 14, tick: 12 } : { row: 16, seg: 13, total: 16, tick: 13 };
+
+// In a social frame the renderer may ask for a taller chart (R.fit); the rows share the extra height.
+if (fluid) document.getElementById('wrap').style.height = (rows.length * (narrow ? 25 : 28) + 34 + (R.fit ? R.fit.extra : 0)) + 'px';
 
 const legend = document.getElementById('legend');
 series.forEach(s => {
@@ -70,25 +81,25 @@ new Chart(document.getElementById('chart'), {
       label: s.label,
       data: rows.map(r => r.values[si] ?? 0),
       backgroundColor: s.color,
-      borderColor: '#0e131e',
-      borderWidth: { left: 0, right: 2, top: 0, bottom: 0 },
-      barPercentage: 0.74,
+      borderColor: T.bg,
+      borderWidth: { left: 0, right: fluid ? 1.5 : 2, top: 0, bottom: 0 },
+      barPercentage: fluid ? 0.8 : 0.74,
       categoryPercentage: 0.9,
     })),
   },
   options: {
     indexAxis: 'y',
     responsive: true, maintainAspectRatio: false, animation: false,
-    layout: { padding: { top: 4, right: 56, bottom: 0, left: 20 } },
+    layout: { padding: fluid ? { top: 0, right: 30, bottom: 0, left: 0 } : { top: 4, right: 56, bottom: 0, left: 20 } },
     plugins: { legend: { display: false }, tooltip: { enabled: false } },
     scales: {
       x: {
         stacked: true,
         beginAtZero: true,
         max: data.xMax ?? undefined,
-        grid: { color: 'rgba(134, 147, 150, 0.18)', drawTicks: false },
+        grid: { color: T.grid, drawTicks: false },
         border: { display: false },
-        ticks: { color: '#bbc9cc', font: { family: bodyFont, size: 13 }, padding: 10 },
+        ticks: { color: T.dim, font: { family: bodyFont, size: sizes.tick }, padding: fluid ? 6 : 10, maxTicksLimit: narrow ? 5 : 11 },
       },
       y: {
         stacked: true,
@@ -96,9 +107,9 @@ new Chart(document.getElementById('chart'), {
         border: { display: false },
         ticks: {
           autoSkip: false,
-          padding: 10,
-          color: (ctx) => ctx.index === highlightIdx ? '#44d8f1' : '#dee2f2',
-          font: (ctx) => ({ family: bodyFont, size: 16, weight: ctx.index === highlightIdx ? '700' : '500' }),
+          padding: fluid ? 8 : 10,
+          color: (ctx) => ctx.index === highlightIdx ? T.accentText : T.ink,
+          font: (ctx) => ({ family: bodyFont, size: sizes.row, weight: ctx.index === highlightIdx ? '700' : '500' }),
         },
       },
     },
@@ -114,9 +125,9 @@ new Chart(document.getElementById('chart'), {
         chart.getDatasetMeta(di).data.forEach((bar, i) => {
           const v = ds.data[i];
           const w = Math.abs(bar.x - bar.base);
-          if (!v || w < 22) return;
-          ctx.fillStyle = '#0e131e';
-          ctx.font = '600 13px ' + bodyFont;
+          if (!v || w < (fluid ? 15 * String(v).length : 22)) return;
+          ctx.fillStyle = onSegment(ds.backgroundColor);
+          ctx.font = `600 ${sizes.seg}px ` + bodyFont;
           ctx.textAlign = 'center';
           ctx.fillText(String(v), (bar.x + bar.base) / 2, bar.y + 1);
         });
@@ -125,14 +136,15 @@ new Chart(document.getElementById('chart'), {
       const last = chart.getDatasetMeta(chart.data.datasets.length - 1).data;
       last.forEach((bar, i) => {
         const endX = Math.max(...chart.data.datasets.map((_, di) => chart.getDatasetMeta(di).data[i].x));
-        ctx.fillStyle = i === highlightIdx ? '#44d8f1' : '#dee2f2';
-        ctx.font = '700 16px ' + bodyFont;
+        ctx.fillStyle = i === highlightIdx ? T.accentText : T.ink;
+        ctx.font = `700 ${sizes.total}px ` + bodyFont;
         ctx.textAlign = 'left';
-        ctx.fillText(String(totals[i]), endX + 12, bar.y + 1);
+        ctx.fillText(String(totals[i]), endX + (fluid ? 7 : 12), bar.y + 1);
       });
       ctx.restore();
     }
   }],
+});
 });
 </script>
 </body>

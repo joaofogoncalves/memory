@@ -3,38 +3,50 @@
 <head>
 <meta charset="UTF-8" />
 <title>Cards</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
-:root {
-  --bg: #0e131e; --surface-1: #1b1f2b; --border: #3c494c;
-  --text: #dee2f2; --text-muted: #bbc9cc; --cyan: #44d8f1;
-  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-display: "Space Grotesk", "Inter", sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
-}
-html, body { margin: 0; padding: 0; background: var(--bg); font-family: var(--font-sans); color: var(--text); -webkit-font-smoothing: antialiased; }
+/* Colors and fonts come from the theme (charts/theme.js), injected by render.mjs as --t-* variables. */
+html, body { margin: 0; padding: 0; background: var(--t-bg); font-family: var(--t-font-body); color: var(--t-ink); -webkit-font-smoothing: antialiased; }
 #chart-container {
   width: 100vw; height: 100vh;
   padding: 56px 72px 92px; box-sizing: border-box;
-  background: var(--bg);
+  background: var(--t-bg);
   display: flex; flex-direction: column; gap: 20px;
 }
-.title { font-family: var(--font-display); font-size: 34px; font-weight: 700; letter-spacing: -0.01em; margin: 0; }
-.subtitle { font-size: 18px; color: var(--text-muted); margin: 0; max-width: 1100px; line-height: 1.4; }
+.title { font-family: var(--t-font-title); font-size: 34px; font-weight: var(--t-title-weight); font-stretch: var(--t-title-stretch); text-transform: var(--t-title-case); letter-spacing: -0.01em; margin: 0; }
+.subtitle { font-size: 18px; color: var(--t-dim); margin: 0; max-width: 1100px; line-height: 1.4; }
 .subtitle:empty, .caption:empty { display: none; }
 .grid { flex: 1; min-height: 0; display: grid; gap: 24px; margin-top: 8px; }
 .card {
-  background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px;
+  background: var(--t-card); border: 1px solid var(--t-rule); border-radius: 10px;
   padding: 32px 30px; display: flex; flex-direction: column; gap: 14px; min-width: 0;
 }
-.card.hl { border-color: var(--cyan); }
-.card-label { font-family: var(--font-mono); font-size: 16px; font-weight: 500; color: var(--cyan); letter-spacing: 0.04em; }
-.card-title { font-family: var(--font-display); font-size: 36px; font-weight: 700; line-height: 1.1; letter-spacing: -0.01em; margin: 0; }
-.card-body { font-size: 19px; line-height: 1.4; color: var(--text); margin: 0; }
-.card-items { margin-top: auto; padding-top: 12px; font-size: 15px; line-height: 1.5; color: var(--text-muted); }
-.caption { font-size: 13px; color: var(--text-muted); margin: 0; }
+.card.hl { border-color: var(--t-hl-stroke); }
+.card-label { font-family: var(--t-font-mono); font-size: 16px; font-weight: 500; color: var(--t-accent-text); letter-spacing: 0.04em; }
+.card-title { font-family: var(--t-font-head); font-stretch: var(--t-head-stretch); font-size: 36px; font-weight: 700; line-height: 1.1; letter-spacing: -0.01em; margin: 0; }
+.card-body { font-size: 19px; line-height: 1.4; color: var(--t-ink); margin: 0; }
+.card-items { margin-top: auto; padding-top: 12px; font-size: 15px; line-height: 1.5; color: var(--t-dim); }
+.caption { font-size: 13px; color: var(--t-dim); margin: 0; }
+
+/* Derived themes: filled cards, no outline. The highlighted card takes the highlight fill. */
+.modern .card { border-color: transparent; border-radius: var(--t-radius-card); }
+.modern .card.hl { background: var(--t-hl-card); border-color: var(--t-hl-stroke); }
+.modern .card.hl .card-label { color: var(--t-hl-label); }
+.modern .card.hl .card-title { color: var(--t-hl-title); }
+.modern .card.hl .card-body { color: var(--t-hl-body); }
+.modern .card.hl .card-items { color: var(--t-hl-dim); }
+
+/* Site and narrow layouts: laid out at display width, no outer padding, height follows content. */
+.layout-site #chart-container, .layout-narrow #chart-container { height: auto; padding: 0; gap: 0; }
+.layout-site .grid, .layout-narrow .grid { flex: none; gap: 10px; margin-top: 0; }
+.layout-site .card, .layout-narrow .card { padding: 18px 16px 16px; gap: 8px; box-sizing: border-box; }
+.layout-site .card-label, .layout-narrow .card-label { font-size: 12.5px; }
+.layout-site .card-title, .layout-narrow .card-title { font-size: 20px; }
+.layout-site .card-body, .layout-narrow .card-body { font-size: 14.5px; }
+.layout-site .card-items, .layout-narrow .card-items { font-size: 13px; padding-top: 8px; }
+.layout-narrow .grid { gap: 8px; }
+/* In a social frame the renderer sets a target height (--fit-h on #chart-container). */
+.fit .grid { flex: 1 1 0; min-height: 0; grid-auto-rows: 1fr; }
+.layout-narrow .card { padding: 14px 16px; gap: 5px; }
 </style>
 </head>
 <body>
@@ -47,14 +59,24 @@ html, body { margin: 0; padding: 0; background: var(--bg); font-family: var(--fo
 <script>
 // A row (or grid) of labelled cards: a short label, a big name, one line of body, optional examples.
 // Data: { title, subtitle, caption, columns?, highlightIndex?, cards: [{label?, title, body?, items?: [...]}] }
+window.__chart.ready.then(() => {
 const data = window.__DATA__ || {};
+const R = window.__chart.R;
 document.getElementById('title').textContent = data.title || '';
 document.getElementById('subtitle').textContent = data.subtitle || '';
 document.getElementById('caption').textContent = data.caption || '';
 
 const cards = data.cards || [];
 const grid = document.getElementById('grid');
-grid.style.gridTemplateColumns = `repeat(${data.columns || cards.length}, minmax(0, 1fr))`;
+let columns = data.columns || cards.length;
+if (R.layout === 'narrow') {
+  columns = 1;
+} else if (R.layout === 'site') {
+  // A card needs about 190 px. Avoid a last row with a single card.
+  columns = Math.max(1, Math.min(columns, Math.floor(R.width / 190)));
+  if (columns > 2 && cards.length % columns === 1) columns -= 1;
+}
+grid.style.gridTemplateColumns = `repeat(${columns}, minmax(0, 1fr))`;
 
 const add = (parent, tag, cls, text) => {
   if (!text) return;
@@ -72,6 +94,7 @@ cards.forEach((c, i) => {
   add(card, 'p', 'card-body', c.body);
   add(card, 'div', 'card-items', (c.items || []).join(' · '));
   grid.appendChild(card);
+});
 });
 </script>
 </body>

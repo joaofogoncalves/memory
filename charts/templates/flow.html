@@ -3,31 +3,76 @@
 <head>
 <meta charset="UTF-8" />
 <title>Flow</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
-:root {
-  --cyan-500: #44d8f1; --lav-500: #bdc2ff; --coral: #ff8a9e;
-  --bg: #0e131e; --surface-1: #171b27; --surface-2: #1b1f2b;
-  --border: #3c494c; --border-strong: #869396;
-  --text: #dee2f2; --text-muted: #bbc9cc;
-  --font-sans: "Inter", -apple-system, sans-serif;
-  --font-display: "Space Grotesk", "Inter", sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, monospace;
-}
-html, body { margin: 0; padding: 0; background: var(--bg); font-family: var(--font-sans); color: var(--text); -webkit-font-smoothing: antialiased; }
+/* Colors and fonts come from the theme (charts/theme.js), injected by render.mjs as --t-* variables. */
+html, body { margin: 0; padding: 0; background: var(--t-bg); font-family: var(--t-font-body); color: var(--t-ink); -webkit-font-smoothing: antialiased; }
 #chart-container {
   width: 100vw;
   padding: 36px 40px; box-sizing: border-box;
-  background: var(--bg);
+  background: var(--t-bg);
   display: flex; flex-direction: column; gap: 20px;
 }
-.title { font-family: var(--font-display); font-size: 34px; font-weight: 700; letter-spacing: -0.01em; margin: 0; }
-.subtitle { font-size: 18px; font-weight: 400; color: var(--text-muted); margin: 0; max-width: 1000px; line-height: 1.4; }
+.title { font-family: var(--t-font-title); font-size: 34px; font-weight: var(--t-title-weight); font-stretch: var(--t-title-stretch); text-transform: var(--t-title-case); letter-spacing: -0.01em; margin: 0; }
+.subtitle { font-size: 18px; font-weight: 400; color: var(--t-dim); margin: 0; max-width: 1000px; line-height: 1.4; }
 .flow-wrap { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 0; }
-svg { width: 100%; height: 100%; max-height: 100%; }
-.caption { font-size: 13px; color: var(--text-muted); margin: 0; }
+.flow-wrap svg { width: 100%; height: 100%; max-height: 100%; }
+.caption { font-size: 13px; color: var(--t-dim); margin: 0; }
+.hflow { display: none; }
+
+/* Site and narrow layouts: an HTML grid laid out at display width, so labels wrap on their own
+   and stay at their set size. The classic SVG is not drawn. */
+.layout-site #chart-container, .layout-narrow #chart-container { padding: 1px 0 0; gap: 0; }
+.layout-site .flow-wrap, .layout-narrow .flow-wrap { display: none; }
+.layout-site .hflow, .layout-narrow .hflow { display: grid; row-gap: 0; }
+.f-track { margin: 0 0 8px; font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--t-dim); }
+.f-track.gap { margin-top: 22px; }
+.f-box {
+  display: flex; align-items: center; justify-content: center; text-align: center;
+  min-height: 46px; padding: 9px 8px; box-sizing: border-box; min-width: 0;
+  background: var(--t-card); border-radius: calc(var(--t-radius-box) * 1px);
+  font-family: var(--t-font-display); font-size: 13.5px; font-weight: 600; line-height: 1.25; color: var(--t-ink);
+  overflow-wrap: anywhere;
+}
+.legacy .f-box { box-shadow: inset 0 0 0 1.5px var(--t-rule); }
+.f-box.hl { background: var(--t-hl-fill); color: var(--t-hl-text); box-shadow: inset 0 0 0 2px var(--t-hl-stroke); }
+.f-arrow { position: relative; display: flex; align-items: center; justify-content: center; color: var(--t-rule-strong); min-width: 0; }
+.f-arrow::before { content: ''; position: absolute; left: 2px; right: 5px; top: calc(50% - 0.75px); height: 1.5px; background: currentColor; }
+.f-arrow::after { content: ''; position: absolute; right: 1px; top: calc(50% - 4px); border: 4px solid transparent; border-left: 7px solid currentColor; border-right: 0; }
+.f-arrow.down { height: 20px; }
+.f-arrow.down::before { left: calc(50% - 0.75px); right: auto; top: 2px; bottom: 5px; width: 1.5px; height: auto; }
+.f-arrow.down::after { right: auto; left: calc(50% - 4px); top: auto; bottom: 1px; border: 4px solid transparent; border-top: 7px solid currentColor; border-bottom: 0; }
+.f-gate {
+  align-self: end; justify-self: center; text-align: center; position: relative; padding: 0 2px 16px;
+  font-family: var(--t-font-mono); font-size: 12px; font-weight: 600; line-height: 1.3; color: var(--t-accent-text);
+}
+.f-gate::after { content: ''; position: absolute; left: calc(50% - 0.75px); bottom: 5px; width: 1.5px; height: 8px; background: var(--t-accent); }
+.f-gate.end { justify-self: end; text-align: right; }
+.f-gate.end::after { left: auto; right: 10px; }
+/* A wrapped track turns at the end of a row: down from the last box, back across, and into the first box of the next row. */
+.f-turn { position: relative; color: var(--t-rule-strong); }
+.f-turnrow { height: 34px; }
+.f-turn::before {
+  content: ''; position: absolute; left: calc(var(--half) + 7px); right: calc(var(--half) - 0.75px); top: 2px; height: 14px;
+  border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; border-bottom-right-radius: 7px;
+}
+.f-turn::after {
+  content: ''; position: absolute; left: calc(var(--half) - 0.75px); width: 8px; top: 16px; bottom: 6px;
+  border-left: 1.5px solid currentColor; border-top: 1.5px solid currentColor; border-top-left-radius: 7px;
+}
+.f-turn i { position: absolute; left: calc(var(--half) - 4px); bottom: 0; border: 4px solid transparent; border-top: 7px solid currentColor; border-bottom: 0; }
+.f-turn .f-gate {
+  position: absolute; left: 50%; top: 16.75px; transform: translate(-50%, -50%); padding: 0 9px; white-space: nowrap;
+  background: var(--t-bg);
+}
+.f-turn .f-gate::after { display: none; }
+/* Columns layout (vertical specs and every narrow render): one column per track, stages run down. */
+.hflow.cols { column-gap: 12px; justify-content: center; }
+.hflow.cols .f-track { text-align: center; align-self: end; }
+.hflow.cols .f-gate { align-self: center; padding: 3px 0; }
+.hflow.cols .f-gate::after { display: none; }
+.hflow.cols .f-stub { height: 7px; display: flex; justify-content: center; }
+.hflow.cols .f-stub::before { content: ''; width: 1.5px; height: 100%; background: var(--t-rule-strong); }
+.layout-narrow .f-box { font-size: 13px; padding: 8px 6px; min-height: 42px; }
 </style>
 </head>
 <body>
@@ -35,10 +80,13 @@ svg { width: 100%; height: 100%; max-height: 100%; }
   <h1 class="title" id="title"></h1>
   <p class="subtitle" id="subtitle"></p>
   <div class="flow-wrap"><svg id="svg" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet"></svg></div>
+  <div class="hflow" id="hflow"></div>
   <p class="caption" id="caption"></p>
 </div>
 <script>
+window.__chart.ready.then(() => {
 const d = window.__DATA__ || {};
+const { T, R } = window.__chart;
 document.getElementById('title').textContent = d.title || '';
 document.getElementById('subtitle').textContent = d.subtitle || '';
 document.getElementById('caption').textContent = d.caption || '';
@@ -50,9 +98,124 @@ const tracks = d.tracks || [];
 const gates  = d.gates || []; // optional [{afterIndex, label}]
 const highlightIdx = d.highlightStageIndex ?? -1;
 const orientation = d.orientation === 'vertical' ? 'vertical' : 'horizontal';
-
-// Geometry — compact by default
+// Derived themes fill plain boxes and outline only the highlighted one.
+const boxStroke = T.treatment === 'modern' ? 'none' : T.rule;
+const boxStrokeW = T.treatment === 'modern' ? '0' : '1.5';
 const numStages = Math.max(...tracks.map(t => t.stages.length), 1);
+
+
+// ---- Site and narrow layouts: HTML grid ----
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
+function place(node, col, row, span) {
+  node.style.gridColumn = span ? `${col} / span ${span}` : String(col);
+  node.style.gridRow = String(row);
+  return node;
+}
+
+// Rows layout: each track runs left to right and wraps onto more rows when a box would get too narrow.
+function drawRows(root) {
+  const ARROW = 22;
+  const measure = document.createElement('canvas').getContext('2d');
+  measure.font = `600 13.5px ${T.fontDisplay}`;
+  const labels = tracks.flatMap(t => t.stages.map(String));
+  const longest = Math.max(...labels.map(s => measure.measureText(s).width));
+  const longestWord = Math.max(...labels.flatMap(s => s.split(/\s+/)).map(w => measure.measureText(w).width));
+  // Boxes per row: as many as fit while a box stays at least 84 px wide, holds its longest word on one line,
+  // and its longest label needs at most 3 lines.
+  const boxW = (n) => (R.width - (n - 1) * ARROW) / n;
+  const tight = (n) => boxW(n) < 84 || longestWord > boxW(n) - 17 || longest / (boxW(n) - 18) > 3;
+  let perRow = numStages;
+  while (perRow > 1 && tight(perRow)) perRow = Math.ceil(perRow / 2);
+  const wrapped = perRow < numStages;
+  // Columns: box arrow box ... box.
+  const colOfBox = (i) => 1 + i * 2;
+  const cols = [];
+  for (let i = 0; i < perRow; i++) { cols.push('minmax(0, 1fr)'); if (i < perRow - 1) cols.push(`${ARROW}px`); }
+  root.style.gridTemplateColumns = cols.join(' ');
+  root.style.setProperty('--half', `${boxW(perRow) / 2}px`);
+  // No wider than one box plus one arrow, so neighboring gate labels wrap instead of colliding.
+  const gateMax = Math.floor(boxW(perRow) + ARROW - (wrapped ? 20 : 12));
+  let row = 1;
+  tracks.forEach((track, ti) => {
+    if (track.label) { root.appendChild(place(el('p', 'f-track' + (ti > 0 ? ' gap' : ''), track.label), 1, row, cols.length)); row += 1; }
+    for (let start = 0; start < track.stages.length; start += perRow) {
+      const chunk = track.stages.slice(start, start + perRow);
+      const more = start + perRow < track.stages.length;
+      // Gate labels sit over the arrow they mark. Only the first track carries them.
+      const here = ti === 0 ? gates.filter(g => g.afterIndex >= start && g.afterIndex < start + chunk.length) : [];
+      const over = here.filter(g => !(more && g.afterIndex === start + chunk.length - 1));
+      if (start > 0) {
+        // The turn from the row above. It also runs through this row's gate labels, when there are any.
+        root.appendChild(place(el('div', 'f-turnrow'), 1, row, cols.length));
+        root.appendChild(place(el('div', 'f-turn'), 1, row, cols.length)).appendChild(el('i'));
+        root.lastChild.style.gridRow = `${row} / span ${over.length ? 2 : 1}`;
+        const turnGate = ti === 0 ? gates.find(g => g.afterIndex === start - 1) : null;
+        if (turnGate) root.lastChild.appendChild(el('div', 'f-gate', turnGate.label));
+        row += 1;
+      }
+      if (over.length) {
+        over.forEach(g => {
+          const i = g.afterIndex - start;
+          const last = i === perRow - 1;
+          const gate = el('div', 'f-gate' + (last ? ' end' : ''), g.label);
+          gate.style.maxWidth = `${gateMax}px`;
+          if (start > 0) gate.style.paddingTop = '8px';
+          root.appendChild(place(gate, colOfBox(i), row, last ? 1 : 3));
+        });
+        row += 1;
+      }
+      chunk.forEach((stage, i) => {
+        const si = start + i;
+        root.appendChild(place(el('div', 'f-box' + (si === highlightIdx ? ' hl' : ''), stage), colOfBox(i), row));
+        if (i > 0) root.appendChild(place(el('div', 'f-arrow'), colOfBox(i) - 1, row));
+      });
+      row += 1;
+    }
+  });
+}
+
+// Columns layout: one column per track, stages run top to bottom.
+function drawCols(root) {
+  root.classList.add('cols');
+  const maxW = R.layout === 'narrow' ? (tracks.length === 1 ? 260 : 400) : 250;
+  root.style.gridTemplateColumns = `repeat(${tracks.length}, minmax(0, ${maxW}px))`;
+  if (R.layout !== 'narrow') root.style.columnGap = '40px';
+  let row = 1;
+  if (tracks.some(t => t.label)) {
+    tracks.forEach((t, ti) => root.appendChild(place(el('p', 'f-track', t.label || ''), ti + 1, row)));
+    row += 1;
+  }
+  for (let si = 0; si < numStages; si++) {
+    tracks.forEach((t, ti) => {
+      if (si < t.stages.length) root.appendChild(place(el('div', 'f-box' + (si === highlightIdx ? ' hl' : ''), t.stages[si]), ti + 1, row));
+    });
+    row += 1;
+    if (si === numStages - 1) break;
+    const gate = gates.find(g => g.afterIndex === si);
+    if (gate) {
+      tracks.forEach((t, ti) => { if (si + 1 < t.stages.length) root.appendChild(place(el('div', 'f-stub'), ti + 1, row)); });
+      row += 1;
+      root.appendChild(place(el('div', 'f-gate', gate.label), 1, row, tracks.length));
+      row += 1;
+    }
+    tracks.forEach((t, ti) => { if (si + 1 < t.stages.length) root.appendChild(place(el('div', 'f-arrow down'), ti + 1, row)); });
+    row += 1;
+  }
+}
+
+if (R.layout !== 'classic') {
+  const root = document.getElementById('hflow');
+  if (orientation === 'vertical' || R.layout === 'narrow') drawCols(root); else drawRows(root);
+  return;
+}
+
+// ---- Classic layout: one SVG, scaled to the frame ----
+// Geometry — compact by default
 let boxW, boxH, gapX, rowGap, padL, padR, padT, padB, width, height;
 if (orientation === 'horizontal') {
   boxW = 140; boxH = 60; gapX = 40; rowGap = 90;
@@ -69,18 +232,18 @@ if (orientation === 'horizontal') {
 }
 svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
 
-const displayFont = '"Space Grotesk", "Inter", sans-serif';
-const bodyFont = '"Inter", sans-serif';
-const monoFont = '"JetBrains Mono", ui-monospace, monospace';
+const displayFont = T.fontDisplay;
+const bodyFont = T.fontSvg;
+const monoFont = T.fontMono;
 
 // Arrow marker defs
 const defs = document.createElementNS(NS, 'defs');
 defs.innerHTML = `
   <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
-    <path d="M 0 0 L 10 5 L 0 10 z" fill="#869396"/>
+    <path d="M 0 0 L 10 5 L 0 10 z" fill="${T.ruleStrong}"/>
   </marker>
   <marker id="arrow-cyan" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
-    <path d="M 0 0 L 10 5 L 0 10 z" fill="#44d8f1"/>
+    <path d="M 0 0 L 10 5 L 0 10 z" fill="${T.accent}"/>
   </marker>
 `;
 svg.appendChild(defs);
@@ -91,7 +254,7 @@ function text(x, y, str, opts = {}) {
   t.setAttribute('font-family', opts.font || bodyFont);
   t.setAttribute('font-size', opts.size || '14');
   t.setAttribute('font-weight', opts.weight || '500');
-  t.setAttribute('fill', opts.fill || '#dee2f2');
+  t.setAttribute('fill', opts.fill || T.ink);
   t.setAttribute('text-anchor', opts.anchor || 'start');
   t.setAttribute('dominant-baseline', opts.baseline || 'middle');
   t.textContent = str;
@@ -103,9 +266,9 @@ function box(x, y, w, h, label, opts = {}) {
   const r = document.createElementNS(NS, 'rect');
   r.setAttribute('x', x); r.setAttribute('y', y);
   r.setAttribute('width', w); r.setAttribute('height', h);
-  r.setAttribute('rx', 8);
-  r.setAttribute('fill', opts.fill || '#1b1f2b');
-  r.setAttribute('stroke', opts.stroke || '#3c494c');
+  r.setAttribute('rx', T.radiusBox);
+  r.setAttribute('fill', opts.fill || T.card);
+  r.setAttribute('stroke', opts.stroke || T.rule);
   r.setAttribute('stroke-width', opts.strokeWidth || '1.5');
   svg.appendChild(r);
   // wrap label if it has spaces and is long
@@ -121,7 +284,7 @@ function box(x, y, w, h, label, opts = {}) {
     text(x + w/2, startY + i * 18, line, {
       anchor: 'middle',
       baseline: 'middle',
-      fill: opts.textFill || '#dee2f2',
+      fill: opts.textFill || T.ink,
       weight: opts.textWeight || '600',
       font: opts.font || displayFont,
       size: '14',
@@ -133,7 +296,7 @@ function arrow(x1, y1, x2, y2, opts = {}) {
   const l = document.createElementNS(NS, 'line');
   l.setAttribute('x1', x1); l.setAttribute('y1', y1);
   l.setAttribute('x2', x2); l.setAttribute('y2', y2);
-  l.setAttribute('stroke', opts.stroke || '#869396');
+  l.setAttribute('stroke', opts.stroke || T.ruleStrong);
   l.setAttribute('stroke-width', opts.strokeWidth || '1.5');
   l.setAttribute('marker-end', opts.marker || 'url(#arrow)');
   svg.appendChild(l);
@@ -145,16 +308,16 @@ if (orientation === 'horizontal') {
     const y = padT + ti * (boxH + rowGap);
     text(padL - 16, y + boxH/2, track.label || '', {
       anchor: 'end', baseline: 'middle',
-      fill: '#bbc9cc', weight: '600', font: displayFont, size: '13',
+      fill: T.dim, weight: '600', font: displayFont, size: '13',
     });
     track.stages.forEach((stage, si) => {
       const x = padL + si * (boxW + gapX);
       const isHighlight = si === highlightIdx;
       box(x, y, boxW, boxH, stage, {
-        fill: isHighlight ? '#17242a' : '#1b1f2b',
-        stroke: isHighlight ? '#44d8f1' : '#3c494c',
-        strokeWidth: isHighlight ? '2' : '1.5',
-        textFill: isHighlight ? '#44d8f1' : '#dee2f2',
+        fill: isHighlight ? T.hlFill : T.card,
+        stroke: isHighlight ? T.hlStroke : boxStroke,
+        strokeWidth: isHighlight ? '2' : boxStrokeW,
+        textFill: isHighlight ? T.hlText : T.ink,
       });
       if (si > 0) {
         const prevX = padL + (si - 1) * (boxW + gapX) + boxW;
@@ -166,12 +329,12 @@ if (orientation === 'horizontal') {
     const afterIdx = g.afterIndex;
     const xMid = padL + (afterIdx + 1) * boxW + (afterIdx) * gapX + gapX/2;
     text(xMid, padT - 14, g.label, {
-      anchor: 'middle', fill: '#44d8f1', size: '11', weight: '600', font: monoFont,
+      anchor: 'middle', fill: T.accentText, size: '11', weight: '600', font: monoFont,
     });
     const tick = document.createElementNS(NS, 'line');
     tick.setAttribute('x1', xMid); tick.setAttribute('y1', padT - 6);
     tick.setAttribute('x2', xMid); tick.setAttribute('y2', padT - 1);
-    tick.setAttribute('stroke', '#44d8f1'); tick.setAttribute('stroke-width', '1.5');
+    tick.setAttribute('stroke', T.accent); tick.setAttribute('stroke-width', '1.5');
     svg.appendChild(tick);
   });
 } else {
@@ -180,17 +343,17 @@ if (orientation === 'horizontal') {
     const x = padL + ti * (boxW + gapX);
     if (track.label) {
       text(x + boxW/2, padT - 22, track.label, {
-        anchor: 'middle', fill: '#bbc9cc', weight: '600', font: displayFont, size: '13',
+        anchor: 'middle', fill: T.dim, weight: '600', font: displayFont, size: '13',
       });
     }
     track.stages.forEach((stage, si) => {
       const y = padT + si * (boxH + rowGap);
       const isHighlight = si === highlightIdx;
       box(x, y, boxW, boxH, stage, {
-        fill: isHighlight ? '#17242a' : '#1b1f2b',
-        stroke: isHighlight ? '#44d8f1' : '#3c494c',
-        strokeWidth: isHighlight ? '2' : '1.5',
-        textFill: isHighlight ? '#44d8f1' : '#dee2f2',
+        fill: isHighlight ? T.hlFill : T.card,
+        stroke: isHighlight ? T.hlStroke : boxStroke,
+        strokeWidth: isHighlight ? '2' : boxStrokeW,
+        textFill: isHighlight ? T.hlText : T.ink,
       });
       if (si > 0) {
         const prevY = padT + (si - 1) * (boxH + rowGap) + boxH;
@@ -203,10 +366,11 @@ if (orientation === 'horizontal') {
     const afterIdx = g.afterIndex;
     const yMid = padT + (afterIdx + 1) * boxH + afterIdx * rowGap + rowGap/2;
     text(padL - 12, yMid, g.label, {
-      anchor: 'end', fill: '#44d8f1', size: '11', weight: '600', font: monoFont,
+      anchor: 'end', fill: T.accentText, size: '11', weight: '600', font: monoFont,
     });
   });
 }
+});
 </script>
 </body>
 </html>

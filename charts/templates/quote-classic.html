@@ -3,18 +3,16 @@
 <head>
 <meta charset="UTF-8" />
 <title>Quote Card — Classic</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
+/* Colors and fonts come from the theme (charts/theme.js), injected by render.mjs as --t-* variables. */
 :root {
-  --cyan-500: #44d8f1;
-  --bg: #0e131e;
-  --text: #f4f7fc;
-  --text-muted: #bbc9cc;
-  --text-faint: #869396;
-  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-display: "Space Grotesk", "Inter", sans-serif;
+  --cyan-500: var(--t-accent-text);
+  --bg: var(--t-bg);
+  --text: var(--t-quote-ink);
+  --text-muted: var(--t-dim);
+  --text-faint: var(--t-faint);
+  --font-sans: var(--t-font-body);
+  --font-display: var(--t-font-title);
 }
 html, body {
   margin: 0; padding: 0; background: var(--bg);
@@ -26,8 +24,8 @@ html, body {
   width: 100vw; height: 100vh;
   overflow: hidden;
   background:
-    radial-gradient(1200px 800px at 18% 22%, rgba(68,216,241,0.10) 0%, rgba(68,216,241,0) 60%),
-    radial-gradient(900px 600px at 88% 88%, rgba(189,194,255,0.06) 0%, rgba(189,194,255,0) 60%),
+    radial-gradient(1200px 800px at 18% 22%, rgba(var(--t-glow-a),0.10) 0%, rgba(var(--t-glow-a),0) 60%),
+    radial-gradient(900px 600px at 88% 88%, rgba(var(--t-glow-b),0.06) 0%, rgba(var(--t-glow-b),0) 60%),
     var(--bg);
   display: grid;
   grid-template-rows: 1fr;

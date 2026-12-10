@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>D: Specimen</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..600&family=Space+Grotesk:wght@400;500;700&family=Instrument+Serif:ital@0;1&display=swap">
+<style>*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html{-webkit-font-smoothing:antialiased;font-size:17px}
+img{display:block;max-width:100%}a{color:inherit;text-decoration:none}
+
+:root{--ground:#16231b;--wordc:#1e3226;--text:#f2ebda;--dim:#9db0a1;--accent:#f0b354;--on:#1a1408;
+--panel:color-mix(in srgb,var(--text) 6%,var(--ground));--line:color-mix(in srgb,var(--text) 18%,transparent);
+--disp:'Archivo',system-ui,sans-serif;--serif:'Instrument Serif',Georgia,serif;--sans:'Inter',system-ui,sans-serif;--mono:'JetBrains Mono',monospace}
+html,body{background:var(--ground);color:var(--text);transition:background-color .8s cubic-bezier(.65,0,.35,1),color .8s}
+body{font-family:var(--sans);line-height:1.5;overflow-x:clip}
+.m{font-family:var(--mono);font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);transition:color .8s}
+.m b{color:var(--accent);font-weight:500}
+.pill{display:inline-block;font-family:var(--mono);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;border:1px solid var(--text);border-radius:999px;padding:.72rem 1.4rem;transition:all .5s}
+.pill.fill{background:var(--accent);border-color:var(--accent);color:var(--on)}
+nav.top{position:absolute;inset:0 0 auto;z-index:20;display:flex;justify-content:space-between;align-items:center;padding:1.4rem 3rem}
+nav.top .n{font-family:var(--disp);font-stretch:125%;font-weight:900;font-size:1.05rem;letter-spacing:-.02em;text-transform:uppercase}
+nav.top div{display:flex;gap:2rem;align-items:center}
+nav.top a.l{font-family:var(--mono);font-size:.7rem;letter-spacing:.14em;text-transform:uppercase}
+.hero{position:relative;height:100svh;min-height:700px;overflow:hidden}
+.world{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .6s}
+.world.on{opacity:1;pointer-events:auto}
+.word{position:absolute;left:-1.5vw;top:50%;transform:translate3d(0,calc(-54% + var(--sy,0) * .22px),0);font-family:var(--disp);font-stretch:125%;font-weight:900;font-size:25vw;line-height:.8;letter-spacing:-.05em;text-transform:uppercase;white-space:nowrap;color:var(--wordc);transition:color .8s;user-select:none}
+.orbit{position:absolute;left:36%;right:0;top:9%;bottom:13%}
+.obj{position:absolute;left:50%;top:50%;height:84%;width:auto;max-width:none;z-index:3;transform:translate3d(calc(-50% + var(--mx,0) * -14px),calc(-50% + var(--my,0) * -10px + var(--sy,0) * -.12px),0) scale(.9);opacity:0;transition:opacity .7s,scale .9s cubic-bezier(.16,1,.3,1);filter:drop-shadow(0 40px 50px rgba(0,0,0,.35))}
+.world.on .obj{opacity:1;scale:1.11;animation:bob 7s ease-in-out infinite}
+@keyframes bob{50%{translate:0 -14px;rotate:1.2deg}}
+.sp{position:absolute;z-index:2;translate:-50% -50%;transform:translate3d(calc(var(--mx,0) * var(--k) * -26px),calc(var(--my,0) * var(--k) * -20px + var(--sy,0) * var(--k) * -.3px),0) rotate(var(--r));opacity:0;transition:opacity .9s var(--dl,0s)}
+.world.on .sp{opacity:1}
+.sp.near{z-index:4;filter:blur(5px)}.sp.far{filter:blur(1.5px)}
+.copy{position:absolute;left:3rem;bottom:8.2rem;width:min(34rem,40vw);z-index:6}
+.copy h1{font-family:var(--serif);font-weight:400;font-size:clamp(2.6rem,5.2vw,5.2rem);line-height:.94;letter-spacing:-.025em;margin:1rem 0 1.2rem}
+.copy .tag{font-family:var(--disp);font-stretch:112%;font-weight:800;text-transform:uppercase;font-size:.95rem;letter-spacing:.01em;color:var(--accent);margin-bottom:.8rem}
+.copy p.s{font-size:1.02rem;color:color-mix(in srgb,var(--text) 82%,var(--ground));max-width:42ch;margin-bottom:1.6rem}
+.copy .row{display:flex;gap:.7rem;flex-wrap:wrap}
+.rail{position:absolute;left:3rem;right:3rem;bottom:2rem;z-index:10;display:flex;justify-content:space-between;align-items:center}
+.picker{display:flex;align-items:center;gap:.8rem}
+.picker button{all:unset;cursor:pointer;width:3.4rem;height:3.4rem;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;transition:border-color .4s,background .4s}
+.picker button img{max-height:66%;max-width:66%;width:auto;height:auto;object-fit:contain}
+.picker button.on{border-color:var(--text);background:color-mix(in srgb,var(--text) 12%,transparent)}
+.picker .arr{width:2.6rem;height:2.6rem;font-family:var(--mono);font-size:.9rem;color:var(--text)}
+.count{display:flex;align-items:center;gap:.8rem;margin-left:1rem}
+.count i{display:block;width:7rem;height:1px;background:var(--line);position:relative}
+.count i::after{content:'';position:absolute;inset:0;background:var(--text);transform-origin:left;transform:scaleX(var(--prog,.33));transition:transform .6s}
+.by{text-align:right;max-width:21rem}
+.by h2{font-family:var(--serif);font-weight:400;font-size:1.7rem;line-height:1;margin:.3rem 0 0}
+.marq{border-top:1px solid var(--line);border-bottom:1px solid var(--line);overflow:hidden;white-space:nowrap;padding:1.1rem 0}
+.marq div{display:inline-block;font-family:var(--disp);font-stretch:125%;font-weight:900;font-size:clamp(3rem,7vw,6.4rem);line-height:1;letter-spacing:-.04em;text-transform:uppercase;transform:translate3d(calc(var(--sy,0) * -.35px),0,0)}
+.marq span{color:transparent;-webkit-text-stroke:1.5px var(--text)}.marq b{color:var(--accent);font-weight:900}
+.thesis{display:grid;grid-template-columns:10rem 1.4fr 1fr;gap:3rem;padding:6.5rem 3rem;align-items:start}
+.thesis .q{font-family:var(--serif);font-style:italic;font-size:clamp(2rem,3.9vw,3.7rem);line-height:1;letter-spacing:-.02em;text-wrap:balance}
+.thesis .q em{font-style:normal;color:var(--accent)}
+.thesis .p{color:var(--dim);font-size:1rem}
+.bento{display:grid;grid-template-columns:repeat(12,1fr);gap:10px;padding:0 1.5rem}
+.c{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:1.5rem;position:relative;overflow:hidden;display:flex;flex-direction:column;transition:background .8s,border-color .8s}
+.c .tag{margin-bottom:auto;padding-bottom:1.25rem}
+.name{grid-column:span 8;min-height:24rem;justify-content:flex-end}
+.name h3{font-family:var(--disp);font-stretch:125%;font-weight:900;text-transform:uppercase;font-size:clamp(2.6rem,7.4vw,6.6rem);line-height:.84;letter-spacing:-.05em}
+.name p{font-size:1.12rem;line-height:1.45;max-width:46ch;color:color-mix(in srgb,var(--text) 80%,var(--ground));margin-top:1.6rem}
+.me{grid-column:span 4;padding:0;background:var(--accent)}
+.me img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 18%;filter:grayscale(1) contrast(1.2);mix-blend-mode:multiply}
+.e{grid-column:span 3;padding:0}
+.e .th{aspect-ratio:16/11;position:relative;overflow:hidden}
+.e .th img{position:absolute;left:0;top:-10%;width:100%;height:120%;object-fit:cover}
+.e .in{padding:1.1rem 1.25rem 1.3rem}
+.e h4{font-family:var(--serif);font-weight:400;font-size:1.55rem;line-height:1.02;margin-top:.5rem}
+.notes{grid-column:span 7;padding:0}.work{grid-column:span 5;padding:0}
+.hd{display:flex;justify-content:space-between;gap:1rem;padding:1rem 1.4rem;border-bottom:1px solid var(--line)}.hd a{white-space:nowrap}
+.notes a{display:grid;grid-template-columns:6.5rem 1fr;gap:1rem;padding:.8rem 1.4rem;border-bottom:1px solid var(--line);font-size:.93rem}
+.notes a:last-child{border-bottom:0}
+.wg{display:grid;grid-template-columns:1fr 1fr;flex:1}
+.wg a{padding:1.1rem 1.4rem;border-right:1px solid var(--line);border-bottom:1px solid var(--line);display:flex;flex-direction:column;justify-content:space-between;gap:1.5rem}
+.wg a:nth-child(2n){border-right:0}.wg a:nth-last-child(-n+2){border-bottom:0}
+.wg h4{font-family:var(--disp);font-stretch:112%;font-weight:800;font-size:1.3rem;letter-spacing:-.02em;text-transform:uppercase}
+.sub{grid-column:span 12;background:var(--accent);border-color:var(--accent);color:var(--on);flex-direction:row;justify-content:space-between;align-items:end;padding:2.25rem}
+.sub h4{font-family:var(--disp);font-stretch:125%;font-weight:900;text-transform:uppercase;font-size:clamp(2.6rem,7vw,6.4rem);line-height:.84;letter-spacing:-.05em}
+.sub a{font-family:var(--mono);font-size:.76rem;letter-spacing:.12em;text-transform:uppercase;background:var(--on);color:var(--accent);padding:.9rem 1.6rem;border-radius:999px}
+footer{display:flex;justify-content:space-between;padding:1.5rem 3rem}
+@media(max-width:800px){nav.top{padding:1.1rem 1.25rem}nav.top a.l{display:none}nav.top .n{font-size:.78rem}
+.orbit{left:0;right:0;top:9%;bottom:50%}.obj{height:96%}.word{top:28%;font-size:34vw}
+.copy{left:1.25rem;right:1.25rem;width:auto;bottom:6.6rem}.copy p.s{display:none}
+.rail{left:1.25rem;right:1.25rem;bottom:1.25rem}.by,.count{display:none}
+.thesis{grid-template-columns:1fr;gap:1.25rem;padding:4rem 1.25rem}.bento{padding:0 .75rem}.bento>*{grid-column:span 12 !important}
+.me{min-height:20rem}.name{min-height:0;padding-top:2.5rem}.notes a{grid-template-columns:1fr;gap:.2rem}.wg{grid-template-columns:1fr}
+.sub{flex-direction:column;align-items:flex-start;gap:1.5rem}footer{padding:1.25rem}}
+</style></head><body><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
+<nav class="top"><a class="n" href="./">João Gonçalves</a><div><a class="l" href="../about/">About</a><a class="l" href="../work/">Work</a><a class="l" href="../articles/">Articles</a><a class="l" href="../posts/">Posts</a><a class="l" href="../now/">Now</a><a class="pill fill" href="https://joaofogoncalves.substack.com/subscribe">Subscribe</a></div></nav>
+<header class="hero"><div class="world on" data-i="0">
+    <div class="word" aria-hidden="true">Nurse</div>
+    <div class="orbit"><img class="sp far" src="assets/deb1-0.webp" alt="" style="left:65.3%;top:14.4%;width:11.7%;--k:0.35;--r:-25deg;--dl:0.00s"><img class="sp" src="assets/deb1-1.webp" alt="" style="left:28.8%;top:11.8%;width:8.0%;--k:1.0;--r:12deg;--dl:0.08s"><img class="sp" src="assets/deb1-2.webp" alt="" style="left:82.5%;top:20.9%;width:10.5%;--k:0.6;--r:-1deg;--dl:0.16s"><img class="sp near" src="assets/deb1-3.webp" alt="" style="left:12.1%;top:23.8%;width:18.0%;--k:1.7;--r:-14deg;--dl:0.24s"><img class="sp far" src="assets/deb1-4.webp" alt="" style="left:90.0%;top:44.4%;width:11.4%;--k:0.45;--r:23deg;--dl:0.32s"><img class="sp" src="assets/deb1-5.webp" alt="" style="left:8.1%;top:61.2%;width:10.4%;--k:1.25;--r:10deg;--dl:0.40s"><img class="sp" src="assets/deb1-6.webp" alt="" style="left:87.4%;top:79.5%;width:12.9%;--k:0.8;--r:-3deg;--dl:0.48s"><img class="sp near" src="assets/deb1-7.webp" alt="" style="left:17.2%;top:81.0%;width:17.2%;--k:2.1;--r:-16deg;--dl:0.56s"><img class="sp" src="assets/deb1-8.webp" alt="" style="left:71.2%;top:86.5%;width:6.5%;--k:0.55;--r:21deg;--dl:0.64s"><img class="obj" src="assets/obj1.webp" alt=""></div>
+    <div class="copy"><span class="m"><b>01</b> · 7 Dec 2026 · 12 min read</span>
+      <h1>The Nurse Is Harder to Replace Than the Neurosurgeon</h1><div class="tag">Four things keep a human in a job</div><p class="s">Four things keep a human in a job. Most &quot;safe from AI&quot; lists only ask whether a model can do the tasks.</p>
+      <div class="row"><a class="pill fill" href="../articles/2026/12/07-the-nurse-is-harder-to-replace-than-the-neurosurgeon/">Read the essay</a><a class="pill" href="../articles/">All essays</a></div></div>
+  </div><div class="world" data-i="1">
+    <div class="word" aria-hidden="true">Handover</div>
+    <div class="orbit"><img class="sp far" src="assets/deb2-0.webp" alt="" style="left:22.7%;top:16.2%;width:11.3%;--k:0.35;--r:-25deg;--dl:0.00s"><img class="sp" src="assets/deb2-1.webp" alt="" style="left:81.2%;top:19.6%;width:30.0%;--k:1.0;--r:12deg;--dl:0.08s"><img class="sp" src="assets/deb2-2.webp" alt="" style="left:12.8%;top:30.3%;width:11.5%;--k:0.6;--r:-1deg;--dl:0.16s"><img class="sp near" src="assets/deb2-3.webp" alt="" style="left:88.5%;top:33.7%;width:18.0%;--k:1.7;--r:-14deg;--dl:0.24s"><img class="sp far" src="assets/deb2-4.webp" alt="" style="left:8.7%;top:53.9%;width:8.3%;--k:0.45;--r:23deg;--dl:0.32s"><img class="sp" src="assets/deb2-5.webp" alt="" style="left:88.2%;top:75.0%;width:18.9%;--k:1.25;--r:10deg;--dl:0.40s"><img class="sp" src="assets/deb2-6.webp" alt="" style="left:13.8%;top:76.3%;width:17.4%;--k:0.8;--r:-3deg;--dl:0.48s"><img class="sp near" src="assets/deb2-7.webp" alt="" style="left:23.8%;top:87.3%;width:16.8%;--k:2.1;--r:-16deg;--dl:0.56s"><img class="sp" src="assets/deb2-8.webp" alt="" style="left:70.9%;top:85.8%;width:7.5%;--k:0.55;--r:21deg;--dl:0.64s"><img class="obj" src="assets/obj2.webp" alt=""></div>
+    <div class="copy"><span class="m"><b>02</b> · 15 Jul 2026 · 14 min read</span>
+      <h1>I Offboarded Myself With AI. The Writing Was the Easy Part.</h1><div class="tag">The writing was the easy part</div><p class="s">Two weeks to hand over an engineering lead&#x27;s head: one orchestrator model, fleets of Sonnet scouts, and every place the transfer still ran through me.</p>
+      <div class="row"><a class="pill fill" href="../articles/2026/07/15-i-offboarded-myself-with-ai/">Read the essay</a><a class="pill" href="../articles/">All essays</a></div></div>
+  </div><div class="world" data-i="2">
+    <div class="word" aria-hidden="true">Contract</div>
+    <div class="orbit"><img class="sp far" src="assets/deb3-0.webp" alt="" style="left:62.9%;top:9.9%;width:13.5%;--k:0.35;--r:-25deg;--dl:0.00s"><img class="sp" src="assets/deb3-1.webp" alt="" style="left:30.4%;top:11.2%;width:7.6%;--k:1.0;--r:12deg;--dl:0.08s"><img class="sp" src="assets/deb3-2.webp" alt="" style="left:81.6%;top:17.0%;width:7.4%;--k:0.6;--r:-1deg;--dl:0.16s"><img class="sp near" src="assets/deb3-3.webp" alt="" style="left:13.2%;top:28.0%;width:25.1%;--k:1.7;--r:-14deg;--dl:0.24s"><img class="sp far" src="assets/deb3-4.webp" alt="" style="left:90.0%;top:31.1%;width:7.1%;--k:0.45;--r:23deg;--dl:0.32s"><img class="sp" src="assets/deb3-5.webp" alt="" style="left:92.9%;top:76.1%;width:16.2%;--k:1.25;--r:10deg;--dl:0.40s"><img class="sp" src="assets/deb3-6.webp" alt="" style="left:10.2%;top:76.3%;width:11.0%;--k:0.8;--r:-3deg;--dl:0.48s"><img class="sp near" src="assets/deb3-7.webp" alt="" style="left:76.8%;top:87.1%;width:14.1%;--k:2.1;--r:-16deg;--dl:0.56s"><img class="sp" src="assets/deb3-8.webp" alt="" style="left:24.4%;top:90.3%;width:8.5%;--k:0.55;--r:21deg;--dl:0.64s"><img class="obj" src="assets/obj3.webp" alt=""></div>
+    <div class="copy"><span class="m"><b>03</b> · 28 Jun 2026 · 12 min read</span>
+      <h1>Two Features, One Contract</h1><div class="tag">Dock. Run. Ship. Repeat.</div><p class="s">BridgePort 3.0 shipped a Terraform provider and an MCP server. Most of the work went into the API contract they both depend on.</p>
+      <div class="row"><a class="pill fill" href="../articles/2026/06/28-two-features-one-contract/">Read the essay</a><a class="pill" href="../articles/">All essays</a></div></div>
+  </div>
+  <div class="rail"><div class="picker"><button class="arr prev" aria-label="Previous essay">←</button><button class="th on" data-i="0" aria-label="Essay 1"><img src="assets/obj1.webp" alt=""></button><button class="th" data-i="1" aria-label="Essay 2"><img src="assets/obj2.webp" alt=""></button><button class="th" data-i="2" aria-label="Essay 3"><img src="assets/obj3.webp" alt=""></button><button class="arr next" aria-label="Next essay">→</button>
+    <div class="count"><span class="m"><b>01</b> / 03</span><i></i></div></div>
+    <div class="by"><span class="m">Written by</span><h2>João Gonçalves</h2></div></div>
+</header>
+<div class="marq" aria-hidden="true"><div>Essays <b>✳</b> <span>Notes</span> <b>✳</b> Work <b>✳</b> <span>Judgment</span> <b>✳</b> Agents <b>✳</b> <span>Craft</span> <b>✳</b> Essays <b>✳</b> <span>Notes</span> <b>✳</b> Work <b>✳</b> <span>Judgment</span> <b>✳</b> Agents <b>✳</b> <span>Craft</span></div></div>
+<section class="thesis"><span class="m"><b>Thesis</b></span>
+  <p class="q">Everyone's optimizing for speed. The more interesting question is what gets <em>lost</em> when you do.</p>
+  <div><p class="p">I write about the engineering judgment AI can&#x27;t replace, and the parts it already has.</p><p style="margin-top:1.5rem"><a class="pill" href="../about/">About João</a></p></div></section>
+<div class="bento">
+  <section class="c name"><span class="m tag"><b>●</b> Forward Deployed AI Product Engineer · Tribe AI · Lisbon</span>
+    <h3>João<br>Gonçalves</h3><p>I build production AI systems with enterprise teams. Now a Forward Deployed AI Product Engineer at Tribe AI, after running a 14-agent orchestration that shipped full-stack features end to end.</p></section>
+  <section class="c me"><img src="../img/headshot.jpg" alt="Portrait of João Gonçalves"></section>
+  <a class="c e" href="../articles/2026/07/15-i-offboarded-myself-with-ai/"><div class="th"><img class="drift" src="../articles/2026/07/15-i-offboarded-myself-with-ai/media/hero.webp" alt=""></div><div class="in"><span class="m"><b>02</b> · 15 Jul 2026</span><h4>I Offboarded Myself With AI. The Writing Was the Easy Part.</h4></div></a><a class="c e" href="../articles/2026/06/28-two-features-one-contract/"><div class="th"><img class="drift" src="../articles/2026/06/28-two-features-one-contract/media/hero.webp" alt=""></div><div class="in"><span class="m"><b>03</b> · 28 Jun 2026</span><h4>Two Features, One Contract</h4></div></a><a class="c e" href="../articles/2026/06/14-the-moat-that-walks-out-the-door/"><div class="th"><img class="drift" src="../articles/2026/06/14-the-moat-that-walks-out-the-door/media/hero.webp" alt=""></div><div class="in"><span class="m"><b>04</b> · 14 Jun 2026</span><h4>The Moat That Walks Out the Door</h4></div></a><a class="c e" href="../articles/2026/06/11-rent-the-loop-build-the-moat/"><div class="th"><img class="drift" src="../articles/2026/06/11-rent-the-loop-build-the-moat/media/hero.webp" alt=""></div><div class="in"><span class="m"><b>05</b> · 11 Jun 2026</span><h4>Rent the Loop, Build the Moat</h4></div></a>
+  <section class="c notes"><div class="hd"><span class="m"><b>Notes</b> · latest</span><a class="m" href="../posts/">All posts →</a></div><a href="../posts/2026/12/07-the-nurse-is-the-only-one/"><span class="m">2026-12-07</span><span>The nurse is the only one of the 22 jobs I scored with no pillar below 7.</span></a><a href="../posts/2026/12/04-fde-culture-not-title/"><span class="m">2026-12-04</span><span>Forward-deployed engineers at most companies are &quot;usually a negative signal at this point,&quot; Sam Jones said this week.</span></a><a href="../posts/2026/12/03-post-quantum-already-hybrid/"><span class="m">2026-12-03</span><span>73% of human connections to Cloudflare already use a hybrid key agreement that pairs classical X25519 with ML-KEM.</span></a><a href="../posts/2026/12/02-models-surpassed-engineers/"><span class="m">2026-12-02</span><span>Four engineers I respect said in the last few days that a model now beats them at their own speciality.</span></a><a href="../posts/2026/11/25-ascii-mmorpg-artist/"><span class="m">2026-11-25</span><span>&quot;I&#x27;m not a coder at all, I&#x27;m an artist, so Claude handles all the code,&quot; Ansenjeo wrote.</span></a><a href="../posts/2026/11/24-mailroom-sit-with-the-work/"><span class="m">2026-11-24</span><span>A mailroom step that took five minutes per letter became two API calls after a senior developer sat and watched the work.</span></a></section>
+  <section class="c work"><div class="hd"><span class="m"><b>Work</b> · shipped</span><a class="m" href="../work/">All work →</a></div><div class="wg"><a href="../work/"><h4>Quorum</h4><span class="m">Cloudflare Workers · Agents SDK · Workers AI · TypeScript</span></a><a href="../work/"><h4>Bridgeport</h4><span class="m">TypeScript · Apache-2.0</span></a><a href="../work/"><h4>Prospect</h4><span class="m">TypeScript · React · Fastify · Prisma</span></a><a href="../work/"><h4>This site</h4><span class="m">Python · vanilla HTML, CSS, JavaScript</span></a></div></section>
+  <section class="c sub"><h4>Stay in<br>the loop</h4><a href="https://joaofogoncalves.substack.com/subscribe">Subscribe →</a></section>
+</div>
+<footer><span class="m">João Gonçalves · Lisbon</span><span class="m">LinkedIn · GitHub · X · Substack · RSS</span></footer>
+<script>
+const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),range=(v,a,b)=>clamp((v-a)/(b-a)),lerp=(a,b,t)=>a+(b-a)*t,
+ease=t=>1-Math.pow(1-t,3),smooth=t=>t*t*(3-2*t);
+const subs=[];const onFrame=f=>subs.push(f);
+(function loop(t){for(const f of subs)f(t);requestAnimationFrame(loop)})(0);
+function drive(sec,render){let last=-1;onFrame(()=>{const r=sec.getBoundingClientRect(),vh=innerHeight;
+if(r.bottom<0||r.top>vh)return;const p=clamp(-r.top/Math.max(1,r.height-vh));if(Math.abs(p-last)<.00005)return;last=p;render(p)})}
+const mouse={x:0,y:0,tx:0,ty:0};
+addEventListener('pointermove',e=>{mouse.tx=(e.clientX/innerWidth)*2-1;mouse.ty=(e.clientY/innerHeight)*2-1});
+onFrame(()=>{mouse.x+=(mouse.tx-mouse.x)*.06;mouse.y+=(mouse.ty-mouse.y)*.06});
+
+const W=[{"i": 0, "word": "Nurse", "ground": "#16231b", "wordc": "#1e3226", "text": "#f2ebda", "dim": "#9db0a1", "accent": "#f0b354", "on": "#1a1408"}, {"i": 1, "word": "Handover", "ground": "#b23f17", "wordc": "#c44e22", "text": "#fff2df", "dim": "#f6cdb0", "accent": "#ffe0a3", "on": "#4a1705"}, {"i": 2, "word": "Contract", "ground": "#e9e0cd", "wordc": "#dcd1ba", "text": "#1b1612", "dim": "#73685a", "accent": "#8f1d1d", "on": "#f6eee0"}];const root=document.documentElement;let cur=0;
+const worlds=[...document.querySelectorAll('.world')],ths=[...document.querySelectorAll('.picker .th')];
+function show(i){cur=(i+W.length)%W.length;const w=W[cur];for(const k of ['ground','wordc','text','dim','accent','on'])root.style.setProperty('--'+k,w[k]);
+worlds.forEach((el,j)=>el.classList.toggle('on',j===cur));ths.forEach((el,j)=>el.classList.toggle('on',j===cur));
+root.style.setProperty('--prog',(cur+1)/W.length);document.querySelector('.count .m').innerHTML='<b>0'+(cur+1)+'</b> / 0'+W.length;}
+ths.forEach((b,j)=>b.addEventListener('click',()=>show(j)));
+document.querySelector('.prev').addEventListener('click',()=>show(cur-1));document.querySelector('.next').addEventListener('click',()=>show(cur+1));
+addEventListener('keydown',e=>{if(e.key==='ArrowRight')show(cur+1);if(e.key==='ArrowLeft')show(cur-1)});
+const q=new URLSearchParams(location.search).get('w');if(q)show(+q);
+onFrame(()=>{root.style.setProperty('--mx',mouse.x.toFixed(3));root.style.setProperty('--my',mouse.y.toFixed(3));root.style.setProperty('--sy',scrollY.toFixed(1));
+for(const im of document.querySelectorAll('.drift')){const r=im.parentElement.getBoundingClientRect();if(r.bottom<0||r.top>innerHeight)continue;
+im.style.transform='translate3d(0,'+(((r.top+r.height/2)/innerHeight-.5)*-9)+'%,0)';}});
+</script></body></html>

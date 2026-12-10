@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="riso-ink" data-family="riso" data-mono>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#e7e9dd">
+<meta name="robots" content="noindex">
+<title>About: João Gonçalves (house world mockup)</title>
+<link rel="icon" type="image/x-icon" href="../img/favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&amp;family=Instrument+Serif:ital@0;1&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..600&amp;display=swap">
+<script>// Runs in <head>: marks JavaScript as available and applies the theme from ?t= before the first paint.
+(function () {
+  var d = document.documentElement;
+  d.classList.add('js');
+  var THEMES = [{"id": "riso-raspberry", "name": "Riso · Raspberry", "family": "riso", "note": "Baseline from the chart round. The owner is not sold on this pink accent.", "ground": "#e7e9dd", "card": "#f3f4ec", "ink": "#141812", "dim": "#454a3e", "accent": "#c2245b", "rest": "#98802c", "on": "#ffffff", "title_font": "Archivo", "title_weight": 700, "title_stretch": "112%", "title_case": "none", "label_font": "Inter"}, {"id": "riso-vermilion", "name": "Riso · Vermilion", "family": "riso", "note": "Orange-red accent with dark graphite olive for the rest. Moss green and mustard both merge with the accent for red-green color blindness, so the second color differs in lightness instead of hue.", "ground": "#e7e9dd", "card": "#f3f4ec", "ink": "#141812", "dim": "#454a3e", "accent": "#b83912", "rest": "#333a2c", "on": "#ffffff", "title_font": "Archivo", "title_weight": 700, "title_stretch": "112%", "title_case": "none", "label_font": "Inter"}, {"id": "riso-forest", "name": "Riso · Forest", "family": "riso", "note": "Forest green accent with mustard for the rest.", "ground": "#e7e9dd", "card": "#f3f4ec", "ink": "#141812", "dim": "#454a3e", "accent": "#117443", "rest": "#98802c", "on": "#ffffff", "title_font": "Archivo", "title_weight": 700, "title_stretch": "112%", "title_case": "none", "label_font": "Inter"}, {"id": "riso-plum", "name": "Riso · Plum", "family": "riso", "note": "Purple accent with mustard for the rest.", "ground": "#e7e9dd", "card": "#f3f4ec", "ink": "#141812", "dim": "#454a3e", "accent": "#a033b1", "rest": "#98802c", "on": "#ffffff", "title_font": "Archivo", "title_weight": 700, "title_stretch": "112%", "title_case": "none", "label_font": "Inter"}, {"id": "riso-ink", "name": "Riso · Ink", "family": "riso", "note": "No chromatic accent: the highlight is solid ink and mustard is the only color.", "ground": "#e7e9dd", "card": "#f3f4ec", "ink": "#141812", "dim": "#454a3e", "accent": "#141812", "rest": "#98802c", "on": "#f3f4ec", "title_font": "Archivo", "title_weight": 700, "title_stretch": "112%", "title_case": "none", "label_font": "Inter"}, {"id": "ledger", "name": "Ledger", "family": "ledger", "note": "Near-white, black hairlines, square corners, one green. Closest to the essay reading sheets.", "ground": "#fbfaf6", "card": "#fbfaf6", "ink": "#0f0f0d", "dim": "#4a4a45", "accent": "#0c7a3d", "rest": "#8a8a85", "on": "#ffffff", "title_font": "Instrument Serif", "title_weight": 400, "title_stretch": "100%", "title_case": "none", "label_font": "JetBrains Mono"}, {"id": "marquee", "name": "Marquee", "family": "marquee", "note": "Yellow stock, black rules, wide heavy capitals, solid red highlight blocks. Closest to the homepage display type.", "ground": "#f8de6f", "card": "#fffbe8", "ink": "#0b0b0a", "dim": "#463f14", "accent": "#c11a1a", "rest": "#0b0b0a", "on": "#ffffff", "title_font": "Archivo", "title_weight": 900, "title_stretch": "125%", "title_case": "uppercase", "label_font": "JetBrains Mono"}];
+  var q = new URLSearchParams(location.search);
+  if (q.get('bare')) d.classList.add('bare'); // ?bare=1 hides the switcher for screenshots.
+  function find(id) {
+    for (var i = 0; i < THEMES.length; i++) if (THEMES[i].id === id) return THEMES[i];
+    return null;
+  }
+  function setVars(t) {
+    var s = d.style;
+    ['ground', 'card', 'ink', 'dim', 'accent', 'rest', 'on'].forEach(function (k) { s.setProperty('--' + k, t[k]); });
+    s.setProperty('--title-font', "'" + t.title_font + "'");
+    s.setProperty('--title-weight', t.title_weight);
+    s.setProperty('--title-stretch', t.title_stretch);
+    s.setProperty('--title-case', t.title_case);
+    s.setProperty('--label-font', "'" + t.label_font + "'");
+    d.setAttribute('data-theme', t.id);
+    d.setAttribute('data-family', t.family);
+    // No chromatic accent: the pages switch to underlines, ink blocks, and second-color marks.
+    d.toggleAttribute('data-mono', t.accent.toLowerCase() === t.ink.toLowerCase());
+    var m = document.querySelector('meta[name="theme-color"]');
+    if (m) m.setAttribute('content', t.ground);
+  }
+  var t = find(q.get('t')) || find(d.getAttribute('data-theme')) || THEMES[0];
+  setVars(t);
+  window.HOUSE = { themes: THEMES, find: find, setVars: setVars, current: t.id };
+})();
+</script>
+<style>
+/* House world: one design system for every page that is not the home page or an essay.
+   A theme sets seven colors and five type fields as custom properties on <html>.
+   data-family (riso, ledger, marquee) switches cards, rules, corners, and title type.
+   build.py writes the default theme (riso-ink) into :root below, so the page is complete without JavaScript. */
+
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html{-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;text-size-adjust:100%;font-size:17px}
+img{display:block;max-width:100%}
+a{color:inherit;text-decoration:none}
+ul,ol{list-style:none}
+
+@font-face{font-family:'Instrument Serif Fallback';src:local('Georgia');size-adjust:75.3%}
+@font-face{font-family:'Newsreader Fallback';src:local('Georgia');size-adjust:91.1%}
+
+:root{
+  --ground:#e7e9dd;--card:#f3f4ec;--ink:#141812;--dim:#454a3e;--accent:#141812;--rest:#98802c;--on:#f3f4ec;--title-font:'Archivo';--title-weight:700;--title-stretch:112%;--title-case:none;--label-font:'Inter';
+  --disp:'Archivo',system-ui,sans-serif;
+  --serif:'Instrument Serif','Instrument Serif Fallback',Georgia,serif;
+  --text-serif:'Newsreader','Newsreader Fallback',Georgia,serif;
+  --sans:'Inter',system-ui,sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+  --title:var(--title-font),'Instrument Serif Fallback',system-ui,sans-serif;
+  --label:var(--label-font),ui-monospace,system-ui,sans-serif;
+  --pad:3rem;
+  --out:cubic-bezier(.16,1,.3,1);
+  /* Aliases that keep the page ink inside blocks that recolor their own text. */
+  --k:var(--ink);--g:var(--ground);--a:var(--accent);
+}
+
+/* ---- Family tokens ---- */
+html[data-family="riso"]{
+  --r:14px;--r-s:8px;--pill:999px;--bw:0px;--bar:5px;
+  --line:color-mix(in srgb,var(--ink) 20%,transparent);--rule:var(--line);--rule-w:1px;
+  --title-ls:-.035em;--title-lh:.96;--tk:1;
+  --lbl-size:.68rem;--lbl-ls:.09em;--lbl-w:600;
+  --note-font:var(--disp);--note-w:650;--note-stretch:108%;--note-ls:-.022em;--note-case:none;--nk:1;
+}
+html[data-family="ledger"]{
+  --r:0px;--r-s:0px;--pill:0px;--bw:1px;--bar:0px;
+  --line:color-mix(in srgb,var(--ink) 22%,transparent);--rule:var(--ink);--rule-w:1px;
+  --title-ls:-.02em;--title-lh:.98;--tk:1.24;
+  --lbl-size:.64rem;--lbl-ls:.14em;--lbl-w:400;
+  --note-font:var(--serif);--note-w:400;--note-stretch:100%;--note-ls:-.012em;--note-case:none;--nk:1.22;
+}
+html[data-family="marquee"]{
+  --r:0px;--r-s:0px;--pill:0px;--bw:3px;--bar:0px;
+  --line:color-mix(in srgb,var(--ink) 30%,transparent);--rule:var(--ink);--rule-w:3px;
+  --title-ls:-.045em;--title-lh:.9;--tk:.84;
+  --lbl-size:.64rem;--lbl-ls:.14em;--lbl-w:500;
+  --note-font:var(--disp);--note-w:800;--note-stretch:112%;--note-ls:-.02em;--note-case:uppercase;--nk:.8;
+}
+
+html,body{background:var(--ground);color:var(--ink)}
+body{font-family:var(--sans);line-height:1.5;overflow-x:clip;padding-bottom:4.5rem}
+/* A theme change fades instead of snapping. shared.js adds the class for half a second. */
+html.theming *,html.theming *::before,html.theming *::after{transition:background-color .5s,color .5s,border-color .5s,box-shadow .5s,fill .5s !important}
+
+::selection{background:var(--accent);color:var(--on)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.skip{position:fixed;left:1rem;top:-4rem;z-index:120;padding:.7rem 1.1rem;border-radius:var(--pill);background:var(--accent);color:var(--on);font-family:var(--mono);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase}
+.skip:focus{top:1rem}
+
+/* ---- Type helpers ---- */
+.lbl{font-family:var(--label);font-size:var(--lbl-size);font-weight:var(--lbl-w);letter-spacing:var(--lbl-ls);text-transform:uppercase;color:var(--dim);line-height:1.5}
+.lbl b{color:var(--accent);font-weight:inherit}
+.t{font-family:var(--title);font-weight:var(--title-weight);font-stretch:var(--title-stretch);text-transform:var(--title-case);letter-spacing:var(--title-ls);line-height:var(--title-lh);font-size:calc(var(--fs,2rem) * var(--tk))}
+.nt{font-family:var(--note-font);font-weight:var(--note-w);font-stretch:var(--note-stretch);letter-spacing:var(--note-ls);text-transform:var(--note-case);font-size:calc(var(--fs,1.4rem) * var(--nk))}
+
+/* Brand chips. Tribe blue is the one blue the site allows. */
+.brand{background:#65d9ee;color:#07404f;padding:.08em .42em;border-radius:min(4px,var(--r-s));font-weight:500;white-space:nowrap;font-style:normal;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.brand.bi{background:#cc0000;color:#fff}
+.lbl .brand{padding:.15em .5em}
+
+/* ---- Buttons and tags ---- */
+.pill{display:inline-flex;align-items:center;gap:.5em;font-family:var(--mono);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;line-height:1.2;border:max(1px,var(--bw)) solid var(--ink);border-radius:var(--pill);padding:.72rem 1.3rem;color:var(--ink);background:transparent;cursor:pointer;transition:background-color .3s,border-color .3s,color .3s,translate .3s var(--out),box-shadow .3s var(--out)}
+.pill.fill{background:var(--accent);border-color:var(--accent);color:var(--on)}
+.pill:hover,.pill:focus-visible{background:var(--ink);border-color:var(--ink);color:var(--ground)}
+.pill .ar{display:inline-block;transition:translate .4s var(--out)}
+.pill:hover .ar,.pill:focus-visible .ar{translate:.3rem 0}
+html[data-family="marquee"] .pill{border-color:var(--k)}
+html[data-family="marquee"] .pill:hover,html[data-family="marquee"] .pill:focus-visible{translate:-3px -3px;box-shadow:5px 5px 0 var(--k);background:var(--card);color:var(--ink);border-color:var(--k)}
+html[data-family="marquee"] .pill.fill:hover,html[data-family="marquee"] .pill.fill:focus-visible{background:var(--accent);color:var(--on)}
+
+.tags{display:flex;flex-wrap:wrap;gap:.35rem}
+.tag{font-family:var(--mono);font-size:.62rem;letter-spacing:.1em;text-transform:uppercase;line-height:1.4;color:var(--dim);border:1px solid var(--line);border-radius:var(--pill);padding:.28rem .62rem;white-space:nowrap}
+html[data-family="ledger"] .tag{border-color:color-mix(in srgb,var(--ink) 45%,transparent)}
+html[data-family="marquee"] .tag{border:1.5px solid var(--ink);color:var(--ink);background:var(--card)}
+
+/* Text link with a rule that grows on hover. */
+.lk{background:linear-gradient(var(--accent),var(--accent)) 0 100%/100% 1.5px no-repeat;padding-bottom:.12em;transition:color .25s,background-size .4s var(--out)}
+.lk:hover,.lk:focus-visible{background-size:100% 100%;color:var(--on)}
+
+/* ---- Cards: the family decides the surface ---- */
+.card{position:relative;background:var(--card);border-radius:var(--r)}
+html[data-family="riso"] .card{box-shadow:inset 0 var(--bar) 0 var(--barc,var(--rest))}
+html[data-family="riso"] .card.hot,html[data-family="riso"] .card.now{--barc:var(--accent)}
+html[data-family="ledger"] .card{background:transparent;border:1px solid var(--ink);box-shadow:inset 3px 0 0 var(--barc,var(--ink))}
+html[data-family="ledger"] .card.hot,html[data-family="ledger"] .card.now{--barc:var(--accent)}
+html[data-family="marquee"] .card{border:3px solid var(--k)}
+html[data-family="marquee"] .card.hot{background:var(--a);color:var(--on);--dim:var(--on);--ink:var(--on);--accent:var(--on);--line:color-mix(in srgb,var(--on) 40%,transparent)}
+html[data-family="marquee"] .card.hot .tag{background:transparent;border-color:var(--on)}
+html[data-family="marquee"] .card.now .lbl b{background:var(--accent);color:var(--on);padding:.2em .5em}
+
+/* ---- Top bar ---- */
+.bar{position:absolute;inset:0 0 auto;z-index:60;display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:1.4rem var(--pad);color:var(--ink);pointer-events:none}
+.js .bar{position:fixed}
+.bar::before{content:'';position:absolute;inset:0 0 -1.25rem;z-index:-1;background-color:var(--ground);-webkit-mask-image:linear-gradient(#000 62%,transparent);mask-image:linear-gradient(#000 62%,transparent);opacity:0;transition:opacity .35s}
+.bar.scrolled::before{opacity:.96}
+/* The selector outranks the all:unset on .mbtn below, which would otherwise inherit pointer-events:none. */
+nav.bar>*{pointer-events:auto}
+.bar .n{font-family:var(--disp);font-stretch:125%;font-weight:900;font-size:1.05rem;letter-spacing:-.02em;text-transform:uppercase;white-space:nowrap}
+.bar .mbtn:hover{background:var(--ink);color:var(--ground)}
+.bar .nojs{font-family:var(--mono);font-size:.68rem;letter-spacing:.14em;text-transform:uppercase}
+html.js .bar .nojs,html:not(.js) .bar .mbtn{display:none}
+
+/* ---- Menu button and full-page menu (copied from web/css/chrome.css) ---- */
+.mbtn{all:unset;box-sizing:border-box;cursor:pointer;width:2.9rem;height:2.9rem;border-radius:50%;border:1px solid currentColor;display:grid;place-items:center;transition:background .3s,color .3s}
+.mbtn:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.menu{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;background:var(--accent);color:var(--on);padding:1.4rem 3rem 1.75rem;clip-path:circle(0 at calc(100% - 4.45rem) 2.85rem);visibility:hidden;transition:clip-path .75s cubic-bezier(.65,0,.35,1),visibility 0s .75s,background-color .8s}
+.menu[hidden]{display:none}
+.menu.open{clip-path:circle(150% at calc(100% - 4.45rem) 2.85rem);visibility:visible;transition:clip-path .75s cubic-bezier(.65,0,.35,1),visibility 0s,background-color .8s}
+.menu a{color:inherit;text-decoration:none}
+.menu-top{display:flex;justify-content:space-between;align-items:center}
+.menu .n{font-family:var(--disp);font-stretch:125%;font-weight:900;font-size:1.05rem;letter-spacing:-.02em;text-transform:uppercase}
+.menu .mbtn:hover{background:var(--on);color:var(--accent)}
+.menu-list{flex:1;display:flex;flex-direction:column;justify-content:center}
+.menu-list a{display:grid;grid-template-columns:4rem 1fr;align-items:baseline;border-top:1px solid color-mix(in srgb,var(--on) 28%,transparent);padding:.35rem 0}
+.menu-list a:last-child{border-bottom:1px solid color-mix(in srgb,var(--on) 28%,transparent)}
+/* The site's chrome.css sets these numbers to 70% opacity. On the house accents that falls under 4.5:1, so they stay solid here. */
+.menu-list .m{font-family:var(--mono);font-size:.68rem;letter-spacing:.14em;color:var(--on)}
+.menu-list .mt{font-family:var(--disp);font-stretch:125%;font-weight:900;text-transform:uppercase;font-size:clamp(2.4rem,10.4vh,6.8rem);line-height:.98;letter-spacing:-.045em;transition:translate .45s cubic-bezier(.16,1,.3,1),color .3s;-webkit-text-stroke:1.5px var(--on)}
+.menu-list a:hover .mt,.menu-list a:focus-visible .mt{translate:1.5rem 0;color:transparent}
+.menu-list a:focus-visible{outline:2px solid var(--on);outline-offset:2px}
+.menu-foot{display:flex;justify-content:space-between;gap:1rem;font-family:var(--mono);font-size:.68rem;letter-spacing:.14em;text-transform:uppercase}
+.menu-foot a:hover,.menu-foot a:focus-visible{text-decoration:underline}
+body.menu-open{overflow:hidden}
+
+/* ---- Footer: plain links to every part of the site ---- */
+.foot{padding:2.25rem var(--pad) 1.5rem;display:grid;gap:1.4rem;margin-top:6rem}
+.foot-nav{display:flex;flex-wrap:wrap;gap:.6rem 2rem;scroll-margin-top:2rem}
+.foot .lbl,.foot .lbl a{font-family:var(--mono);font-size:.68rem;letter-spacing:.14em;font-weight:400}
+.foot-nav a{color:var(--ink)}
+.foot-row{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;border-top:var(--rule-w) solid var(--rule);padding-top:1.2rem}
+.foot a{background:linear-gradient(currentColor,currentColor) 0 100%/0 1px no-repeat;padding-bottom:.2em;transition:color .3s,background-size .45s var(--out)}
+.foot a:hover,.foot a:focus-visible{color:var(--accent);background-size:100% 1px}
+
+/* ---- Subscribe block. The link's ::after covers the block, so all of it is clickable. ---- */
+.sub{position:relative;display:flex;justify-content:space-between;align-items:end;gap:1.5rem;background:var(--accent);color:var(--on);border-radius:var(--r);padding:2.25rem;overflow:hidden}
+.sub h2{font-family:var(--disp);font-stretch:125%;font-weight:900;text-transform:uppercase;font-size:clamp(2.4rem,6.4vw,5.6rem);line-height:.86;letter-spacing:-.05em;-webkit-text-stroke:1.5px transparent;transition:color .35s,-webkit-text-stroke-color .35s,translate .55s var(--out)}
+.sub p{font-family:var(--mono);font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;margin-bottom:1rem}
+.sub a{display:inline-block;border-radius:var(--pill)}
+.sub .btn{display:inline-block;font-family:var(--mono);font-size:.76rem;letter-spacing:.12em;text-transform:uppercase;background:var(--on);color:var(--accent);padding:.9rem 1.6rem;border-radius:var(--pill);white-space:nowrap;transition:scale .45s var(--out)}
+.sub a::after{content:'';position:absolute;inset:0}
+.sub:hover h2,.sub:focus-within h2{color:transparent;-webkit-text-stroke-color:var(--on);translate:.9rem 0}
+.sub:hover .btn,.sub:focus-within .btn{scale:1.06}
+.sub a:focus-visible{outline-color:var(--on)}
+html[data-family="ledger"] .sub h2{font-family:var(--serif);font-weight:400;font-stretch:100%;text-transform:none;letter-spacing:-.025em;line-height:.92;font-size:clamp(3rem,7.6vw,6.6rem);-webkit-text-stroke-width:1px}
+html[data-family="marquee"] .sub{border:3px solid var(--k)}
+
+/* ---- Theme switcher: a mockup tool, so it keeps one neutral look in every theme ---- */
+.sw{position:fixed;left:50%;bottom:.85rem;translate:-50% 0;z-index:90;display:flex;align-items:center;gap:.1rem;padding:.3rem;border-radius:999px;background:#151515;color:#f2f2ee;font:500 12px/1 'Inter',system-ui,sans-serif;letter-spacing:0;box-shadow:0 12px 34px rgba(0,0,0,.35),0 0 0 1px rgba(255,255,255,.16)}
+.sw button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;gap:.42rem;align-items:center;padding:.48rem .72rem .48rem .5rem;border-radius:999px;white-space:nowrap;transition:background-color .2s,color .2s}
+.sw button:hover{background:rgba(255,255,255,.14)}
+.sw button[aria-pressed="true"]{background:#f2f2ee;color:#151515}
+.sw button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.sw .dot{flex:none;width:15px;height:15px;border-radius:50%;background:linear-gradient(90deg,var(--a) 50%,var(--b) 50%);box-shadow:0 0 0 2px var(--c),0 0 0 3px rgba(128,128,128,.6)}
+.sw .grp{padding:0 .5rem 0 .75rem;color:#a9a9a3;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase}
+.sw .sep{width:1px;height:1.2rem;background:rgba(255,255,255,.22);margin:0 .3rem}
+.sw-list{display:flex;align-items:center;gap:.1rem}
+.sw .cur{display:none}
+html.bare .sw{display:none}
+@media(max-width:900px){
+  .sw{flex-direction:column;align-items:stretch;border-radius:22px;max-width:calc(100vw - 1.5rem)}
+  .sw .cur{display:flex;justify-content:center;padding-right:.9rem}
+  .sw .cur::after{content:'';width:.4rem;height:.4rem;border-left:1.5px solid currentColor;border-top:1.5px solid currentColor;rotate:45deg;translate:.15rem .12rem}
+  .sw.open .cur::after{rotate:225deg;translate:.15rem -.1rem}
+  .sw-list{display:none;flex-direction:column;align-items:stretch;order:-1;padding-bottom:.3rem;margin-bottom:.3rem;border-bottom:1px solid rgba(255,255,255,.2)}
+  .sw.open .sw-list{display:flex}
+  .sw .sep{display:none}
+  .sw .grp{padding:.5rem .6rem .3rem}
+}
+
+/* ---- No chromatic accent (Riso Ink) ----
+   When the accent equals the ink, color cannot mark a link, a highlight, or an active state.
+   head.js sets data-mono on <html>. Emphasis then uses underlines, solid ink blocks with the
+   "on" color, and the second color for marks, rules, bands, and hover fills. The second color
+   never colors text: where it sits behind text, the text is ink (4.67:1 on the mustard). */
+html{--mark:var(--accent)}
+/* Head rules (sections, filter bar, footer) are printed in the second color. */
+html[data-mono]{--mark:var(--rest);--rule:var(--rest);--rule-w:2px}
+html[data-mono] ::selection{background:var(--rest);color:var(--ink)}
+html[data-mono] .lbl>b:first-child:not(.n)::before{content:'';display:inline-block;width:.62em;height:.62em;margin-right:.55em;background:var(--rest)}
+html[data-mono] .pill:hover,html[data-mono] .pill:focus-visible{background:var(--rest);border-color:var(--rest);color:var(--ink)}
+html[data-mono] .lk:hover,html[data-mono] .lk:focus-visible{background-image:linear-gradient(var(--rest),var(--rest));color:var(--ink)}
+html[data-mono] .sub .btn{background:var(--rest);color:var(--ink)}
+html[data-mono] .foot a{background-image:linear-gradient(var(--line),var(--line)),linear-gradient(var(--rest),var(--rest));background-size:100% 1px,0 2px;background-position:0 100%,0 100%;background-repeat:no-repeat}
+html[data-mono] .foot a:hover,html[data-mono] .foot a:focus-visible{color:var(--ink);background-size:100% 1px,100% 2px}
+/* A band of the second color behind words: the highlight for this theme. */
+html[data-mono] .hl{background:linear-gradient(transparent 60%,color-mix(in srgb,var(--rest) 55%,transparent) 0);-webkit-box-decoration-break:clone;box-decoration-break:clone}
+
+/* ---- Scroll reveals. Hidden states exist only with JavaScript and without a reduced-motion preference. ---- */
+@media(prefers-reduced-motion:no-preference){
+  html.js .rv{opacity:0;translate:0 1.6rem;transition:opacity .8s var(--d,0s),translate 1s var(--out) var(--d,0s)}
+  html.js .rv.in{opacity:1;translate:0 0}
+}
+
+@media(max-width:800px){
+  :root{--pad:1.25rem}
+  .bar{padding:1.1rem var(--pad)}
+  .bar .n{font-size:.78rem}
+  .bar .mbtn{width:2.5rem;height:2.5rem}
+  .menu{padding:1.1rem 1.25rem 1.25rem;clip-path:circle(0 at calc(100% - 2.5rem) 2.35rem)}
+  .menu.open{clip-path:circle(150% at calc(100% - 2.5rem) 2.35rem)}
+  .menu-list a{grid-template-columns:2.6rem 1fr}
+  .menu-list .mt{font-size:clamp(1.8rem,9.4vw,3.2rem)}
+  .menu .n{font-size:.78rem}
+  .menu-foot{flex-direction:column;gap:.4rem}
+  .sub{flex-direction:column;align-items:flex-start;padding:1.75rem 1.5rem}
+  .foot{margin-top:4rem}
+  .foot-row{flex-direction:column}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition-duration:0s !important;transition-delay:0s !important;animation:none !important}
+}
+
+
+/* ================= About page ================= */
+.hero{padding:6.4rem var(--pad) 0}
+.hero-lbl{display:flex;flex-wrap:wrap;align-items:center;gap:.3em .7em}
+.hero-lbl i{font-style:normal}
+
+/* The name runs the full width on one line. Each family sets its own size because the faces differ in width. */
+.name{container-type:inline-size;margin:.5rem 0 1.7rem}
+.name h1{font-family:var(--title);font-weight:var(--title-weight);font-stretch:var(--title-stretch);text-transform:var(--title-case);letter-spacing:var(--name-ls);line-height:var(--name-lh);font-size:min(calc(var(--n1) * 1cqw),var(--n-max,99rem));white-space:nowrap;margin-left:-.035em}
+/* The clip leaves room above and below for the tilde and the cedilla. */
+.name .ln{display:inline-block;clip-path:inset(-.3em -.1em -.22em -.1em)}
+.name .ln span{display:inline-block}
+html[data-family="riso"]{--n1:12.25;--n2:18.4;--name-ls:-.045em;--name-lh:.92}
+html[data-family="ledger"]{--n1:21;--n2:31;--n-max:12.6rem;--name-ls:-.03em;--name-lh:.86}
+html[data-family="marquee"]{--n1:8.62;--n2:12.6;--name-ls:-.05em;--name-lh:.96}
+/* Riso: the name carries a second ink, printed slightly off register. */
+html[data-family="riso"] .name h1{text-shadow:.02em .02em 0 var(--rest)}
+html[data-theme="riso-vermilion"] .name h1{text-shadow:.02em .02em 0 var(--accent)}
+
+.hero-row{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,3fr) minmax(0,3fr);gap:2.75rem;align-items:start}
+.pitch .say{font-family:var(--serif);font-style:italic;font-size:clamp(1.5rem,2.25vw,1.95rem);line-height:1.14;letter-spacing:-.012em;text-wrap:pretty;max-width:31em}
+.pitch .say em{font-style:italic;color:var(--accent)}
+/* No chromatic accent: emphasis is a band of the second color behind the words. */
+html[data-mono] .pitch .say em,html[data-mono] .thesis .q em{background:linear-gradient(transparent 60%,color-mix(in srgb,var(--rest) 55%,transparent) 0);-webkit-box-decoration-break:clone;box-decoration-break:clone}
+html[data-mono] .stat.hot b,html[data-mono] .rcpt li:nth-child(2) b{width:fit-content;background:linear-gradient(transparent 58%,color-mix(in srgb,var(--rest) 60%,transparent) 0);padding:0 .08em;margin-left:-.08em}
+html[data-mono] .sec-h .num{justify-self:start;background:var(--rest);color:var(--ink);padding:.3rem .45rem;translate:0 -.35rem}
+html[data-mono] .rail li a[aria-current]{font-weight:600}
+html[data-mono] .rail li a[aria-current] span{justify-self:start;background:var(--rest);color:var(--ink);padding:.12rem .3rem;margin:-.12rem 0 0 -.3rem;font-weight:500}
+html[data-mono] .role summary span{text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:4px}
+html[data-mono] .role summary::before{background:var(--rest);border-color:var(--rest)}
+html[data-mono] .open .pill.fill{background:var(--rest);border-color:var(--rest);color:var(--k)}
+html[data-mono] .open .pill:hover,html[data-mono] .open .pill:focus-visible{background:var(--rest);border-color:var(--rest);color:var(--k)}
+html[data-mono] .open .pill.fill:hover,html[data-mono] .open .pill.fill:focus-visible{background:var(--on);border-color:var(--on);color:var(--k)}
+.pitch .row{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1.7rem}
+
+/* Portrait. Each family prints it its own way. */
+.photo{position:relative;z-index:0}
+.photo .ph{position:relative;aspect-ratio:1/1;overflow:hidden;border-radius:var(--r);isolation:isolate}
+.photo img{width:100%;height:100%;object-fit:cover;object-position:50% 30%;filter:grayscale(1) contrast(1.15)}
+.photo figcaption{margin-top:.8rem;display:flex;justify-content:space-between;gap:1rem}
+/* Riso: one ink on paper, with a block of the second ink behind it. */
+html[data-family="riso"] .photo .ph{background:var(--accent)}
+html[data-family="riso"] .photo img{mix-blend-mode:screen}
+html[data-family="riso"] .photo .ph::after{content:'';position:absolute;inset:0;background:var(--card);mix-blend-mode:multiply}
+html[data-family="riso"] .photo::before{content:'';position:absolute;z-index:-1;left:.8rem;right:-.8rem;top:.8rem;aspect-ratio:1/1;border-radius:var(--r);background:var(--rest)}
+html[data-family="ledger"] .photo .ph{border:1px solid var(--ink)}
+html[data-family="ledger"] .photo img{filter:grayscale(1) contrast(1.05)}
+html[data-family="ledger"] .name{margin-bottom:2.6rem}
+html[data-family="marquee"] .photo .ph{background:var(--ground);border:3px solid var(--ink)}
+html[data-family="marquee"] .photo img{mix-blend-mode:multiply;filter:grayscale(1) contrast(1.3)}
+html[data-family="marquee"] .photo::before{content:'';position:absolute;z-index:-1;left:.7rem;right:-.7rem;top:.7rem;aspect-ratio:1/1;background:var(--accent)}
+
+.facts{border-top:var(--rule-w) solid var(--rule)}
+.facts div{display:grid;grid-template-columns:4.6rem 1fr;gap:.8rem;padding:.72rem 0;border-bottom:1px solid var(--line);align-items:baseline}
+.facts dt{padding-top:.1em}
+.facts dd{font-size:.9rem;line-height:1.42}
+.facts dd small{display:block;font-size:.8rem;color:var(--dim)}
+html[data-family="ledger"] .facts div,html[data-family="marquee"] .facts div{border-bottom-color:var(--ink)}
+
+/* Stats */
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:2.6rem}
+.stat{padding:1.35rem 1.4rem 1.2rem;display:flex;flex-direction:column;gap:.5rem;min-width:0}
+.stat b{display:block;--fs:3.5rem;line-height:.9;font-variant-numeric:tabular-nums}
+.stat .lbl{color:var(--ink)}
+.stat p{font-size:.82rem;line-height:1.4;color:var(--dim)}
+html[data-family="riso"] .stat.hot b{color:var(--accent)}
+html[data-family="ledger"] .stats{gap:0;border-top:3px solid var(--ink);border-bottom:1px solid var(--ink)}
+html[data-family="ledger"] .stat{border:0;box-shadow:none;border-left:1px solid var(--ink);padding-left:1.4rem}
+html[data-family="ledger"] .stat:first-child{border-left:0;padding-left:0}
+html[data-family="ledger"] .stat.hot b{color:var(--accent)}
+html[data-family="marquee"] .stats{gap:0;border:3px solid var(--k);background:var(--card)}
+html[data-family="marquee"] .stat{border:0;border-left:3px solid var(--k);background:transparent}
+html[data-family="marquee"] .stat:first-child{border-left:0}
+html[data-family="marquee"] .stat.hot{background:var(--a)}
+html[data-family="marquee"] .stat.hot .lbl{color:var(--on)}
+
+/* ---- Sections: a contents rail and a wide column ---- */
+.sheet{display:grid;grid-template-columns:12rem minmax(0,1fr);column-gap:4rem;padding:0 var(--pad)}
+.rail{position:sticky;top:6.4rem;align-self:start;margin-top:6.2rem}
+.rail ol{margin:.9rem 0 1.4rem;border-top:1px solid var(--line)}
+.rail li a{display:grid;grid-template-columns:1.9rem 1fr;gap:.2rem;padding:.55rem 0;border-bottom:1px solid var(--line);font-size:.8rem;line-height:1.3;color:var(--dim);transition:color .3s}
+.rail li a span{font-family:var(--mono);font-size:.62rem;padding-top:.15rem}
+.rail li a:hover,.rail li a[aria-current]{color:var(--ink)}
+.rail li a[aria-current] span{color:var(--accent)}
+.rail .pill{padding:.6rem 1rem;font-size:.66rem}
+
+.sec{border-top:var(--rule-w) solid var(--rule);padding-top:1.1rem;margin-top:6rem;scroll-margin-top:5.6rem}
+.sec-h{display:grid;grid-template-columns:3.2rem minmax(0,1fr) auto;align-items:baseline;gap:0 .4rem;margin-bottom:2.6rem}
+.sec-h .num{font-family:var(--mono);font-size:.7rem;letter-spacing:.14em;color:var(--accent)}
+.sec-h h2{--fs:2.35rem}
+.sec-h .aside{font-family:var(--serif);font-style:italic;font-size:1.4rem;line-height:1.1;color:var(--dim);text-align:right}
+html[data-family="ledger"] .sec{border-top-width:3px}
+html[data-family="ledger"] .sec-h{padding-bottom:1rem;border-bottom:1px solid var(--ink)}
+html[data-family="marquee"] .sec-h .num{justify-self:start;background:var(--accent);color:var(--on);padding:.3rem .45rem;translate:0 -.35rem}
+
+.prose p{font-size:1.04rem;line-height:1.62;color:color-mix(in srgb,var(--ink) 90%,var(--ground));max-width:64ch;margin-bottom:1em;text-wrap:pretty}
+.prose p:last-child{margin-bottom:0}
+
+/* 01 Thesis */
+.thesis{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:3.5rem;align-items:start}
+.thesis .q{font-family:var(--serif);font-style:italic;font-size:clamp(2.4rem,4.3vw,4rem);line-height:.98;letter-spacing:-.022em;text-wrap:balance}
+.thesis .q em{font-style:italic;color:var(--accent)}
+html[data-family="marquee"] .thesis .q em{font-style:normal;background:var(--accent);color:var(--on);padding:0 .12em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+
+/* 02 Building */
+.job{padding:1.9rem 2rem 2rem;display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:1.5rem 3rem;align-items:start}
+.job+.job{margin-top:10px}
+.job-h h3{--fs:2.3rem;margin:.55rem 0 .5rem}
+.job-h h3 .brand{font-family:var(--disp);font-weight:800;font-stretch:112%;letter-spacing:-.02em;text-transform:none;font-size:1.9rem;line-height:1.15;display:inline-block;padding:.08em .4em .1em}
+.job-h .jrole{font-size:.98rem;line-height:1.4;color:var(--dim)}
+.job .tags{margin-top:1.3rem}
+.dash{margin:1.1rem 0 0;display:grid;gap:.55rem}
+.dash li{position:relative;padding-left:1.5rem;font-size:.98rem;line-height:1.5}
+.dash li::before{content:'';position:absolute;left:0;top:.72em;width:.8rem;height:2px;background:var(--mark)}
+.wide{grid-column:1/-1}
+html[data-family="ledger"] .job+.job{margin-top:-1px}
+html[data-family="marquee"] .job+.job{margin-top:-3px}
+
+/* Receipts: the numbers from one recent month */
+.rcpt{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.rcpt li{background:var(--card);padding:1.15rem 1.25rem 1.1rem 0}
+.rcpt li+li{padding-left:1.25rem}
+.rcpt b{display:block;--fs:2.5rem;line-height:.95;margin-bottom:.5rem;font-variant-numeric:tabular-nums}
+.rcpt b i{font-style:normal;font-size:.5em;letter-spacing:0;margin-left:.12em}
+.rcpt span{display:block;font-size:.82rem;line-height:1.4;color:var(--dim)}
+.rcpt li:nth-child(2) b{color:var(--accent)}
+html[data-family="ledger"] .rcpt,html[data-family="marquee"] .rcpt{background:var(--ink);border-color:var(--ink)}
+html[data-family="ledger"] .rcpt li{background:var(--ground)}
+html[data-family="marquee"] .rcpt{gap:3px;border-width:3px}
+
+.proof{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,4fr);gap:1.5rem 3rem;align-items:start}
+.fig .frame{aspect-ratio:16/9;border-radius:var(--r-s);overflow:hidden;background:var(--ground);border:max(1px,var(--bw)) solid var(--line)}
+html[data-family="ledger"] .fig .frame,html[data-family="marquee"] .fig .frame{border-color:var(--k)}
+.fig img{width:100%;height:100%;object-fit:cover}
+.fig figcaption{margin-top:.7rem;font-family:var(--mono);font-size:.64rem;line-height:1.6;letter-spacing:.06em;color:var(--dim)}
+
+/* 03 Timeline */
+.roles{position:relative;border-bottom:1px solid var(--line)}
+.role{display:grid;grid-template-columns:11.5rem minmax(0,4fr) minmax(0,7fr);gap:.6rem 2rem;padding:1.5rem 0 1.6rem;border-top:1px solid var(--line);position:relative}
+.role:first-child{border-top:0;padding-top:.2rem}
+.role .when span{display:block;opacity:.8}
+.role h3{--fs:1.55rem;margin-bottom:.35rem}
+.role h3 .brand{font-family:var(--disp);font-weight:800;font-stretch:112%;letter-spacing:-.02em;text-transform:none;font-size:1.32rem;display:inline-block;line-height:1.15;padding:.08em .4em .1em}
+.role .rl{font-size:.92rem;color:var(--dim);line-height:1.35}
+.role .lead{font-size:.98rem;line-height:1.55;max-width:60ch}
+.role .tags{margin-top:.85rem}
+.role details{margin-top:.9rem}
+.role summary{display:inline-flex;align-items:center;gap:.5em;cursor:pointer;list-style:none;font-family:var(--mono);font-size:.64rem;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);padding:.2rem 0}
+.role summary::-webkit-details-marker{display:none}
+.role summary::before{content:'+';display:inline-grid;place-items:center;width:1.25rem;height:1.25rem;border:1px solid currentColor;border-radius:var(--pill);font-size:.8rem;line-height:1;letter-spacing:0}
+.role details[open] summary::before{content:'−'}
+.role details .dash{margin-top:.8rem}
+.role details .dash li{font-size:.92rem;color:color-mix(in srgb,var(--ink) 86%,var(--ground))}
+/* Riso: a line in the second color runs down the timeline, with a ring at each role. */
+html[data-family="riso"] .roles{--tx:calc(11.5rem + 1rem)}
+html[data-family="riso"] .roles::before{content:'';position:absolute;left:calc(var(--tx) - 1px);top:.9rem;bottom:1.6rem;width:2px;background:var(--rest)}
+html[data-family="riso"] .role::after{content:'';position:absolute;left:calc(var(--tx) - 6px);top:1.95rem;width:12px;height:12px;border-radius:50%;background:var(--ground);border:2px solid var(--rest)}
+html[data-family="riso"] .role:first-child::after{top:.62rem;background:var(--ink);border-color:var(--ink)}
+html[data-family="ledger"] .roles,html[data-family="ledger"] .role,html[data-family="marquee"] .roles,html[data-family="marquee"] .role{border-color:var(--ink)}
+html[data-family="marquee"] .role{border-top-width:3px}
+html[data-family="marquee"] .roles{border-bottom-width:3px}
+
+.early-h{margin:2.6rem 0 .7rem}
+.early li{display:grid;grid-template-columns:11.5rem minmax(0,4fr) minmax(0,7fr);gap:.2rem 2rem;padding:.75rem 0;border-top:1px solid var(--line);font-size:.9rem;line-height:1.45;align-items:baseline}
+.early li b{font-weight:600}
+.early li b small{display:block;font-weight:400;font-size:.86rem;color:var(--dim)}
+.early li p{color:var(--dim)}
+
+/* 04 Stack */
+.stack{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,4fr);gap:2rem 3.5rem;align-items:start}
+.stack table{width:100%;border-collapse:collapse;border-top:1px solid var(--line)}
+.stack th,.stack td{text-align:left;vertical-align:baseline;padding:.9rem 0;border-bottom:1px solid var(--line)}
+.stack th{width:9rem;padding-right:1rem}
+.stack td{font-size:1rem;line-height:1.5}
+.side{display:grid;gap:1.6rem}
+.side h3{margin-bottom:.6rem}
+.side p{font-size:.95rem;line-height:1.5}
+.side p small{display:block;color:var(--dim);font-size:.85rem}
+.side .tag{color:var(--ink)}
+html[data-family="ledger"] .stack table,html[data-family="ledger"] .stack th,html[data-family="ledger"] .stack td,html[data-family="marquee"] .stack table,html[data-family="marquee"] .stack th,html[data-family="marquee"] .stack td{border-color:var(--ink)}
+
+/* 05 Open to: the one block in the accent color */
+.open{background:var(--accent);color:var(--on);border-radius:var(--r);padding:2.6rem 2.6rem 2.4rem;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:2rem 3.5rem;--ink:var(--on);--dim:var(--on);--ground:var(--accent);--line:color-mix(in srgb,var(--on) 30%,transparent)}
+.open h3{font-family:var(--serif);font-style:italic;font-weight:400;font-size:clamp(2.6rem,4.6vw,4.4rem);line-height:.95;letter-spacing:-.022em;text-wrap:balance}
+.open .lbl{color:var(--on)}
+.open .prose p{color:var(--on)}
+.open .wont{margin-top:1.4rem;padding-top:1.2rem;border-top:1px solid var(--line)}
+.open .wont .lbl{margin-bottom:.4rem;font-size:var(--lbl-size);line-height:1.5}
+.open .lead-col{display:flex;flex-direction:column;justify-content:space-between;gap:2rem}
+.open .row{display:flex;flex-wrap:wrap;gap:.6rem}
+.open .pill.fill{background:var(--on);border-color:var(--on);color:var(--accent)}
+.open .pill:hover,.open .pill:focus-visible{background:var(--on);border-color:var(--on);color:var(--accent)}
+.open .pill.fill:hover,.open .pill.fill:focus-visible{background:transparent;color:var(--on)}
+.open :focus-visible{outline-color:var(--on)}
+.open ::selection{background:var(--on);color:var(--accent)}
+html[data-family="marquee"] .open{border:3px solid var(--k)}
+html[data-family="marquee"] .open .pill:hover,html[data-family="marquee"] .open .pill:focus-visible{box-shadow:5px 5px 0 var(--k);border-color:var(--k)}
+
+/* ---- Entrances ---- */
+@media(prefers-reduced-motion:no-preference){
+  html.js .name .ln span{translate:0 125%;transition:translate 1.1s var(--out) .08s}
+  html.js .name .ln:nth-child(2) span{transition-delay:.2s}
+  html.js .name.in .ln span{translate:0 0}
+  html.js[data-family="riso"] .name h1,html.js[data-family="marquee"] .name h1{font-stretch:75%;transition:font-stretch 1.3s var(--out) .08s}
+  html.js[data-family="riso"] .name.in h1,html.js[data-family="marquee"] .name.in h1{font-stretch:var(--title-stretch)}
+  html.js .photo .ph{clip-path:inset(100% 0 0 0);transition:clip-path 1.1s var(--out) .35s}
+  html.js .photo.in .ph{clip-path:inset(0)}
+  html.js .photo::before{opacity:0;transition:opacity .6s .9s}
+  html.js .photo.in::before{opacity:1}
+  html.js .photo.rv{opacity:1;translate:none}
+  html.js .role,html.js .early li{opacity:0;translate:-.8rem 0;transition:opacity .6s calc(var(--i,0) * 50ms),translate .8s var(--out) calc(var(--i,0) * 50ms)}
+  html.js .in>.role,html.js .in>li{opacity:1;translate:0 0}
+}
+
+/* ---- Tablet ---- */
+@media(max-width:1180px){
+  .sheet{grid-template-columns:minmax(0,1fr)}
+  .rail{display:none}
+  .hero-row{grid-template-columns:minmax(0,7fr) minmax(0,4fr)}
+  .facts{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;column-gap:2.75rem}
+  .role,.early li{grid-template-columns:9.5rem minmax(0,4fr) minmax(0,7fr);gap:.6rem 1.4rem}
+  html[data-family="riso"] .roles{--tx:calc(9.5rem + .7rem)}
+}
+@media(max-width:900px){
+  .hero{padding-top:5.6rem}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  html[data-family="ledger"] .stat:nth-child(3){border-left:0;padding-left:0}
+  html[data-family="ledger"] .stat:nth-child(n+3){border-top:1px solid var(--ink)}
+  html[data-family="marquee"] .stat:nth-child(3){border-left:0}
+  html[data-family="marquee"] .stat:nth-child(n+3){border-top:3px solid var(--k)}
+  .thesis,.job,.proof,.stack,.open{grid-template-columns:minmax(0,1fr)}
+  .thesis{gap:1.8rem}
+  .rcpt{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .rcpt li:nth-child(3){padding-left:0}
+  .role{grid-template-columns:9.5rem minmax(0,1fr)}
+  .role .how{grid-column:2}
+  .early li{grid-template-columns:9.5rem minmax(0,1fr)}
+  .early li p{grid-column:2}
+  .sec{margin-top:4.5rem}
+  .sec-h .aside{display:none}
+}
+/* ---- Phone ---- */
+@media(max-width:620px){
+  .hero-lbl .long{display:none}
+  .name h1{font-size:calc(var(--n2) * 1cqw);white-space:normal}
+  .name .ln{display:block}
+  .hero-row{grid-template-columns:minmax(0,1fr);gap:2rem}
+  .photo{order:-1;width:min(100%,19rem)}
+  .facts{grid-template-columns:1fr}
+  .stat{padding:1.1rem 1rem 1rem}
+  .stat b{--fs:2.6rem}
+  .sec-h{grid-template-columns:2.4rem minmax(0,1fr);margin-bottom:1.8rem}
+  .sec-h h2{--fs:1.9rem}
+  .job{padding:1.5rem 1.2rem 1.5rem}
+  .role,.early li{grid-template-columns:minmax(0,1fr)}
+  html[data-family="riso"] .roles::before,html[data-family="riso"] .role::after{display:none}
+  .role .how,.early li p{grid-column:1}
+  .role .when span{display:inline}
+  .role .when span::before{content:' · '}
+  .stack th{width:6.2rem}
+  .open{padding:1.75rem 1.4rem}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<nav class="bar" aria-label="Top"><a class="n" href="../">João Gonçalves</a><button class="mbtn" id="menu-open" aria-label="Open menu" aria-expanded="false" aria-controls="menu"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 7h14M3 13h14"/></svg></button><a class="nojs" href="#site-nav">Menu ↓</a></nav>
+<div class="menu" id="menu" role="dialog" aria-modal="true" aria-label="Menu" hidden><div class="menu-top"><a class="n" href="../">João Gonçalves</a><button class="mbtn" id="menu-close" aria-label="Close menu"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4.5 4.5l11 11M15.5 4.5l-11 11"/></svg></button></div><nav class="menu-list" aria-label="Site"><a href="house-about.html" data-house><span class="m">01</span><span class="mt">About</span></a><a href="../work/"><span class="m">02</span><span class="mt">Work</span></a><a href="../articles/"><span class="m">03</span><span class="mt">Articles</span></a><a href="house-posts.html" data-house><span class="m">04</span><span class="mt">Posts</span></a><a href="../now/"><span class="m">05</span><span class="mt">Now</span></a><a href="https://joaofogoncalves.substack.com/subscribe" target="_blank" rel="noopener"><span class="m">06</span><span class="mt">Subscribe</span></a></nav><div class="menu-foot"><span><a href="https://linkedin.com/in/joaofogoncalves" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/joaofogoncalves" target="_blank" rel="noopener">GitHub</a> · <a href="https://x.com/joaofogoncalves" target="_blank" rel="noopener">X</a> · <a href="https://joaofogoncalves.substack.com/" target="_blank" rel="noopener">Substack</a> · <a href="../feed.xml">RSS</a></span><span>Lisbon</span></div></div>
+
+<main id="main">
+<header class="hero">
+  <p class="lbl hero-lbl"><b>About</b><i aria-hidden="true" class="long">·</i><span class="long">Forward Deployed AI Product Engineer</span><i aria-hidden="true">·</i><span class="brand">Tribe AI</span><i aria-hidden="true">·</i><span>Lisbon, Portugal</span></p>
+  <div class="name rv"><h1><span class="ln"><span>João</span></span> <span class="ln"><span>Gonçalves</span></span></h1></div>
+
+  <div class="hero-row">
+    <div class="pitch rv" style="--d:.25s">
+      <p class="say">Forward-deployed AI product engineering with Fortune 1000 teams. 15 years scaling engineering teams and DevOps before that. Shipped AI into product within a month of ChatGPT's launch, and <em>ran 14 AI agents that shipped full-stack features end-to-end.</em></p>
+      <div class="row">
+        <a class="pill fill" href="mailto:me@joaofogoncalves.com">Email me <span class="ar" aria-hidden="true">→</span></a>
+        <a class="pill" href="../about/cv_joaofogoncalves.pdf">Download CV <span aria-hidden="true">(PDF)</span></a>
+        <a class="pill" href="https://linkedin.com/in/joaofogoncalves" target="_blank" rel="noopener">LinkedIn</a>
+      </div>
+    </div>
+    <figure class="photo rv">
+      <div class="ph"><img src="../img/headshot.jpg" alt="Portrait of João Gonçalves" width="1024" height="1024"></div>
+      <figcaption class="lbl"><span>João Gonçalves</span><span>Lisbon</span></figcaption>
+    </figure>
+    <dl class="facts rv" style="--d:.4s">
+      <div><dt class="lbl">Now</dt><dd>Forward Deployed AI Product Engineer at <span class="brand">Tribe AI</span><small>Since July 2026</small></dd></div>
+      <div><dt class="lbl">Before</dt><dd>Founding Engineer at <span class="brand bi">BRIDGE IN</span><small>Director of Software Engineering at Altium</small></dd></div>
+      <div><dt class="lbl">Based</dt><dd>Lisbon, Portugal<small>Remote, open to travel</small></dd></div>
+      <div><dt class="lbl">Open to</dt><dd><a class="lk" href="#open-to">A few conversations a year</a></dd></div>
+    </dl>
+  </div>
+
+  <ul class="stats" aria-label="Key numbers">
+    <li class="stat card hot rv" style="--d:.05s"><b class="t">14</b><span class="lbl">AI agents</span><p>One orchestration that shipped full-stack features end to end.</p></li>
+    <li class="stat card rv" style="--d:.12s"><b class="t">97%</b><span class="lbl">Agent autonomy</span><p>29 of 30 agent-authored PRs merged with no human commits.</p></li>
+    <li class="stat card rv" style="--d:.19s"><b class="t">88%</b><span class="lbl">Faster releases</span><p>The delivery pipeline I owned as Head of DevOps at Valispace.</p></li>
+    <li class="stat card rv" style="--d:.26s"><b class="t">15+</b><span class="lbl">Years engineering</span><p>DevOps, platform, and engineering leadership, through one $20M acquisition.</p></li>
+  </ul>
+</header>
+
+<div class="sheet">
+  <aside class="rail" aria-label="On this page">
+    <p class="lbl"><b>About</b> · On this page</p>
+    <ol>
+      <li><a href="#thesis"><span>01</span>Thesis</a></li>
+      <li><a href="#building"><span>02</span>What I'm building</a></li>
+      <li><a href="#path"><span>03</span>How I got here</a></li>
+      <li><a href="#stack"><span>04</span>Stack</a></li>
+      <li><a href="#open-to"><span>05</span>Open to</a></li>
+    </ol>
+    <a class="pill" href="../about/cv_joaofogoncalves.pdf">CV (PDF) <span class="ar" aria-hidden="true">↓</span></a>
+  </aside>
+
+  <div class="col">
+    <section class="sec" id="thesis" aria-labelledby="h-thesis">
+      <div class="sec-h"><span class="num" aria-hidden="true">01</span><h2 class="t" id="h-thesis">Thesis</h2></div>
+      <div class="thesis">
+        <p class="q rv">The bottleneck moved. <em>The discipline didn't.</em></p>
+        <div class="prose rv" style="--d:.12s">
+          <p>Engineering used to be where everything stalled. Now it's everywhere else: product clarity, decision speed, the ability to evaluate output that nobody on the team wrote.</p>
+          <p>The teams pulling ahead aren't using AI more carefully. They're using it harder, with their hands on the wheel. Senior judgment plus AI velocity. Depth in the system, ruthless review of output, willingness to throw the model's first answer away.</p>
+          <p>I've spent 15 years in the old pattern: scaling teams, owning DevOps and platform functions, leading a department through a $20M acquisition. I started shipping AI into product within a month of ChatGPT's launch, before the playbook existed. I ran the new pattern at <span class="brand bi">BRIDGE IN</span>, with agents handling most of the code. The leverage is different. The work is the same.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="building" aria-labelledby="h-building">
+      <div class="sec-h"><span class="num" aria-hidden="true">02</span><h2 class="t" id="h-building">What I'm building</h2></div>
+
+      <article class="job card now rv">
+        <div class="job-h">
+          <p class="lbl"><b>Now</b> · July 2026 – Present</p>
+          <h3 class="t"><span class="brand">Tribe AI</span></h3>
+          <p class="jrole">Forward Deployed AI Product Engineer</p>
+        </div>
+        <div>
+          <div class="prose"><p>Building production AI systems side-by-side with Fortune 1000 teams as part of Tribe's forward-deployed model.</p></div>
+          <ul class="dash">
+            <li>Partnering directly with enterprise teams to design and ship AI products with $100M+ in enterprise value on the line.</li>
+            <li>Working as part of Tribe's platform + services model, closing the gap between frontier models and production-grade applications.</li>
+            <li>Helping enterprise teams become AI-native, rethinking how they create value and how their people work in an AI-first world.</li>
+          </ul>
+          <ul class="tags" aria-label="Highlights"><li class="tag">Forward-deployed AI</li><li class="tag">Agentic development</li><li class="tag">Fortune 1000 teams</li></ul>
+        </div>
+      </article>
+
+      <article class="job card rv">
+        <div class="job-h">
+          <p class="lbl">November 2025 – July 2026</p>
+          <h3 class="t"><span class="brand bi">BRIDGE IN</span></h3>
+          <p class="jrole">Founding Engineer</p>
+          <ul class="tags" aria-label="Highlights"><li class="tag">14-agent orchestration</li><li class="tag">27 custom skills</li><li class="tag">4 EU markets</li><li class="tag">Zero → operational in 3 months</li></ul>
+        </div>
+        <div class="prose">
+          <p>Built the BRIDGE IN Operating System, a Django/React platform that centralizes payroll, accounting, HR, legal, and tax compliance for international companies across four European markets.</p>
+          <p>The unusual part was how it got built. A 14-agent AI orchestration system ran a 4-phase workflow (plan, implement, test, deliver) through 27 custom development skills I authored. Sentry triage, Slack feedback processing, autonomous issue creation, CI failure resolution, production deployment. The agents operated as a permanent member of the engineering team. I directed the system. The system did most of the work.</p>
+        </div>
+
+        <div class="wide">
+          <p class="lbl" style="margin-bottom:.7rem"><b>The receipts</b> · One recent month</p>
+          <ul class="rcpt">
+            <li><b class="t">30</b><span>agent-authored PRs merged, every one through the full CI gate</span></li>
+            <li><b class="t">97%</b><span>autonomy: 29 of 30 with no human commits</span></li>
+            <li><b class="t">4.9<i>h</i></b><span>median from reported feedback to shipped fix</span></li>
+            <li><b class="t">7<i>min</i></b><span>median PR lead time, open to merge</span></li>
+          </ul>
+        </div>
+
+        <div class="proof wide">
+          <figure class="fig">
+            <div class="frame"><img data-chart="contribution" src="assets/house/chart-riso-ink-contribution.webp" alt="Bar chart: 30 PRs authored autonomously by the agent against 69 issues shipped by the three-person engineering team in the same month." width="1600" height="900" loading="lazy" decoding="async"></div>
+            <figcaption>The agent carried roughly 30% of the month's shipping. BIOS engineering team, April 6 to May 4, 2026.</figcaption>
+          </figure>
+          <div class="prose">
+            <p>The hard part isn't agents writing code. It's keeping them reliable across parallel git worktrees, where permission and isolation failures are the real operational hazard. That's the actual work: state coordination, quality gates, and recovery loops that let the system run without a human babysitting each step.</p>
+            <p>The product itself has AI in the workflow, parsing documents, classifying inputs, surfacing the right action before a human touches it. AI in how we build, and AI in what gets built.</p>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <section class="sec" id="path" aria-labelledby="h-path">
+      <div class="sec-h"><span class="num" aria-hidden="true">03</span><h2 class="t" id="h-path">How I got here</h2><p class="aside">Fifteen years before <span class="brand">Tribe AI</span>.</p></div>
+      <ol class="roles rv">
+        <li class="role" style="--i:0"><p class="when lbl">Jul 2026 – Present<span>Lisbon, Portugal · Remote</span></p><div class="what"><h3 class="t"><span class="brand">Tribe AI</span></h3><p class="rl">Forward Deployed AI Product Engineer</p></div><div class="how"><p class="lead">Building production AI systems side-by-side with Fortune 1000 teams as part of Tribe's forward-deployed model.</p><ul class="tags" aria-label="Highlights"><li class="tag">Forward-deployed AI</li><li class="tag">Agentic development</li><li class="tag">Fortune 1000 teams</li></ul><details><summary><span>All 4 points</span></summary><ul class="dash"><li>Building production AI systems side-by-side with Fortune 1000 teams as part of Tribe's forward-deployed model.</li><li>Partnering directly with enterprise teams to design and ship AI products with $100M+ in enterprise value on the line.</li><li>Working as part of Tribe's platform + services model, closing the gap between frontier models and production-grade applications.</li><li>Helping enterprise teams become AI-native, rethinking how they create value and how their people work in an AI-first world.</li></ul></details></div></li>
+        <li class="role" style="--i:1"><p class="when lbl">Nov 2025 – Jul 2026<span>Lisbon, Portugal</span></p><div class="what"><h3 class="t"><span class="brand bi">BRIDGE IN</span></h3><p class="rl">Founding Engineer</p></div><div class="how"><p class="lead">Building the BRIDGE IN Operating System from the ground up, and operating a 14-agent AI orchestration system that plans, implements, tests, and delivers full-stack features end-to-end with minimal human intervention.</p><ul class="tags" aria-label="Highlights"><li class="tag">14-agent orchestration</li><li class="tag">27 custom skills</li><li class="tag">Django + React</li><li class="tag">4 EU markets</li></ul><details><summary><span>All 6 points</span></summary><ul class="dash"><li>Building the BRIDGE IN Operating System from the ground up. A full-stack platform (Django, React) centralizing payroll, accounting, HR, legal, and tax compliance for international companies across four European markets.</li><li>Designing and operating a 14-agent AI orchestration system where specialized agents coordinate through a 4-phase workflow to plan, implement, test, and deliver full-stack features end-to-end with minimal human intervention.</li><li>Authoring 27 custom development skills that automate the entire engineering pipeline: from Sentry error triage and Slack feedback processing to autonomous issue creation, CI failure resolution, implementation, and production deployment.</li><li>Operating AI agents that autonomously monitor production errors, triage user feedback, implement high-priority fixes, and generate release reports, functioning as a permanent member of the engineering team.</li><li>Establishing the entire product development function from zero — CI/CD, quality gates, error monitoring, and release cadence in under 3 months.</li><li>Operating the system at 97% agent autonomy in a recent month (29 of 30 agent-authored PRs merged with no human commits), with autonomous Sentry triage and a 4.9-hour median from reported feedback to shipped fix.</li></ul></details></div></li>
+        <li class="role" style="--i:2"><p class="when lbl">Jan 2024 – Nov 2025<span>Lisbon, Portugal</span></p><div class="what"><h3 class="t">Altium</h3><p class="rl">Director of Software Engineering</p></div><div class="how"><p class="lead">Directing the team that built a production RAG assistant inside the Valispace requirements platform, surfaced to roughly 200 enterprise customers. I owned the architecture and the technical calls.</p><ul class="tags" aria-label="Highlights"><li class="tag">Production RAG assistant</li><li class="tag">~200 enterprise customers</li><li class="tag">Engineering doubled</li><li class="tag">90% retention post-merger</li></ul><details><summary><span>All 5 points</span></summary><ul class="dash"><li>Integrating Valispace as an Altium 365 app and ensuring continuity and merging capabilities in the aftermath of a high-profile acquisition.</li><li>Directing the team that built a production RAG assistant inside the Valispace requirements platform: retrieval over engineering requirements, test data, component trees, and company-specific authoring standards, surfaced to roughly 200 enterprise customers, the largest with over 1GB of requirements text. GPT in the cloud, Llama for on-prem. I owned the architecture and the technical calls.</li><li>Doubling the engineering department's size and coaching new team leads to own all operations, encompassing project management, system architecture, and software development.</li><li>Interfacing cross-departmentally to identify and implement technology solutions that directly impact business growth, streamline processes, and optimize data analytics capabilities, notably equipping DevOps with improved Kubernetes infrastructure to accommodate a surge in demand.</li><li>Cultivating a healthy, productive, and meritocratic department culture that retained 90% of its staff post-merger.</li></ul></details></div></li>
+        <li class="role" style="--i:3"><p class="when lbl">Aug 2022 – Feb 2024<span>Lisbon, Portugal</span></p><div class="what"><h3 class="t">Valispace</h3><p class="rl">Head of Technology &amp; Interim CTO</p></div><div class="how"><p class="lead">Positioned Valispace, a fast-growing startup, as an attractive asset for a $20M acquisition by Altium, and directed all due diligence to ensure a frictionless transaction.</p><ul class="tags" aria-label="Highlights"><li class="tag">$20M acquisition</li><li class="tag">25+ engineers across 3 teams</li><li class="tag">ISO-27001</li><li class="tag">Aerospace clients</li></ul><details><summary><span>All 4 points</span></summary><ul class="dash"><li>Positioned Valispace, a fast-growing startup, as an attractive asset for a $20M acquisition by Altium, and directed all due diligence to ensure a frictionless transaction and transition to new ownership.</li><li>Partnered with the CEO &amp; CPO to orient the company's strategic direction and pioneered AI's early adoption.</li><li>Orchestrated an engineering department's 25+ staff on three teams to successfully implement cloud computing and other emerging technologies, notably operating a complex global cloud environment with only three engineers.</li><li>Implemented ISO-27001 to access untapped and highly regulated opportunities in the aerospace sector, such as Airbus, Clearspace, and iSpace.</li></ul></details></div></li>
+        <li class="role" style="--i:4"><p class="when lbl">Oct 2020 – Aug 2022<span>Lisbon, Portugal</span></p><div class="what"><h3 class="t">Valispace</h3><p class="rl">Head of DevOps</p></div><div class="how"><p class="lead">Owned a robust continuous integration and deployment pipeline that accelerated time-to-market for software releases by 88.89%.</p><ul class="tags" aria-label="Highlights"><li class="tag">100+ deployments</li><li class="tag">88% faster releases</li><li class="tag">4-person ops team</li></ul><details><summary><span>All 3 points</span></summary><ul class="dash"><li>Oversaw an operations team of four responsible for 100+ cloud-based &amp; on-premise deployments with maintenance &amp; support.</li><li>Owned a robust continuous integration and deployment pipeline that accelerated time-to-market for software releases by 88.89%.</li><li>Established and maintained strong relationships with external vendors and stakeholders to ensure the successful integration of third-party tools and services.</li></ul></details></div></li>
+        <li class="role" style="--i:5"><p class="when lbl">Aug 2018 – Oct 2020<span>Lisbon, Portugal</span></p><div class="what"><h3 class="t">Valispace</h3><p class="rl">Senior Developer</p></div><div class="how"><p class="lead">Developed, maintained, and improved both the backend REST API and the Frontend app.</p><ul class="tags" aria-label="Highlights"><li class="tag">Backend REST + frontend</li><li class="tag">Agile + automated testing</li></ul><details><summary><span>All 2 points</span></summary><ul class="dash"><li>Performed in-depth code reviews, amplified team productivity, reduced software defects, and streamlined development processes by introducing Agile and automated testing frameworks.</li><li>Developed, maintained, and improved both the backend REST API and the Frontend app.</li></ul></details></div></li>
+      </ol>
+      <h3 class="lbl early-h"><b>Earlier career</b> · 2009 – 2018</h3>
+      <ul class="early rv">
+        <li style="--i:0"><span class="lbl">2016 – 2018</span><b>Quidgest<small>R&amp;D Software Engineer</small></b><p>Built and continuously improved a low-code tool that was ahead of its time because it enabled non-technical users to assemble complex software solutions like ERPs, HR portals, and document management resources; clients included Portugal's government &amp; armed forces.</p></li>
+        <li style="--i:1"><span class="lbl">2015 – 2017</span><b>Sources.pt<small>Co-Founder &amp; Lead Developer</small></b><p>Conceived an IoT modular platform, built a working prototype, and pitched the project to a larger tech company to secure financing and merge capabilities.</p></li>
+        <li style="--i:2"><span class="lbl">2013 – 2015</span><b>Inova Software<small>Senior Mobile Developer</small></b><p>Led the Partnering Place Mobile app: project management, UI render engine designed around descriptive models, Phonegap-based delivery with Backbone.js, Angular.js, and per-OS UI customization.</p></li>
+        <li style="--i:3"><span class="lbl">2011 – 2013</span><b>Quidgest<small>R&amp;D Software Engineer</small></b><p>Built and continuously improved a low-code tool that enabled non-technical users to assemble complex software solutions like ERPs, HR portals, and document management resources; clients included Portugal's government &amp; armed forces.</p></li>
+        <li style="--i:4"><span class="lbl">2011</span><b>EmergeIT<small>Developer</small></b><p>Built remote management applications across mobile devices and web admin tools, on Phonegap with JavaScript frameworks.</p></li>
+        <li style="--i:5"><span class="lbl">2009 – 2010</span><b>NAD / Design Solutions<small>Developer</small></b><p>Web applications (HTML, CSS, JavaScript, Python, Django, SQL, AJAX, ActionScript) for intranets, newsletters, multimedia, and database systems.</p></li>
+      </ul>
+    </section>
+
+    <section class="sec" id="stack" aria-labelledby="h-stack">
+      <div class="sec-h"><span class="num" aria-hidden="true">04</span><h2 class="t" id="h-stack">Stack</h2></div>
+      <div class="stack">
+        <table class="rv">
+          <tbody>
+            <tr><th scope="row" class="lbl">Languages</th><td>Python (primary), TypeScript / JavaScript, SQL. Go (familiar).</td></tr>
+            <tr><th scope="row" class="lbl">Frontend</th><td>React.</td></tr>
+            <tr><th scope="row" class="lbl">AI / ML</th><td>LLM orchestration, multi-agent systems, RAG and retrieval, context engineering, structured outputs, evals, LLMOps.</td></tr>
+            <tr><th scope="row" class="lbl">Infra / Ops</th><td>AWS, Kubernetes, Docker, CI/CD, PostgreSQL, observability (Sentry), ISO-27001.</td></tr>
+          </tbody>
+        </table>
+        <div class="side rv" style="--d:.12s">
+          <div><h3 class="lbl">Top skills</h3><ul class="tags"><li class="tag">Python</li><li class="tag">AI-Augmented Engineering</li><li class="tag">Engineering Leadership</li><li class="tag">Cloud Infrastructure &amp; DevOps</li><li class="tag">Product Discovery</li></ul></div>
+          <div><h3 class="lbl">Education</h3><p>Universidade de Évora<small>Computer Science (incomplete) · 2001 – 2009</small></p></div>
+          <div><h3 class="lbl">Languages</h3><p>Portuguese (native) · English (full professional) · French (elementary)</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="open-to" aria-labelledby="h-open">
+      <div class="sec-h"><span class="num" aria-hidden="true">05</span><h2 class="t" id="h-open">Open to</h2></div>
+      <div class="open rv">
+        <div class="lead-col">
+          <h3>A few conversations a year.</h3>
+          <div class="row">
+            <a class="pill fill" href="mailto:me@joaofogoncalves.com">me@joaofogoncalves.com <span class="ar" aria-hidden="true">→</span></a>
+            <a class="pill" href="https://linkedin.com/in/joaofogoncalves" target="_blank" rel="noopener">LinkedIn</a>
+            <a class="pill" href="../about/cv_joaofogoncalves.pdf">Download CV</a>
+          </div>
+        </div>
+        <div>
+          <div class="prose">
+            <p>Not actively looking, but I take a few conversations a year that are interesting enough to make space for.</p>
+            <p>The fits that map best: forward-deployed or applied AI engineering, agent and AI-infrastructure work, AI solutions architecture, or founding / early-stage technical leadership, at a company building at the edge of agents and engineering or shipping AI into a real product. Also open to advisory work with operators figuring out how to put AI into their delivery loop without producing more slop. Remote from Lisbon, open to travel.</p>
+          </div>
+          <div class="wont prose">
+            <p class="lbl">What I won't</p>
+            <p>Anything pitched as "AI transformation," roles where AI is a buzzword, companies looking for a hire to validate a strategy already decided.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+</main>
+<footer class="foot">
+  <nav class="foot-nav lbl" id="site-nav" aria-label="Site"><a href="house-about.html" data-house>About</a><a href="../work/">Work</a><a href="../articles/">Articles</a><a href="house-posts.html" data-house>Posts</a><a href="../now/">Now</a><a href="https://joaofogoncalves.substack.com/subscribe" target="_blank" rel="noopener">Subscribe</a></nav>
+  <div class="foot-row"><span class="lbl">João Gonçalves · Lisbon</span><span class="lbl"><a href="https://linkedin.com/in/joaofogoncalves" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/joaofogoncalves" target="_blank" rel="noopener">GitHub</a> · <a href="https://x.com/joaofogoncalves" target="_blank" rel="noopener">X</a> · <a href="https://joaofogoncalves.substack.com/" target="_blank" rel="noopener">Substack</a> · <a href="../feed.xml">RSS</a></span></div>
+</footer>
+
+<script>// Shared page script: theme switcher, full-page menu, top bar state, scroll reveals.
+(function () {
+  var d = document.documentElement;
+  var H = window.HOUSE;
+
+  // ---- Theme switcher ----
+  // The choice lives in ?t=<theme id>. Links to the other mockups carry it along.
+  function syncTheme(id) {
+    document.querySelectorAll('img[data-chart]').forEach(function (img) {
+      var src = 'assets/house/chart-' + id + '-' + img.getAttribute('data-chart') + '.webp';
+      if (img.getAttribute('src') !== src) img.setAttribute('src', src);
+      if (img.parentElement.tagName === 'A') img.parentElement.setAttribute('href', src);
+    });
+    document.querySelectorAll('a[data-house]').forEach(function (a) {
+      var u = new URL(a.getAttribute('href'), location.href);
+      u.searchParams.set('t', id);
+      a.setAttribute('href', u.pathname.split('/').pop() + u.search + u.hash);
+    });
+    document.querySelectorAll('.sw button[data-t]').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-t') === id));
+    });
+    var cur = document.querySelector('.sw .cur');
+    var t = H.find(id);
+    if (cur && t) {
+      cur.querySelector('span:last-child').textContent = 'Theme: ' + t.name;
+      var dot = cur.querySelector('.dot');
+      dot.style.setProperty('--a', t.accent); dot.style.setProperty('--b', t.rest); dot.style.setProperty('--c', t.ground);
+    }
+  }
+  function choose(id) {
+    var t = H.find(id);
+    if (!t) return;
+    d.classList.add('theming');
+    H.setVars(t);
+    H.current = id;
+    syncTheme(id);
+    var u = new URL(location.href);
+    u.searchParams.set('t', id);
+    history.replaceState(null, '', u);
+    clearTimeout(choose.timer);
+    choose.timer = setTimeout(function () { d.classList.remove('theming'); }, 600);
+  }
+  function buildSwitcher() {
+    var sw = document.createElement('div');
+    sw.className = 'sw';
+    sw.setAttribute('role', 'group');
+    sw.setAttribute('aria-label', 'Theme');
+    var list = document.createElement('div');
+    list.className = 'sw-list';
+    var lastFamily = null;
+    H.themes.forEach(function (t) {
+      if (t.family !== lastFamily) {
+        if (lastFamily) { var sep = document.createElement('span'); sep.className = 'sep'; list.appendChild(sep); }
+        if (t.family === 'riso') { var g = document.createElement('span'); g.className = 'grp'; g.textContent = 'Riso'; list.appendChild(g); }
+        lastFamily = t.family;
+      }
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.setAttribute('data-t', t.id);
+      b.setAttribute('aria-label', 'Theme: ' + t.name);
+      b.innerHTML = '<span class="dot" style="--a:' + t.accent + ';--b:' + t.rest + ';--c:' + t.ground + '"></span><span>' + t.name.replace('Riso · ', '') + '</span>';
+      b.addEventListener('click', function () { choose(t.id); sw.classList.remove('open'); cur.setAttribute('aria-expanded', 'false'); });
+      list.appendChild(b);
+    });
+    var cur = document.createElement('button');
+    cur.type = 'button';
+    cur.className = 'cur';
+    cur.setAttribute('aria-expanded', 'false');
+    cur.innerHTML = '<span class="dot"></span><span></span>';
+    cur.addEventListener('click', function () {
+      var on = sw.classList.toggle('open');
+      cur.setAttribute('aria-expanded', String(on));
+    });
+    sw.appendChild(list);
+    sw.appendChild(cur);
+    document.body.appendChild(sw);
+  }
+  buildSwitcher();
+  syncTheme(H.current);
+
+  // ---- Full-page menu (same behavior as web/js/chrome.js) ----
+  var menu = document.getElementById('menu');
+  var open = document.getElementById('menu-open');
+  var close = document.getElementById('menu-close');
+  if (menu && open && close) {
+    var lastFocus = null;
+    menu.hidden = false;
+    var setMenu = function (on) {
+      menu.classList.toggle('open', on);
+      document.body.classList.toggle('menu-open', on);
+      open.setAttribute('aria-expanded', String(on));
+      if (on) { lastFocus = document.activeElement; close.focus(); }
+      else if (lastFocus) { lastFocus.focus(); }
+    };
+    open.addEventListener('click', function () { setMenu(true); });
+    close.addEventListener('click', function () { setMenu(false); });
+    menu.addEventListener('click', function (e) { if (e.target.closest('a')) setMenu(false); });
+    addEventListener('keydown', function (e) {
+      if (!menu.classList.contains('open')) return;
+      if (e.key === 'Escape') { setMenu(false); return; }
+      if (e.key !== 'Tab') return;
+      var items = menu.querySelectorAll('a,button');
+      var first = items[0], last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    });
+    if (new URLSearchParams(location.search).get('menu')) setMenu(true);
+  }
+
+  // ---- Top bar gets a backing once the page scrolls under it ----
+  var bar = document.querySelector('.bar');
+  if (bar) {
+    var onScroll = function () { bar.classList.toggle('scrolled', scrollY > 24); };
+    addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+  }
+
+  // ---- Scroll reveals ----
+  var rv = document.querySelectorAll('.rv');
+  if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+      });
+    }, { rootMargin: '0px 0px -6% 0px', threshold: 0.05 });
+    rv.forEach(function (el) { io.observe(el); });
+  } else {
+    rv.forEach(function (el) { el.classList.add('in'); });
+  }
+})();
+</script>
+<script>
+// Marks the section in view in the contents rail.
+(function () {
+  var links = document.querySelectorAll('.rail a[href^="#"]');
+  if (!links.length || !('IntersectionObserver' in window)) return;
+  var byId = {};
+  links.forEach(function (a) { byId[a.getAttribute('href').slice(1)] = a; });
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) {
+      if (!e.isIntersecting) return;
+      links.forEach(function (a) { a.removeAttribute('aria-current'); });
+      byId[e.target.id].setAttribute('aria-current', 'true');
+    });
+  }, { rootMargin: '-30% 0px -60% 0px' });
+  Object.keys(byId).forEach(function (id) { var s = document.getElementById(id); if (s) io.observe(s); });
+})();
+</script>
+</body>
+</html>

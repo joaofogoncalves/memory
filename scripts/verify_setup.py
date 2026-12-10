@@ -26,6 +26,7 @@ def check_dependencies():
         ('tqdm', 'tqdm'),
         ('coloredlogs', 'coloredlogs'),
         ('markdown', 'markdown'),
+        ('pygments', 'pygments'),
         ('reportlab', 'reportlab'),
         ('playwright', 'playwright'),
     ]
@@ -46,8 +47,9 @@ def check_directory_structure():
     """Check if all required directories exist."""
     required_dirs = [
         'scraper',
+        'web',
         'config',
-        'posts',
+        'content/posts',
         'cache',
         'logs'
     ]
@@ -68,6 +70,8 @@ def check_config_files():
     required_files = [
         'pyproject.toml',
         'config/config.yaml',
+        'config/site.yaml',
+        'config/worlds.yaml',
         '.env.example',
         '.gitignore'
     ]

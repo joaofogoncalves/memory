@@ -3,30 +3,49 @@
 <head>
 <meta charset="UTF-8" />
 <title>Quadrant</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
-:root {
-  --cyan-500: #44d8f1; --lav-500: #bdc2ff; --coral: #ff8a9e;
-  --bg: #0e131e; --surface-1: #171b27; --surface-2: #1b1f2b;
-  --border: #3c494c; --border-strong: #869396;
-  --text: #dee2f2; --text-muted: #bbc9cc;
-  --font-sans: "Inter", -apple-system, sans-serif;
-  --font-display: "Space Grotesk", "Inter", sans-serif;
-}
-html, body { margin: 0; padding: 0; background: var(--bg); font-family: var(--font-sans); color: var(--text); -webkit-font-smoothing: antialiased; }
+/* Colors and fonts come from the theme (charts/theme.js), injected by render.mjs as --t-* variables. */
+html, body { margin: 0; padding: 0; background: var(--t-bg); font-family: var(--t-font-body); color: var(--t-ink); -webkit-font-smoothing: antialiased; }
 #chart-container {
   width: 100vw; min-height: 100vh;
   padding: 40px 52px; box-sizing: border-box;
-  background: var(--bg);
+  background: var(--t-bg);
   display: flex; flex-direction: column; gap: 16px;
 }
-.title { font-family: var(--font-display); font-size: 48px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.12; margin: 0; }
-.subtitle { font-size: 22px; font-weight: 400; color: var(--text-muted); margin: 0; max-width: 1000px; line-height: 1.4; }
+.title { font-family: var(--t-font-title); font-size: 48px; font-weight: var(--t-title-weight); font-stretch: var(--t-title-stretch); text-transform: var(--t-title-case); letter-spacing: -0.01em; line-height: 1.12; margin: 0; }
+.subtitle { font-size: 22px; font-weight: 400; color: var(--t-dim); margin: 0; max-width: 1000px; line-height: 1.4; }
 .diagram-wrap { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 0; }
 svg { max-width: 100%; max-height: 100%; }
-.caption { font-size: 15px; color: var(--text-muted); margin: 0; }
+.caption { font-size: 15px; color: var(--t-dim); margin: 0; }
+.q { display: none; }
+
+/* Site and narrow layouts: an HTML grid laid out at display width. The classic SVG is not drawn. */
+.layout-site #chart-container, .layout-narrow #chart-container { min-height: 0; padding: 0; gap: 0; }
+.layout-site .diagram-wrap, .layout-narrow .diagram-wrap { display: none; }
+.layout-site .q, .layout-narrow .q { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 8px 6px; padding-bottom: 2px; }
+.q-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; border-radius: var(--t-radius-card); overflow: hidden; }
+.q-cell { padding: 20px 20px 22px; min-height: 156px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; gap: 8px; min-width: 0; }
+.q-label { font-family: var(--t-font-head); font-stretch: var(--t-head-stretch); font-size: 21px; font-weight: 700; line-height: 1.15; letter-spacing: -0.01em; }
+.q-desc { font-size: 14.5px; line-height: 1.4; }
+.q-desc:empty { display: none; }
+.q-x, .q-y { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12.5px; color: var(--t-dim); line-height: 1.2; }
+.q-y .q-end, .q-y .q-name { white-space: nowrap; }
+.q-y { writing-mode: vertical-rl; transform: rotate(180deg); padding: 5px 0; }
+.q-x { padding: 0 4px; }
+.q-name { font-weight: 700; color: var(--t-ink); text-align: center; letter-spacing: 0.02em; }
+.q-x .q-end:last-child { text-align: right; }
+.layout-narrow .q { grid-template-columns: 20px minmax(0, 1fr); gap: 6px 4px; }
+/* In a social frame the renderer sets a target height (--fit-h on #chart-container). */
+.fit .q { flex: 1 1 0; min-height: 0; grid-template-rows: minmax(0, 1fr) auto; }
+.fit .q-grid { grid-template-rows: 1fr 1fr; }
+.fit .q-cell { min-height: 0; }
+/* A frame sets the height, so a cell only needs room for its text. */
+.social .q-cell { min-height: 104px; }
+.social.layout-narrow .q-cell { min-height: 96px; }
+.layout-narrow .q-cell { padding: 14px 12px 16px; min-height: 140px; justify-content: flex-start; gap: 6px; }
+.layout-narrow .q-label { font-size: 16.5px; }
+.layout-narrow .q-desc { font-size: 13px; line-height: 1.35; }
+.layout-narrow .q-x, .layout-narrow .q-y { font-size: 12px; }
 </style>
 </head>
 <body>
@@ -34,10 +53,13 @@ svg { max-width: 100%; max-height: 100%; }
   <h1 class="title" id="title"></h1>
   <p class="subtitle" id="subtitle"></p>
   <div class="diagram-wrap"><svg id="svg" viewBox="0 0 1200 600" xmlns="http://www.w3.org/2000/svg"></svg></div>
+  <div class="q" id="q"></div>
   <p class="caption" id="caption"></p>
 </div>
 <script>
+window.__chart.ready.then(() => {
 const d = window.__DATA__ || {};
+const { T, R } = window.__chart;
 document.getElementById('title').textContent = d.title || '';
 const subEl = document.getElementById('subtitle');
 subEl.textContent = d.subtitle || '';
@@ -55,16 +77,16 @@ const NS = 'http://www.w3.org/2000/svg';
 const ox = 140, oy = 16, w = 1010, h = 470;
 const cx = ox + w / 2, cy = oy + h / 2;
 
-const displayFont = '"Space Grotesk", "Inter", sans-serif';
-const bodyFont = '"Inter", sans-serif';
+const displayFont = T.fontHead;
+const bodyFont = T.fontSvg;
 
 // Per-quadrant tone: 'good' (cyan), 'bad' (coral), or 'neutral'. Defaults are
 // positional (tr=good, br=bad, everything else neutral) so existing specs render
 // unchanged; any quadrant can override by setting `tone` in its data.
 const TONES = {
-  good:    { fill: '#17242a', label: '#44d8f1' },
-  bad:     { fill: '#241820', label: '#ff8a9e' },
-  neutral: { fill: '#171b27', label: '#bbc9cc' },
+  good:    { fill: T.qGoodFill, label: T.qGoodLabel, body: T.qGoodBody },
+  bad:     { fill: T.qBadFill, label: T.qBadLabel, body: T.qBadBody },
+  neutral: { fill: T.qNeutralFill, label: T.qNeutralLabel, body: T.qNeutralBody },
 };
 function toneKey(key, data) {
   if (data && data.tone && TONES[data.tone]) return data.tone;
@@ -72,6 +94,34 @@ function toneKey(key, data) {
   if (key === 'br') return 'bad';
   return 'neutral';
 }
+
+// ---- Site and narrow layouts: an HTML grid, so cell text wraps and stays at its set size ----
+if (R.layout !== 'classic') {
+  const root = document.getElementById('q');
+  const make = (cls, text) => { const e = document.createElement('div'); e.className = cls; e.textContent = text || ''; return e; };
+  const yAxis = make('q-y');
+  // Reads bottom to top, like the axis: low end, axis name, high end.
+  yAxis.append(make('q-end', yLabel.low), make('q-name', yLabel.title), make('q-end', yLabel.high));
+  const cells = make('q-grid');
+  ['tl', 'tr', 'bl', 'br'].forEach(key => {
+    const data = q[key] || {};
+    const tone = toneKey(key, data);
+    const cell = make('q-cell');
+    cell.style.background = TONES[tone].fill;
+    const name = make('q-label', data.label);
+    name.style.color = TONES[tone].label;
+    const desc = make('q-desc', data.description);
+    desc.style.color = TONES[tone].body;
+    cell.append(name, desc);
+    cells.appendChild(cell);
+  });
+  const xAxis = make('q-x');
+  xAxis.append(make('q-end', xLabel.low), make('q-name', xLabel.title), make('q-end', xLabel.high));
+  root.append(yAxis, cells, make('q-corner'), xAxis);
+  return;
+}
+
+// ---- Classic layout: one SVG, scaled to the frame ----
 const fills = {
   tl: TONES[toneKey('tl', q.tl)].fill,
   tr: TONES[toneKey('tr', q.tr)].fill,
@@ -97,12 +147,12 @@ const outer = document.createElementNS(NS, 'rect');
 outer.setAttribute('x', ox); outer.setAttribute('y', oy);
 outer.setAttribute('width', w); outer.setAttribute('height', h);
 outer.setAttribute('fill', 'none');
-outer.setAttribute('stroke', '#3c494c');
+outer.setAttribute('stroke', T.rule);
 outer.setAttribute('stroke-width', '1.5');
 outer.setAttribute('rx', '8');
 svg.appendChild(outer);
 
-function line(x1, y1, x2, y2, stroke = '#3c494c', width = 1) {
+function line(x1, y1, x2, y2, stroke = T.rule, width = 1) {
   const l = document.createElementNS(NS, 'line');
   l.setAttribute('x1', x1); l.setAttribute('y1', y1);
   l.setAttribute('x2', x2); l.setAttribute('y2', y2);
@@ -116,7 +166,7 @@ const cellW = w / 2, cellH = h / 2;
 // Title + description are centered within each quadrant. The title is larger,
 // with a small vertical gap before the body text; the whole block is centered
 // vertically in the cell.
-function quadLabel(cellLeft, cellTop, data, color) {
+function quadLabel(cellLeft, cellTop, data, color, bodyColor) {
   if (!data) return;
   const cxCell = cellLeft + cellW / 2;
   const titleSize = 48, descSize = 26, descLineH = 34, gap = 20;
@@ -154,7 +204,7 @@ function quadLabel(cellLeft, cellTop, data, color) {
     tDesc.setAttribute('text-anchor', 'middle');
     tDesc.setAttribute('font-family', bodyFont);
     tDesc.setAttribute('font-size', descSize);
-    tDesc.setAttribute('fill', '#dee2f2');
+    tDesc.setAttribute('fill', bodyColor);
     lines.forEach((line, i) => {
       const ts = document.createElementNS(NS, 'tspan');
       ts.setAttribute('x', cxCell);
@@ -165,10 +215,10 @@ function quadLabel(cellLeft, cellTop, data, color) {
     svg.appendChild(tDesc);
   }
 }
-quadLabel(ox, oy, q.tl, TONES[toneKey('tl', q.tl)].label);
-quadLabel(cx, oy, q.tr, TONES[toneKey('tr', q.tr)].label);
-quadLabel(ox, cy, q.bl, TONES[toneKey('bl', q.bl)].label);
-quadLabel(cx, cy, q.br, TONES[toneKey('br', q.br)].label);
+quadLabel(ox, oy, q.tl, TONES[toneKey('tl', q.tl)].label, TONES[toneKey('tl', q.tl)].body);
+quadLabel(cx, oy, q.tr, TONES[toneKey('tr', q.tr)].label, TONES[toneKey('tr', q.tr)].body);
+quadLabel(ox, cy, q.bl, TONES[toneKey('bl', q.bl)].label, TONES[toneKey('bl', q.bl)].body);
+quadLabel(cx, cy, q.br, TONES[toneKey('br', q.br)].label, TONES[toneKey('br', q.br)].body);
 
 function axisText(x, y, text, opts = {}) {
   const t = document.createElementNS(NS, 'text');
@@ -176,18 +226,19 @@ function axisText(x, y, text, opts = {}) {
   t.setAttribute('font-family', opts.display ? displayFont : bodyFont);
   t.setAttribute('font-size', opts.size || '13');
   t.setAttribute('font-weight', opts.weight || '500');
-  t.setAttribute('fill', opts.fill || '#bbc9cc');
+  t.setAttribute('fill', opts.fill || T.dim);
   t.setAttribute('text-anchor', opts.anchor || 'start');
   if (opts.transform) t.setAttribute('transform', opts.transform);
   t.textContent = text;
   svg.appendChild(t);
 }
-axisText(cx, oy + h + 52, xLabel.title || '', { anchor: 'middle', size: '26', weight: '600', fill: '#dee2f2', display: true });
+axisText(cx, oy + h + 52, xLabel.title || '', { anchor: 'middle', size: '26', weight: '600', fill: T.ink, display: true });
 axisText(ox, oy + h + 52, xLabel.low || '', { anchor: 'start', size: '24' });
 axisText(ox + w, oy + h + 52, xLabel.high || '', { anchor: 'end', size: '24' });
-axisText(ox - 68, cy, yLabel.title || '', { anchor: 'middle', size: '26', weight: '600', fill: '#dee2f2', display: true, transform: `rotate(-90 ${ox - 68} ${cy})` });
+axisText(ox - 68, cy, yLabel.title || '', { anchor: 'middle', size: '26', weight: '600', fill: T.ink, display: true, transform: `rotate(-90 ${ox - 68} ${cy})` });
 axisText(ox - 22, oy + 18, yLabel.high || '', { anchor: 'end', size: '24' });
 axisText(ox - 22, oy + h, yLabel.low || '', { anchor: 'end', size: '24' });
+});
 </script>
 </body>
 </html>

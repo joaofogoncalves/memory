@@ -79,9 +79,9 @@ Use when they clarify a concept that words alone make clunky. The existing artic
 - 2x2 matrices for categorization (Pain vs Curiosity)
 - Before/after comparison diagrams (Build vs Buy cost shift)
 - Flow diagrams for processes (Motivation Internalization Pathway)
-- Conceptual illustrations for hero images
+- Photographic hero images (the `/article` skill has the hero guidance; a hero is a photograph of a real scene, not an illustration)
 
-Style: clean, minimal, light backgrounds. Text readable. No decorative flourishes.
+Diagram and chart style: clean and minimal. Text readable. No decorative flourishes. Charts come from `charts/render.mjs`. On the essay page each chart is drawn in the essay's world colors, with its title as text above it; the file that goes to feeds is in the house theme (Riso Ink) with the title baked in. The `/article` skill has the workflow.
 
 ### What to avoid in articles
 

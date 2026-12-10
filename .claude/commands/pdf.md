@@ -1,10 +1,10 @@
 ---
 argument-hint: [job description URL or text] (optional, for tailored CV)
-description: Generate a styled PDF of the CV matching the site's brutalist dark theme
+description: Generate a styled PDF of the CV in the site's house look (Riso Ink)
 allowed-tools: Read, Skill, WebFetch
 ---
 
-Generate a PDF version of the user's CV, styled to match the site's brutalist dark theme. Uses native PDF creation via `document-skills:pdf` — no HTML-to-PDF conversion.
+Generate a PDF version of the user's CV in the house world, Riso Ink: the look of the About page that links to the PDF. `cv/generate.py` is the reference implementation of this design for the generic CV; a tailored CV must look the same. Uses native PDF creation via `document-skills:pdf` — no HTML-to-PDF conversion.
 
 ## Arguments
 
@@ -56,53 +56,62 @@ Invoke the `document-skills:pdf` skill via `Skill("document-skills:pdf")` to cre
 
 Pass the prepared CV content and the complete design specification below. The PDF must be created natively — **no HTML, no browser rendering, no Playwright**.
 
-### Design system — "The Brutalist Compiler" (print edition)
+### Design system — Riso Ink (print edition)
+
+The colors are the house world's roles, `house:` in `config/worlds.yaml`. Read them from that file; the values below are the ones in use on 2026-12-10.
 
 **Page setup:**
 - A4 (210 × 297 mm)
-- Margins: 18mm all sides
-- Background: `#0e131e` (dark navy) — full page fill on every page
+- Margins: 15mm all sides
+- Background: `#e7e9dd` (`ground`), a full page fill on every page
 - Target: 1–2 pages maximum. Dense layout.
-- Force background color on every page (this is critical for the dark theme look)
 
 **Color palette:**
 
 | Token | Hex | Usage |
 |-------|------|-------|
-| Background | `#0e131e` | Page fill |
-| Text | `#dee2f2` | Primary body text |
-| Accent | `#44d8f1` | Name, section titles, section underlines |
-| Muted | `#bbc9cc` | Dates, locations, contact links, skill tags |
-| Outline | `#3c494c` | Subtle separators between experience entries |
-| BRIDGE IN | `#cc0000` | Brand name — always this color, always bold |
+| Ground | `#e7e9dd` | Page fill |
+| Ink | `#141812` | Name, section titles, body text, bullets |
+| Dim | `#454a3e` | Dates, locations, contact links, skills, compact role descriptions |
+| Mustard (`rest`) | `#98802c` | Rules above section titles, the square mark, the offset behind the name. Never text |
+| Line | ink at 20% on the ground (about `#bdbfb4`) | Hairlines between entries |
+
+No blue, teal, cyan, or navy anywhere, except the Tribe AI chip.
+
+**Brand chips.** Every company name below renders as a chip: a filled rectangle with a small corner radius (about 1.6pt), 2.4pt of fill left and right of the name, and the name in Inter SemiBold. Scan all text for these names. Never change a brand color without the owner's consent.
+
+| Name | Fill | Text |
+|------|------|------|
+| BRIDGE IN | `#cc0000` | `#ffffff` |
+| Tribe AI | `#65d9ee` | `#10414e` |
+| Valispace | `#eeaf30` | `#2a1c00` |
+| Altium | `#171719` | `#ffffff` |
 
 **Typography:**
 
-| Element | Font | Size | Weight | Color |
-|---------|------|------|--------|-------|
-| Name | Space Grotesk | 22pt | Bold | `#44d8f1` |
-| Section titles | Space Grotesk | 11pt | Bold | `#44d8f1` |
-| Body text | Inter | 9.5pt | Regular (400) | `#dee2f2` |
-| Company names | Inter | 9.5pt | SemiBold (600) | `#dee2f2` |
-| Dates, locations | JetBrains Mono | 8.5pt | Regular | `#bbc9cc` |
-| Skills, tags | JetBrains Mono | 8.5pt | Regular | `#bbc9cc` |
-| Contact links | JetBrains Mono | 8pt | Regular | `#bbc9cc` |
+| Element | Font | Size | Color |
+|---------|------|------|-------|
+| Name | Archivo SemiExpanded Bold | 25pt | Ink, over a mustard copy offset 1.1pt right and down |
+| Section titles | Archivo SemiExpanded Bold | 10pt, uppercase | Ink |
+| Body text and bullets | Inter Regular | 9pt | Ink |
+| Company names | Inter SemiBold | 9pt | Ink, or a brand chip |
+| Dates, locations | JetBrains Mono | 8pt | Dim |
+| Skills, languages, certifications | JetBrains Mono | 8pt | Dim |
+| Contact links | JetBrains Mono | 7.5pt | Dim |
 
-Font fallbacks (if Google Fonts unavailable): Space Grotesk → Helvetica Bold, Inter → Helvetica, JetBrains Mono → Courier
+The fonts are in `cv/fonts/`. Fallbacks: Archivo → Helvetica Bold, Inter → Helvetica, JetBrains Mono → Courier.
 
-Line height: 1.5 for body text, 1.2 for headings.
+Line height: 1.4 for body text, 1.35 for bullets.
 
 **Layout rules:**
 
-- **Zero border-radius** everywhere (brutalist aesthetic)
-- **Header**: Name left-aligned (large, teal). Contact links right-aligned in mono muted, separated by ` · ` (middots). Include LinkedIn, GitHub, and site URL from `site.yaml`. One line.
-- **Section titles**: UPPERCASE, letter-spacing +0.08em, with a thin (0.5pt) teal (`#44d8f1`) horizontal line underneath spanning content width. 16pt space before each section.
-- **Experience entries**: Company name in Inter SemiBold followed by ` — ` (em-dash) and role in Inter Regular, same line. Date range right-aligned in JetBrains Mono muted. Bullets as compact list below (4pt between bullets). 10pt between entries. Subtle `#3c494c` separator line between entries.
-- **Skills**: Horizontal flow, JetBrains Mono, items separated by ` · ` (middots)
-- **Education**: Same format as experience but more compact
-- **BRIDGE IN** must always be rendered in `#cc0000` with bold/semibold weight — scan all text for this string and apply the color
-- No images, no headshot, no decorative elements — text only
-- No page numbers
+- **Header**: the name, then one line with the title and the location, then the contact links in mono, separated by ` · ` (middots). Include LinkedIn, GitHub, and the site URL from `site.yaml`.
+- **Section titles**: a 1.1pt mustard rule across the content width, then below it a small mustard square and the title in uppercase ink.
+- **Experience entries**: company name (a chip when it is one of the brands) followed by ` — ` (em-dash) and the role in Inter Regular, same line. Date range and location right-aligned in JetBrains Mono, dim. Bullets as a compact list below. A hairline between entries, never before a page break.
+- **Earlier career**: the same header line with dates only, then one description in dim, indented.
+- **Education**: one line in the format of an experience header.
+- **Languages, Top Skills, Certifications**: one block of detail rows under a single mustard rule. Each row has its label at the left in uppercase Archivo and its items at the right in JetBrains Mono, separated by ` · `, with a hairline between rows.
+- No images, no headshot, no page numbers.
 
 **Page break rules:**
 - Never break in the middle of an experience entry (company + role + all bullets stay together)
@@ -112,7 +121,7 @@ Line height: 1.5 for body text, 1.2 for headings.
 ### Output path
 
 - Generic mode: `content/cv_joaofogoncalves.pdf`
-- Tailored mode: `applications/{company-slug}/cv.pdf` (create the directory if missing — see CLAUDE.md "Applications folder structure")
+- Tailored mode: `applications/{company-slug}/cv.pdf` (create the directory if missing — see the `applications/` tree under "Directory Structure" in CLAUDE.md)
 
 ## Step 4: Confirm completion
 

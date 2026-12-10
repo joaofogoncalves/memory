@@ -3,31 +3,29 @@
 <head>
 <meta charset="UTF-8" />
 <title>Bar Chart</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 <style>
-:root {
-  --cyan-500: #44d8f1; --cyan-700: #00bcd4; --cyan-200: #7ee6f5;
-  --lav-500: #bdc2ff; --lav-700: #a8afff;
-  --coral: #ff8a9e; --amber: #e8c87a;
-  --bg: #0e131e; --surface: #0e131e; --surface-1: #1b1f2b;
-  --border: #3c494c; --text: #dee2f2; --text-muted: #bbc9cc;
-  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-display: "Space Grotesk", "Inter", sans-serif;
-}
-html, body { margin: 0; padding: 0; background: var(--bg); font-family: var(--font-sans); color: var(--text); -webkit-font-smoothing: antialiased; }
+/* Colors and fonts come from the theme (charts/theme.js), injected by render.mjs as --t-* variables. */
+html, body { margin: 0; padding: 0; background: var(--t-bg); font-family: var(--t-font-body); color: var(--t-ink); -webkit-font-smoothing: antialiased; }
 #chart-container {
   width: 100vw; min-height: 100vh;
   padding: 56px 72px; box-sizing: border-box;
-  background: var(--bg);
+  background: var(--t-bg);
   display: flex; flex-direction: column; gap: 24px;
 }
-.title { font-family: var(--font-display); font-size: 34px; font-weight: 700; letter-spacing: -0.01em; margin: 0; color: var(--text); }
-.subtitle { font-size: 18px; font-weight: 400; color: var(--text-muted); margin: 0; max-width: 900px; line-height: 1.4; }
+.title { font-family: var(--t-font-title); font-size: 34px; font-weight: var(--t-title-weight); font-stretch: var(--t-title-stretch); text-transform: var(--t-title-case); letter-spacing: -0.01em; margin: 0; color: var(--t-ink); }
+.subtitle { font-size: 18px; font-weight: 400; color: var(--t-dim); margin: 0; max-width: 900px; line-height: 1.4; }
 .chart-wrap { flex: 1; position: relative; min-height: 0; }
-.caption { font-size: 13px; color: var(--text-muted); margin: 0; }
+/* Out of flow, so the responsive canvas cannot push its own wrapper taller. */
+.chart-wrap > canvas { position: absolute; left: 0; top: 0; }
+.caption { font-size: 13px; color: var(--t-dim); margin: 0; }
+
+/* Site and narrow layouts: laid out at display width, no outer padding, fixed plot height. */
+.layout-site #chart-container, .layout-narrow #chart-container { min-height: 0; padding: 0; gap: 0; }
+.layout-site .chart-wrap { flex: none; height: 330px; }
+.layout-narrow .chart-wrap { flex: none; height: 280px; }
+/* In a social frame the renderer sets a target height (--fit-h on #chart-container). */
+.fit.layout-site .chart-wrap, .fit.layout-narrow .chart-wrap { flex: 1 1 0; height: auto; min-height: 0; }
 </style>
 </head>
 <body>
@@ -38,19 +36,66 @@ html, body { margin: 0; padding: 0; background: var(--bg); font-family: var(--fo
   <p class="caption" id="caption"></p>
 </div>
 <script>
+window.__chart.ready.then(() => {
 const data = window.__DATA__ || {};
+const { T, R } = window.__chart;
 document.getElementById('title').textContent = data.title || '';
 document.getElementById('subtitle').textContent = data.subtitle || '';
 document.getElementById('caption').textContent = data.caption || '';
 
-const labels = (data.bars || []).map(b => b.label);
-const values = (data.bars || []).map(b => b.value);
+const fluid = R.layout !== 'classic';
+const bars = data.bars || [];
+const values = bars.map(b => b.value);
 const highlightIdx = data.highlightIndex ?? -1;
 
-const sequence = ['#44d8f1', '#7ee6f5', '#bdc2ff', '#a8afff', '#8891d9'];
-const bgColors = values.map((_, i) => i === highlightIdx ? '#ff8a9e' : sequence[Math.min(i, sequence.length - 1)]);
+// One highlighted bar. The rest follow the theme's sequence (a single `rest` tone in derived themes).
+const sequence = T.barSeq;
+const bgColors = values.map((_, i) => i === highlightIdx ? T.barHl : sequence[Math.min(i, sequence.length - 1)]);
 
-const bodyFont = '"Inter", -apple-system, sans-serif';
+const bodyFont = T.fontBody;
+const labelSize = fluid ? 13 : 15;
+const measure = document.createElement('canvas').getContext('2d');
+measure.font = `500 ${labelSize}px ${bodyFont}`;
+const textWidth = (str) => measure.measureText(str).width;
+
+// At display width a long category label wraps onto several lines instead of overlapping its neighbors.
+// Breaks fall at spaces and after hyphens.
+function wrap(label, maxWidth) {
+  const parts = String(label).split(/(?<=-)|\s+/);
+  const lines = [''];
+  for (const part of parts) {
+    const current = lines[lines.length - 1];
+    const joiner = current && !current.endsWith('-') ? ' ' : '';
+    if (current && textWidth(current + joiner + part) > maxWidth) lines.push(part);
+    else lines[lines.length - 1] = current + joiner + part;
+  }
+  return lines;
+}
+const slot = (R.width - 56) / Math.max(1, bars.length) * 0.9;
+// On a phone, bars turn sideways when their labels cannot sit under them: each label gets its own row.
+const sideways = R.layout === 'narrow' && bars.some(b => wrap(b.label, slot).some(line => textWidth(line) > slot));
+const labels = bars.map(b => !fluid ? b.label : wrap(b.label, sideways ? 118 : slot));
+if (sideways) document.querySelector('.chart-wrap').style.height = (bars.length * 46 + 34) + 'px';
+const fmt = (v) => data.unit === '%' ? v + '%' : String(v);
+
+const categoryAxis = {
+  grid: { display: false, drawBorder: false },
+  border: { display: false },
+  ticks: { color: T.ink, font: { family: bodyFont, size: labelSize, weight: '500' }, maxRotation: 0, autoSkip: false },
+};
+const valueAxis = {
+  beginAtZero: true,
+  suggestedMax: data.yMax ?? undefined,
+  grid: { color: T.grid, drawBorder: false, drawTicks: false },
+  border: { display: false },
+  ticks: {
+    color: T.dim,
+    font: { family: bodyFont, size: fluid ? 12 : 13 },
+    padding: fluid ? 8 : 12,
+    maxTicksLimit: sideways ? 5 : fluid ? 6 : 11,
+    callback: (v) => data.unit === '%' ? v + '%' : v,
+  },
+};
 
 new Chart(document.getElementById('chart'), {
   type: 'bar',
@@ -59,53 +104,36 @@ new Chart(document.getElementById('chart'), {
     datasets: [{
       data: values,
       backgroundColor: bgColors,
-      borderRadius: 4,
+      borderRadius: Number(T.radiusBar),
       borderSkipped: false,
-      barPercentage: 0.72,
+      barPercentage: fluid ? 0.62 : 0.72,
       categoryPercentage: 0.82,
     }],
   },
   options: {
+    indexAxis: sideways ? 'y' : 'x',
     responsive: true, maintainAspectRatio: false, animation: false,
-    layout: { padding: { top: 24, right: 8, bottom: 0, left: 0 } },
+    layout: { padding: sideways ? { top: 0, right: 58, bottom: 0, left: 0 } : { top: 24, right: fluid ? 2 : 8, bottom: 0, left: 0 } },
     plugins: { legend: { display: false }, tooltip: { enabled: false } },
-    scales: {
-      x: {
-        grid: { display: false, drawBorder: false },
-        border: { display: false },
-        ticks: { color: '#dee2f2', font: { family: bodyFont, size: 15, weight: '500' }, maxRotation: 0, autoSkip: false },
-      },
-      y: {
-        beginAtZero: true,
-        suggestedMax: data.yMax ?? undefined,
-        grid: { color: 'rgba(134, 147, 150, 0.18)', drawBorder: false, drawTicks: false },
-        border: { display: false },
-        ticks: {
-          color: '#bbc9cc',
-          font: { family: bodyFont, size: 13 },
-          padding: 12,
-          callback: (v) => data.unit === '%' ? v + '%' : v,
-        },
-      },
-    },
+    scales: sideways ? { x: valueAxis, y: categoryAxis } : { x: categoryAxis, y: valueAxis },
   },
   plugins: [{
     id: 'valueLabels',
     afterDatasetsDraw(chart) {
       const { ctx } = chart;
       ctx.save();
-      ctx.fillStyle = '#dee2f2';
-      ctx.font = '600 15px ' + bodyFont;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'bottom';
+      ctx.fillStyle = T.ink;
+      ctx.font = `600 ${fluid ? 14 : 15}px ` + bodyFont;
+      ctx.textAlign = sideways ? 'left' : 'center';
+      ctx.textBaseline = sideways ? 'middle' : 'bottom';
       chart.getDatasetMeta(0).data.forEach((bar, i) => {
-        const v = values[i];
-        const label = data.unit === '%' ? v + '%' : String(v);
-        ctx.fillText(label, bar.x, bar.y - 8);
+        if (sideways) ctx.fillText(fmt(values[i]), bar.x + 6, bar.y + 1);
+        else ctx.fillText(fmt(values[i]), bar.x, bar.y - (fluid ? 6 : 8));
       });
       ctx.restore();
     }
   }],
+});
 });
 </script>
 </body>

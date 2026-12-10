@@ -3,32 +3,35 @@
 <head>
 <meta charset="UTF-8" />
 <title>Line Chart</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 <style>
-:root {
-  --cyan-500: #44d8f1; --lav-500: #bdc2ff; --coral: #ff8a9e;
-  --bg: #0e131e; --border: #3c494c;
-  --text: #dee2f2; --text-muted: #bbc9cc;
-  --font-sans: "Inter", -apple-system, sans-serif;
-  --font-display: "Space Grotesk", "Inter", sans-serif;
-}
-html, body { margin: 0; padding: 0; background: var(--bg); font-family: var(--font-sans); color: var(--text); -webkit-font-smoothing: antialiased; }
+/* Colors and fonts come from the theme (charts/theme.js), injected by render.mjs as --t-* variables. */
+html, body { margin: 0; padding: 0; background: var(--t-bg); font-family: var(--t-font-body); color: var(--t-ink); -webkit-font-smoothing: antialiased; }
 #chart-container {
   width: 100vw; min-height: 100vh;
   padding: 56px 72px; box-sizing: border-box;
-  background: var(--bg);
+  background: var(--t-bg);
   display: flex; flex-direction: column; gap: 24px;
 }
-.title { font-family: var(--font-display); font-size: 34px; font-weight: 700; letter-spacing: -0.01em; margin: 0; }
-.subtitle { font-size: 18px; font-weight: 400; color: var(--text-muted); margin: 0; max-width: 900px; line-height: 1.4; }
+.title { font-family: var(--t-font-title); font-size: 34px; font-weight: var(--t-title-weight); font-stretch: var(--t-title-stretch); text-transform: var(--t-title-case); letter-spacing: -0.01em; margin: 0; }
+.subtitle { font-size: 18px; font-weight: 400; color: var(--t-dim); margin: 0; max-width: 900px; line-height: 1.4; }
 .legend { display: flex; flex-wrap: wrap; gap: 20px; }
-.legend-item { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--text); font-weight: 500; }
+.legend-item { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--t-ink); font-weight: 500; }
 .swatch { width: 14px; height: 14px; border-radius: 3px; }
 .chart-wrap { flex: 1; position: relative; min-height: 0; }
-.caption { font-size: 13px; color: var(--text-muted); margin: 0; }
+/* Out of flow, so the responsive canvas cannot push its own wrapper taller. */
+.chart-wrap > canvas { position: absolute; left: 0; top: 0; }
+.caption { font-size: 13px; color: var(--t-dim); margin: 0; }
+
+/* Site and narrow layouts: laid out at display width, no outer padding, fixed plot height. */
+.layout-site #chart-container, .layout-narrow #chart-container { min-height: 0; padding: 0; gap: 10px; }
+.layout-site .legend, .layout-narrow .legend { gap: 6px 18px; }
+.layout-site .legend-item, .layout-narrow .legend-item { font-size: 13.5px; }
+.layout-site .swatch, .layout-narrow .swatch { width: 18px; height: 4px; border-radius: 2px; }
+.layout-site .chart-wrap { flex: none; height: 340px; }
+.layout-narrow .chart-wrap { flex: none; height: 250px; }
+/* In a social frame the renderer sets a target height (--fit-h on #chart-container). */
+.fit.layout-site .chart-wrap, .fit.layout-narrow .chart-wrap { flex: 1 1 0; height: auto; min-height: 0; }
 </style>
 </head>
 <body>
@@ -40,31 +43,43 @@ html, body { margin: 0; padding: 0; background: var(--bg); font-family: var(--fo
   <p class="caption" id="caption"></p>
 </div>
 <script>
+window.__chart.ready.then(() => {
 const data = window.__DATA__ || {};
+const { T, R } = window.__chart;
 document.getElementById('title').textContent = data.title || '';
 document.getElementById('subtitle').textContent = data.subtitle || '';
 document.getElementById('caption').textContent = data.caption || '';
 
-const bodyFont = '"Inter", sans-serif';
-const palette = ['#44d8f1', '#bdc2ff', '#ff8a9e', '#e8c87a', '#a6e88e', '#c4a0f5'];
-const series = (data.series || []).map((s, i) => ({
-  label: s.label,
-  data: s.values,
-  borderColor: s.color || palette[i % palette.length],
-  backgroundColor: s.color || palette[i % palette.length],
-  tension: 0.28,
-  borderWidth: 2.5,
-  pointRadius: 3,
-  pointHoverRadius: 4,
-  pointBackgroundColor: s.color || palette[i % palette.length],
-  fill: false,
-}));
+const fluid = R.layout !== 'classic';
+const bodyFont = T.fontSvg;
+const palette = T.linePalette;
+const series = (data.series || []).map((s, i) => {
+  const color = s.color || palette[i % palette.length];
+  // In derived themes the highlighted series is also the heaviest line, so color is not the only cue.
+  const strong = T.treatment === 'modern' && color === T.accent;
+  return {
+    label: s.label,
+    data: s.values,
+    borderColor: color,
+    backgroundColor: color,
+    tension: 0.28,
+    borderWidth: strong ? 3.5 : 2.5,
+    pointRadius: strong ? 4 : 3,
+    pointHoverRadius: 4,
+    pointBackgroundColor: color,
+    fill: false,
+  };
+});
 
 const legendEl = document.getElementById('legend');
 series.forEach(s => {
   const item = document.createElement('div');
   item.className = 'legend-item';
-  item.innerHTML = `<span class="swatch" style="background:${s.borderColor}"></span>${s.label}`;
+  const sw = document.createElement('span');
+  sw.className = 'swatch';
+  sw.style.background = s.borderColor;
+  item.appendChild(sw);
+  item.appendChild(document.createTextNode(s.label));
   legendEl.appendChild(item);
 });
 
@@ -79,21 +94,23 @@ new Chart(document.getElementById('chart'), {
       x: {
         grid: { display: false, drawBorder: false },
         border: { display: false },
-        ticks: { color: '#bbc9cc', font: { family: bodyFont, size: 13 } },
+        ticks: { color: T.dim, font: { family: bodyFont, size: fluid ? 12 : 13 }, maxRotation: 0 },
       },
       y: {
         beginAtZero: data.beginAtZero ?? true,
-        grid: { color: 'rgba(134, 147, 150, 0.18)', drawBorder: false, drawTicks: false },
+        grid: { color: T.grid, drawBorder: false, drawTicks: false },
         border: { display: false },
         ticks: {
-          color: '#bbc9cc',
-          font: { family: bodyFont, size: 13 },
-          padding: 12,
+          color: T.dim,
+          font: { family: bodyFont, size: fluid ? 12 : 13 },
+          padding: fluid ? 8 : 12,
+          maxTicksLimit: fluid ? 7 : 11,
           callback: (v) => data.unit === '%' ? v + '%' : v,
         },
       },
     },
   },
+});
 });
 </script>
 </body>

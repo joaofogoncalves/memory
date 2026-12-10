@@ -127,7 +127,7 @@ LinkedIn rewards: a concrete first line (shown above "see more"), intentional pa
 - **Link placement (decided 2026-11-02):** the LinkedIn A/B test (6 posts from 2026-10-26, first comment vs end of body) is finished. The source link goes at the end of the body; set `link_placement: end-of-body` on every post. See `style/growth.md`.
 - **Carousel for several sources:** when the post has two or more sources, the LinkedIn visual is a carousel with one screenshot per source.
 - **Native video for robotics and physical AI:** when a source clip exists, attach it natively with credit instead of a screenshot.
-- **Multiple sources:** when the post cites more than one source, post each source as its own comment, one URL per comment, in the order the post mentions them. Give each an optional one-line framing that names what it is (e.g. "The Nature Communications paper:"). Don't bundle several URLs into one comment.
+- **Multiple sources:** when the post cites more than one source, list them at the end of the body under a `Sources:` line, one URL per line, in the order the post mentions them. No source goes in a comment.
 
 ### X variant
 
@@ -207,7 +207,19 @@ For a sequence, briefly sketch what each slot carries (e.g. "slide 1: the claim;
 
 **Always include a chart spec as one of the 3 visual options in Step 6** — never offer 3 AI image prompts. Charts render as crisp, on-brand visuals via the `charts/` module and consistently outperform generic AI illustrations for posts with any structural argument.
 
-Available chart templates (see `charts/README.md`): `bar`, `stat-compare`, `quadrant`, `line`, `feature-compare`, `grid-diff`, `flow` (horizontal or vertical), `timeline`, `article-card`, `quote-card`, `quote-classic`.
+**Chart theme:** every chart and card for a post renders in the house theme, `--theme house`. It is Riso Ink, the look of the post pages: grey-green stock, near-black ink, a solid ink highlight, and mustard as the only second color. The renderer's default is still `legacy-navy` (the old dark navy and teal), so always pass `--theme house`. Never restyle a chart by hand, and never put hex colors in a spec.
+
+**Chart size:** a post chart is a social export. Pass a `--size` preset, which is an exact frame with the spec's title, subtitle, source line, and the signature baked in. That file is the published image: it goes to LinkedIn, X, and the Substack Note, and it is the post's Open Graph image. The post page shows a themed copy without the baked-in title (see "Site variant" in Step 6).
+
+| `--size` | Frame | Use it for |
+|---|---|---|
+| `social-wide` | 1600×900 | The default. One file that reads well on X, in a Substack Note, in a link preview, and on LinkedIn. |
+| `social-square` | 1200×1200 | Every slot of a LinkedIn carousel. Also a single chart that is square by nature (a quadrant, a two-by-two grid of cards or radar panels) when LinkedIn is the surface that matters most. |
+| `social-portrait` | 1080×1350 | A chart with many rows (a long `bar` or `stacked-bar`, a tall `flow`), or any chart for which the renderer prints `this chart is dense for a 1600x900 frame`. |
+
+A post has one published file per slot, and every surface gets that file. If one network needs another shape, render the extra export to `charts/out/` (git-ignored) and name it on that variant's attach line. Don't add a second copy to `media/`: the post page shows every image in that folder.
+
+Available chart templates (see `charts/README.md` for each data shape): `bar`, `stacked-bar`, `stat-compare`, `quadrant`, `line`, `radar`, `cards`, `feature-compare`, `grid-diff`, `flow` (horizontal or vertical), `timeline`, `article-card`, `quote-card`, `quote-classic`.
 
 The chart should fit the post's actual argument. Some natural pairings:
 - Single number / ranking → `bar`
@@ -217,14 +229,17 @@ The chart should fit the post's actual argument. Some natural pairings:
 - Old vs. new with overlap → `grid-diff`
 - Process / pipeline / sequence → `flow`
 - Trend over time → `line`
+- Parts of a whole across categories → `stacked-bar`
+- Several things scored on the same axes → `radar`
+- The named parts of a framework → `cards`
 - Events on a time axis → `timeline`
-- Article-promo post (pointing readers to a published article) → `article-card` (hero + title + subtitle + auto logo/URL — replaces Substack's auto-card so the canonical visual lives in the repo). Pass the hero via `--asset hero=<path-to-article-hero>`.
-- Internet / personal quote (yours or someone else's tweet/post) when no clean source screenshot is available → `quote-card` (X-style avatar + name + @handle header above the quote). Pass the avatar via `--asset avatar=<path>` (defaults to `web/img/headshot.jpg` for your own quotes).
-- Famous / editorial quote (historical, classic literature, Stanford-commencement-style) → `quote-classic` (big curly-quote glyph, attribution with thin rule, optional source line). No avatar.
+- Article-promo post (pointing readers to a published article) → `article-card`. In the house theme the title, the italic subtitle, and the logo and URL sit on the stock color, and the hero sits beside them in a plate (above them in a square or portrait frame), so no text lies on the photo. It replaces Substack's auto-card, so the canonical visual lives in the repo. Pass the hero via `--asset hero=<path-to-article-hero>`. The renderer only reads the hero. Never crop, re-encode, or replace the article's hero file: it is in use on social networks. If the essay has a chart that carries its argument, that chart is the other good promo visual: see "A chart from one of your essays" in Step 6.
+- Internet / personal quote (yours or someone else's tweet/post) when no clean source screenshot is available → `quote-card` (the quote in the display face under a large mustard quote mark, with the name and `@handle` under a rule). The avatar shows only when you pass `--asset avatar=<path>`; use `web/img/headshot.jpg` for your own quotes.
+- Famous / editorial quote (historical, classic literature, Stanford-commencement-style) → `quote-classic` (the same frame with the quote in the italic serif, and the name and an optional source line under the rule). No avatar.
 
 **If no existing template fits the argument,** add a new template to `charts/` rather than dropping the chart option. Use AskUserQuestion to confirm: "Add a new `<name>` template to `charts/`" vs. "Use a different existing template." Include a one-paragraph sketch of the proposed template (data shape + visual layout) so the user can decide.
 
-For a chart spec, produce the JSON payload inline in the conversation alongside the other two image prompts so the user sees all three options together. If the user picks the chart, render it via the `charts/` module before saving.
+For a chart spec, produce the JSON payload inline in the conversation alongside the other two image prompts so the user sees all three options together, and say which `--size` you plan to use. The payload always includes the `template` key. If the user picks the chart, render it via the `charts/` module before saving (see "Chart rendering" in Step 6).
 
 ## Step 6: Generate image prompts (or chart spec)
 
@@ -238,8 +253,10 @@ Produce **3 image prompts** as alternatives for one slot — user picks one. If 
 
 Each prompt should target a **different image type** from the taste profile:
 1. **Screenshot or evidence-based visual** — if the source material came from a URL (especially a tweet, LinkedIn post, or article), the FIRST option should be a **screenshot suggestion** instead of a generation prompt. Describe exactly what to screenshot (the tweet, the article headline, the key quote), specify dark mode if it's a Twitter/X screenshot, note whether to crop to a specific section or capture full-width. If the source isn't screenshot-worthy, replace this with a third generation prompt. If the post has two or more sources, make this option a **source carousel** instead: one screenshot per source, listed slot by slot with what to capture for each. If the user picks it, switch to sequence mode and save the screenshots as `image-1.webp` through `image-N.webp` in the order the post mentions the sources.
-2. **Diagram or infographic** — visualize a framework, comparison, or data point from the post. Dark background preferred, deep blues/teals, readable text labels.
-3. **AI-generated conceptual illustration** — for the abstract concept in the post. Non-threatening, stylized. Dark palette. No split-layout banners, no floating 3D icons, no bright pastels.
+2. **Diagram or infographic** — visualize a framework, comparison, or data point from the post. If a renderer template can draw it, it is the chart option, not this one: a rendered chart has correct text, the house colors, and a themed copy on the site, and an AI-drawn diagram has none of those. Prompt a diagram only for a shape no template draws. Brief it in Riso Ink, so it sits on the post page and next to the house charts in a feed: a flat, light grey-green paper ground (`#e7e9dd`), near-black ink (`#141812`) for every line, shape, and label, and mustard (`#98802c`) for one or two marks. No other color, no dark panel, no gradients, and no blue, teal, cyan, or navy. Keep labels few and large, because image models misspell text.
+3. **AI-generated conceptual illustration** — for the abstract concept in the post. A photograph-style image of a present-day scene or object, not a stylized graphic. Light or dark is free, because the post page frames every image on a card. Ask for a warm or neutral grade with no blue, teal, or cyan cast, and no navy "technology" background. Nothing antique, vintage, or steampunk. No text in the image, no split-layout banners, no floating 3D icons, no bright pastels.
+
+`style/taste.md` still describes what past post images looked like. Where it names navy and teal for your own diagrams, this section wins.
 
 #### Show prompts and iterate
 
@@ -271,16 +288,79 @@ If revising, regenerate only the named slot(s), re-output the full sequence, and
 
 ### Chart rendering
 
-When rendering a chart (single-image mode or as one slot of a sequence), save the spec next to the post under the post's `media/` folder and render to `.webp`:
+When rendering a chart (single-image mode or as one slot of a sequence), save the spec in the post's `media/` folder and render the published image from it, in the house theme at a social size. The spec and its output share one base name. The chart that fills slot N is `image-N.webp`, so its spec is `image-N.json`. Settle the post directory first (Step 7, items 1 to 3), because the files and the map entry below use its name:
 
 ```bash
-node charts/render.mjs --template <name> \
-  --data content/posts/YYYY/MM/DD-slug/media/<name>.json \
-  --output content/posts/YYYY/MM/DD-slug/media/<name>.webp \
-  --width <w> --height <h>
+node charts/render.mjs \
+  --data content/posts/YYYY/MM/DD-slug/media/image-N.json \
+  --output content/posts/YYYY/MM/DD-slug/media/image-N.webp \
+  --theme house --size social-wide
 ```
 
-LinkedIn crops to ~1:1 in feed. For square-favorable charts use `--width 1200 --height 1200`; for wide editorial charts use the defaults from `charts/README.md`.
+Run it from the repo root. Swap `social-wide` for `social-square` or `social-portrait` by the table in Step 5. Don't pass `--width`, `--height`, or `--scale` with a size preset: an explicit value replaces the preset's frame. A render takes about 5 seconds and needs network access for the fonts.
+
+Rules for the spec:
+
+- It always includes the `template` key. The command above reads the template from it, and a chart can only be re-rendered later if its spec is findable and names its template.
+- `title`, `subtitle`, and `caption` or `source` are what a reader sees: the social file has them baked in, and the post page sets them as text around the chart. Write the title as the chart's claim and put where the numbers come from in `source`.
+- No hex colors. Where a spec takes a color, name a role (`accent`, `rest`, `rest2`, `ink`, `dim`) or leave it out and let the theme pick. One highlighted item per chart.
+- Add an `alt` key: one sentence on what the chart shows and what it means. The post page uses it when the post has no `media_descriptions` entry for the image.
+
+Read the rendered file before you show it to the user. If the renderer prints `this chart is dense for a 1600x900 frame`, render it again at a taller preset.
+
+Cards use the same theme and sizes. They need `--template` only if the spec has no `template` key, but passing it does no harm:
+
+```bash
+# Article promo card. The hero is only read.
+node charts/render.mjs --template article-card \
+  --data content/posts/YYYY/MM/DD-slug/media/image-N.json \
+  --asset hero=content/articles/YYYY/MM/DD-article-slug/media/hero.jpg \
+  --output content/posts/YYYY/MM/DD-slug/media/image-N.webp \
+  --theme house --size social-wide
+
+# Quote card. Leave out --asset for a card with no avatar.
+node charts/render.mjs --template quote-card \
+  --data content/posts/YYYY/MM/DD-slug/media/image-N.json \
+  --asset avatar=web/img/headshot.jpg \
+  --output content/posts/YYYY/MM/DD-slug/media/image-N.webp \
+  --theme house --size social-wide
+```
+
+#### Site variant (charts only)
+
+The published file is never changed after it is posted. The post page and the Posts list show a themed copy instead, rendered into `media/site/` by `web/charts.py`: the same chart in the house theme, laid out at the width the page shows it, with no title or signature in the image. The page sets the title, subtitle, and source line as text, and adds a data table for `bar`, `line`, `stacked-bar`, `radar`, and `stat-compare`.
+
+A post chart gets a site variant only when `charts/spec-map.yaml` lists it. For posts, a spec with the same base name is not enough (it is for articles). After the published file is rendered:
+
+1. Add one line under `posts:` in `charts/spec-map.yaml`, in date order with the other entries, and change nothing else in the file. The key is the post directory below `content/posts/` plus the image file name:
+
+   ```yaml
+     YYYY/MM/DD-slug/image-N.webp: {spec: image-N.json}
+   ```
+
+2. Render the variants for this post:
+
+   ```bash
+   uv run python web/charts.py --only DD-slug
+   ```
+
+   It writes `media/site/image-N.<hash>.webp` and `media/site/image-N.<hash>.n.webp` (the phone layout; a `timeline` has none and scrolls sideways).
+3. Confirm: `uv run python web/charts.py --check` must print `All chart variants are current.` and list nothing as stale.
+
+Cards (`article-card`, `quote-card`, `quote-classic`) get no site variant and no entry in the map. The post page shows the published card as it is.
+
+If the spec changes after this, render the published file again only if the post has not gone out yet, then run `uv run python web/charts.py` again: a changed spec makes the variants stale, and the build then shows the published image with a warning.
+
+#### A chart from one of your essays
+
+When a post reuses a chart from an essay (the usual visual for an article-promo post), don't render a new one. Copy the essay's published file into the post's `media/` folder byte for byte (`cp`, same file name), and point the map at the essay's spec by its path from the repo root:
+
+```yaml
+  YYYY/MM/DD-slug/<name>.webp:
+    spec: content/articles/YYYY/MM/DD-article-slug/media/<name>.json
+```
+
+Then run `uv run python web/charts.py --only DD-slug` and the `--check` as above. The post page shows the chart in the house theme, and the essay keeps its own world.
 
 ### Prompt format
 
@@ -296,15 +376,22 @@ End each prompt with a **specs line** in this format:
 
 ### Image dimensions
 
-Posts appear on both LinkedIn and the personal website. Use these defaults:
+Posts appear on LinkedIn, X, Substack Notes, and the personal website. Use these defaults for images the renderer does not make (rendered charts and cards take their size from `--size`):
 
 | Image type | Dimensions | Ratio | Format | Notes |
 |-----------|-----------|-------|--------|-------|
-| **AI illustrations** | **1440×900px** | 16:10 | PNG or JPG | Works on both LinkedIn (landscape) and the website (2x retina at 720px, crops cleanly for all thumbnail contexts: spotlight 16:10, list cards 300×175, card thumbs 140×100) |
-| **Diagrams/infographics** | **1200×1200px** | 1:1 | PNG | Sharp text, no compression artifacts. Square works on LinkedIn and website. |
+| **AI illustrations** | **1440×900px** | 16:10 | PNG or JPG | Landscape works on every network, and the Posts list crops it only slightly. |
+| **Diagrams/infographics** | **1200×1200px** | 1:1 | PNG | Sharp text, no compression artifacts. The Posts list cuts the top and bottom of a square, so keep the point of the diagram in its middle band. |
 | **Screenshots** | native resolution, crop to content | — | PNG | Lossless |
 
-**Important**: Keep the main subject **centered with breathing room** — the website crops images via `object-fit: cover` at different ratios depending on context (homepage spotlight, post list thumbnails, card grids).
+How the site shows a post image:
+
+- **Post page:** the whole image, uncropped, in a frame beside the text, with a link to the full-size file. With three or more images, the first is whole and the rest are 4:3 tiles cropped with `object-fit: cover` (unless one of them is a chart).
+- **Posts list and topic pages:** the first image as a 16:9 thumbnail, cropped with `object-fit: cover`, about 290 px wide on a desktop. The newest post leads the Posts list with its image near its own shape (between 1.2:1 and 2.8:1). A chart with a site variant shows that variant here.
+- **Homepage:** the latest posts as text only.
+- **Open Graph:** the first image file, whole.
+
+**Important**: Keep the main subject **centered with breathing room**, because the list thumbnail cuts a square or portrait image to 16:9.
 
 For a sequence, pick a dimension per slot and keep it consistent across the sequence unless the argument demands otherwise — a LinkedIn carousel with mixed aspect ratios reads as sloppy. Default to 1200×1200 square for carousels (LinkedIn renders all carousel images at the same crop).
 
@@ -346,7 +433,7 @@ post_hour: ""        # Europe/Lisbon hour of the LinkedIn post, filled in after 
 **Hashtags:** #Tag1 #Tag2
 ```
 
-**For sequence posts (2+ images):** append a `## Media` section after the hashtags line with one markdown reference per image, in sequence order. This matches the scraper's existing convention and makes all images render stacked on the individual post page.
+**For sequence posts (2+ images):** append a `## Media` section after the hashtags line with one markdown reference per image, in sequence order. This matches the scraper's existing convention. The post page does not read it: it shows every image file in `media/`, in file-name order, so name the files in the order they should appear.
 
 ```markdown
 **Hashtags:** #Tag1 #Tag2
@@ -362,7 +449,7 @@ post_hour: ""        # Europe/Lisbon hour of the LinkedIn post, filled in after 
 ![image-3.webp](media/image-3.webp)
 ```
 
-Single-image posts don't need the `## Media` section — the builder picks up `media[0]` as the card thumbnail and OG image automatically, and the individual post page reads fine without an inline hero.
+Single-image posts don't need the `## Media` section: the builder picks up the first image in `media/` as the list thumbnail and the Open Graph image, and shows it beside the text on the post page.
 
 Notes:
 - `authored: true` distinguishes this from scraped posts. The scraper will respect this flag and only update engagement counts, never overwrite the body.
@@ -383,23 +470,16 @@ The source URL goes on the last line of the body (`link_placement: end-of-body`,
 
 ---
 
-[LinkedIn variant body, exactly as approved — no external URLs]
+[LinkedIn variant body, exactly as approved]
+
+[optional one-line framing, such as "Source:" or "Full piece:"]
+[external URL]
 
 [0 to 2 hashtags, or none]
 
 ---
 
 **Attach image:** media/image-1.webp
-
----
-
-**First comment (posted right after the main post goes live):**
-[optional one-line framing]
-[external URL]
-
-Omit this block if the post has no external URL.
-
-For multiple sources, repeat the block once per source (**First comment**, **Second comment**, ...), one URL each, in the order the post mentions them.
 
 ---
 
@@ -417,7 +497,7 @@ For multiple sources, repeat the block once per source (**First comment**, **Sec
 LinkedIn renders 2+ images as a swipeable carousel. Order matters — image-1 is the feed thumbnail, and readers swipe left in sequence.
 ```
 
-If the post has no image, omit the attach block entirely.
+If the post has no image, omit the attach block entirely. If the post has no external URL, omit the framing and URL lines. For multiple sources, write `Sources:` and then one URL per line, in the order the post mentions them.
 
 ### 7c. `x-thread.md` — X paste-ready variant
 
@@ -525,7 +605,16 @@ If the user skipped images, omit this file entirely.
 
 ### 7f. Chart specs (if a chart was chosen)
 
-Chart JSON spec and rendered `.webp` go in the post's `media/` subdirectory (already created when rendering in Step 6).
+Chart JSON spec and rendered `.webp` go in the post's `media/` subdirectory (already created when rendering in Step 6), with one base name (`image-N.json` next to `image-N.webp`) and the `template` key in the spec.
+
+For a chart (not a card), three more things exist after Step 6, and all of them are committed with the post: the line under `posts:` in `charts/spec-map.yaml`, and the two site variants in `media/site/`. Check before you finish:
+
+```bash
+uv run python web/charts.py --check
+git status --short content/posts/YYYY/MM/DD-slug charts/spec-map.yaml
+```
+
+The check must print `All chart variants are current.` If it lists the post as stale, run `uv run python web/charts.py --only DD-slug`.
 
 ## Step 8: Confirm completion
 
@@ -535,6 +624,7 @@ Tell the user:
 - **X variant:** `content/posts/YYYY/MM/DD-slug/x-thread.md`: João pastes it into X by hand
 - **Substack Note variant:** `content/posts/YYYY/MM/DD-slug/substack-note.md` — paste into substack.com/notes
 - If image prompts: `image-prompts.md` in the same directory. Generate each image and save to `media/` as `image-1.webp` (single-image posts) or `image-1.webp` through `image-N.webp` in sequence order (multi-image posts).
+- If a chart was rendered: the published file (`media/image-N.webp`, house theme, with the size you used), its spec, the new line in `charts/spec-map.yaml`, and the site variants in `media/site/`. Say that the published file is the one to upload everywhere and that it must not change after posting.
 - Remind: "After posting on each surface, fill in `post_url:`, `x_url:`, and `substack_note_url:` in `post.md` frontmatter."
 - Remind: "To publish the site post: `bash scripts/pipeline.sh --skip-scrape`"
 - Remind: "Later runs of the scraper will pick up engagement counts (reactions, comments) from LinkedIn and merge them into this post automatically — no duplicate will be created because `authored: true` is set."

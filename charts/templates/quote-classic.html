@@ -3,18 +3,16 @@
 <head>
 <meta charset="UTF-8" />
 <title>Quote Card — Classic</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
+/* Colors and fonts come from the theme (charts/theme.js), injected by render.mjs as --t-* variables. */
 :root {
-  --cyan-500: #44d8f1;
-  --bg: #0e131e;
-  --text: #f4f7fc;
-  --text-muted: #bbc9cc;
-  --text-faint: #869396;
-  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-display: "Space Grotesk", "Inter", sans-serif;
+  --cyan-500: var(--t-accent-text);
+  --bg: var(--t-bg);
+  --text: var(--t-quote-ink);
+  --text-muted: var(--t-dim);
+  --text-faint: var(--t-faint);
+  --font-sans: var(--t-font-body);
+  --font-display: var(--t-font-title);
 }
 html, body {
   margin: 0; padding: 0; background: var(--bg);
@@ -26,8 +24,8 @@ html, body {
   width: 100vw; height: 100vh;
   overflow: hidden;
   background:
-    radial-gradient(1200px 800px at 18% 22%, rgba(68,216,241,0.10) 0%, rgba(68,216,241,0) 60%),
-    radial-gradient(900px 600px at 88% 88%, rgba(189,194,255,0.06) 0%, rgba(189,194,255,0) 60%),
+    radial-gradient(1200px 800px at 18% 22%, rgba(var(--t-glow-a),0.10) 0%, rgba(var(--t-glow-a),0) 60%),
+    radial-gradient(900px 600px at 88% 88%, rgba(var(--t-glow-b),0.06) 0%, rgba(var(--t-glow-b),0) 60%),
     var(--bg);
   display: grid;
   grid-template-rows: 1fr;
@@ -80,6 +78,32 @@ html, body {
   font-size: 29px; font-weight: 400; color: var(--text-faint);
   margin-left: 12px;
 }
+.sig-slot { display: none; }
+
+/* Derived themes (the house theme and worlds): flat ground, one large mark in the second
+   color, the quote in the italic serif, and the source under a full-width rule. */
+.modern #chart-container { background: var(--t-bg); display: flex; flex-direction: column; align-items: stretch; padding: 68px 88px 52px; }
+.modern.tall #chart-container { padding: 64px 68px 48px; }
+.modern .frame { flex: 1; min-height: 0; max-width: none; gap: 0; }
+.modern .glyph-open {
+  flex: none; height: 118px; margin: 0 0 0 -10px; overflow: hidden; opacity: 1;
+  font-family: var(--t-font-title); font-weight: 900; font-stretch: 125%; font-size: 300px; line-height: 0.86;
+  color: var(--t-rest);
+}
+.modern .glyph-close { display: none; }
+.modern .quote {
+  margin: auto 0; padding: 16px 0 30px;
+  font-family: var(--t-font-serif); font-style: italic; font-weight: 400;
+  font-size: var(--fs, 104px); line-height: 1; letter-spacing: -0.022em; color: var(--t-ink);
+}
+.modern .attribution {
+  flex: none; margin: 0; padding-top: 26px; border-top: 5px solid var(--t-ink);
+  align-items: center; gap: 18px; color: var(--t-ink);
+  font-family: var(--t-font-head); font-stretch: var(--t-head-stretch); font-size: 32px; font-weight: 700; letter-spacing: -0.02em;
+}
+.modern .attribution::before { display: none; }
+.modern .attribution-source { margin-left: 0; font-family: var(--t-font-body); font-stretch: normal; font-size: 26px; font-weight: 400; letter-spacing: 0; color: var(--t-dim); }
+.modern .sig-slot { display: flex; align-items: center; margin-left: auto; }
 </style>
 </head>
 <body>
@@ -91,11 +115,15 @@ html, body {
     <p class="attribution">
       <span id="attributionName"></span>
       <span class="attribution-source" id="attributionSource"></span>
+      <span class="sig-slot" id="sigSlot" data-sig-slot></span>
     </p>
   </div>
 </div>
 <script>
+window.__chart.ready.then(() => {
 const d = window.__DATA__ || {};
+const { T, R } = window.__chart;
+const modern = T.treatment === 'modern';
 
 const quote = d.quote || '';
 const quoteEl = document.getElementById('quote');
@@ -104,6 +132,28 @@ const quoteEl = document.getElementById('quote');
 const stripped = quote.replace(/^["“”]+\s*/, '').replace(/\s*["“”]+$/, '');
 quoteEl.textContent = stripped;
 
+const name = d.name || d.attribution || d.author || '';
+const source = d.source || '';
+document.getElementById('attributionName').textContent = name;
+document.getElementById('attributionSource').textContent = source;
+
+if (modern) {
+  const root = document.documentElement;
+  const box = document.getElementById('chart-container');
+  const tall = R.height / R.width > 0.8;
+  root.classList.toggle('tall', tall);
+  const slot = document.getElementById('sigSlot');
+  if (R.signature) slot.style.minHeight = `${44 * R.sigScale}px`; else slot.style.display = 'none';
+  if (!name && !source && !R.signature) document.querySelector('.attribution').style.display = 'none';
+  // Start from a size that suits the length, then step down until the card holds the quote.
+  const n = stripped.length;
+  let size = Math.round((n <= 60 ? 168 : n <= 100 ? 138 : n <= 150 ? 116 : n <= 220 ? 96 : n <= 320 ? 78 : 62) * (tall ? 0.94 : 1));
+  const fits = () => box.scrollHeight <= box.clientHeight + 1 && quoteEl.scrollWidth <= quoteEl.clientWidth + 1;
+  root.style.setProperty('--fs', size + 'px');
+  while (size > 40 && !fits()) { size -= 2; root.style.setProperty('--fs', size + 'px'); }
+  return;
+}
+
 const len = quote.length;
 if (len <= 80)        quoteEl.classList.add('size-xl');
 else if (len <= 140)  quoteEl.classList.add('size-l');
@@ -111,14 +161,10 @@ else if (len <= 220)  quoteEl.classList.add('size-m');
 else if (len <= 320)  quoteEl.classList.add('size-s');
 else                  quoteEl.classList.add('size-xs');
 
-const name = d.name || d.attribution || d.author || '';
-const source = d.source || '';
-document.getElementById('attributionName').textContent = name;
-document.getElementById('attributionSource').textContent = source;
-
 if (!name && !source) {
   document.querySelector('.attribution').style.display = 'none';
 }
+});
 </script>
 </body>
 </html>

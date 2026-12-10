@@ -92,7 +92,7 @@ Before saving, run the cover letter through these filters:
 - [ ] No "I would bring…" — only "I've done…"
 - [ ] Closes with a question or specific invitation, not a marketing CTA
 - [ ] 250–350 words total
-- [ ] BRIDGE IN appears verbatim where used (rendered red+bold via the site's styling later)
+- [ ] BRIDGE IN appears verbatim where used (the site shows it as a brand chip and the CV PDF in its brand red, so don't style it here)
 
 If any fail, rewrite that section before saving.
 
@@ -127,6 +127,6 @@ Tell the user:
 - Which 3 proof points you led with (one-liner each)
 - The two specific JD problems you mapped them to
 
-Offer to also generate a styled PDF version (matching the brutalist theme of the CV) using `document-skills:pdf`. Only do so if the user confirms — they may not need it. If they say yes, save to `applications/{company-slug}/cover-letter.pdf`.
+Offer to also generate a styled PDF version (matching the Riso Ink look of the CV, as specified in `.claude/commands/pdf.md`) using `document-skills:pdf`. Only do so if the user confirms — they may not need it. If they say yes, save to `applications/{company-slug}/cover-letter.pdf`.
 
 After this skill, the user typically also wants to run `/outreach` for the recruiter DM and `/pdf "{JD URL}"` for a tailored CV. Mention this lightly so they know the toolkit is there, but don't auto-run them.

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Direction A: Paper</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..600&family=Space+Grotesk:wght@400;500;700&family=Instrument+Serif:ital@0;1&display=swap">
+<style>*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html{-webkit-font-smoothing:antialiased;font-size:17px}
+img{display:block;max-width:100%}a{color:inherit;text-decoration:none}
+
+:root{--paper:#f3efe6;--ink:#17181c;--muted:#6d675c;--rule:#d6cfbf;--accent:#0a6c7d;
+--serif:'Newsreader',Georgia,serif;--sans:'Inter',system-ui,sans-serif;--mono:'JetBrains Mono',monospace}
+html,body{background:var(--paper);color:var(--ink)}
+body{font-family:var(--sans);line-height:1.55}
+.wrap{max-width:1280px;margin:0 auto;padding:0 2.5rem}
+.label{font-family:var(--mono);font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.label b{color:var(--accent);font-weight:500}
+.top{display:flex;justify-content:space-between;align-items:center;padding:1.1rem 0;border-bottom:1px solid var(--rule)}
+.top nav{display:flex;gap:1.75rem}
+.top nav a{font-family:var(--mono);font-size:.72rem;letter-spacing:.1em;text-transform:uppercase}
+.top nav a.cta{color:var(--paper);background:var(--ink);padding:.35rem .8rem}
+.mast{text-align:center;padding:2.2rem 0 1.4rem;border-bottom:3px double var(--ink)}
+.mast h1{font-family:var(--serif);font-weight:600;font-size:clamp(3.2rem,10.5vw,9.4rem);line-height:.9;letter-spacing:-.045em}
+.mast p{font-family:var(--serif);font-style:italic;font-size:1.2rem;color:var(--muted);margin-top:1.1rem}
+.lead{display:grid;grid-template-columns:1.65fr 1fr;gap:2.75rem;padding:2.5rem 0;border-bottom:1px solid var(--ink);align-items:end}
+.lead-img{aspect-ratio:16/10;overflow:hidden}.lead-img img{width:100%;height:100%;object-fit:cover}
+.lead h2{font-family:var(--serif);font-weight:600;font-size:clamp(2.1rem,3.7vw,3.4rem);line-height:1.02;letter-spacing:-.03em;margin:.9rem 0 1.1rem}
+.lead p.stand{font-family:var(--serif);font-size:1.3rem;line-height:1.4;color:#3b3a37}
+.more{display:inline-block;margin-top:1.5rem;font-family:var(--mono);font-size:.74rem;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);border-bottom:1px solid var(--accent);padding-bottom:.2rem}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--ink)}
+.grid4 a{display:block;padding:1.75rem 1.5rem 2rem;border-left:1px solid var(--rule)}
+.grid4 a:first-child{border-left:0;padding-left:0}.grid4 a:last-child{padding-right:0}
+.grid4 .ph{aspect-ratio:16/10;overflow:hidden;margin-bottom:1rem}.grid4 .ph img{width:100%;height:100%;object-fit:cover}
+.grid4 h3{font-family:var(--serif);font-weight:600;font-size:1.4rem;line-height:1.12;letter-spacing:-.015em;margin:.6rem 0 .55rem}
+.grid4 p{font-size:.88rem;color:var(--muted);line-height:1.5}
+.split{display:grid;grid-template-columns:1.25fr 1fr;gap:4rem;padding:3.5rem 0;border-bottom:1px solid var(--ink)}
+.quote{font-family:var(--serif);font-size:clamp(1.9rem,3.3vw,3rem);line-height:1.08;letter-spacing:-.025em;font-weight:500}
+.quote em{color:var(--accent)}
+.about{margin-top:2rem;display:grid;grid-template-columns:1fr;gap:1rem;max-width:34rem}
+.about p{font-size:1rem;color:#3b3a37}
+.links{font-family:var(--mono);font-size:.74rem;letter-spacing:.06em;display:flex;gap:1.25rem;flex-wrap:wrap}
+.links a{border-bottom:1px solid var(--rule)}
+.notes h4,.topics h4{display:flex;justify-content:space-between;align-items:baseline;padding-bottom:.8rem;border-bottom:1px solid var(--ink)}
+.notes a.row{display:grid;grid-template-columns:5.2rem 1fr;gap:1rem;padding:.85rem 0;border-bottom:1px solid var(--rule)}
+.notes .d{font-family:var(--mono);font-size:.7rem;color:var(--muted);padding-top:.25rem}
+.notes .t{font-family:var(--serif);font-size:1.08rem;line-height:1.3}
+.topics{padding:2.5rem 0 3rem}
+.t3{display:grid;grid-template-columns:repeat(3,1fr);gap:2.5rem;margin-top:1.5rem}
+.t3 h5{font-family:var(--serif);font-size:1.5rem;font-weight:600;letter-spacing:-.02em}
+.t3 p{font-size:.9rem;color:var(--muted);margin:.4rem 0 .6rem}
+.band{background:var(--ink);color:var(--paper)}
+.band .wrap{display:flex;justify-content:space-between;align-items:center;gap:2rem;padding-top:3rem;padding-bottom:3rem}
+.band h6{font-family:var(--serif);font-weight:500;font-size:2.2rem;letter-spacing:-.02em;line-height:1.1}
+.band p{color:#b9b3a6;margin-top:.4rem}
+.band a{font-family:var(--mono);font-size:.8rem;letter-spacing:.1em;text-transform:uppercase;background:var(--paper);color:var(--ink);padding:.9rem 1.6rem;white-space:nowrap}
+footer{padding:1.5rem 0;font-family:var(--mono);font-size:.7rem;color:var(--muted);letter-spacing:.06em}
+@media(max-width:800px){.wrap{padding:0 1.25rem}.top nav a:not(.cta){display:none}
+.lead,.split{grid-template-columns:1fr;gap:1.5rem}.grid4{grid-template-columns:1fr}
+.grid4 a{border-left:0;padding:1.5rem 0;border-top:1px solid var(--rule)}.grid4 a:first-child{border-top:0}
+.t3{grid-template-columns:1fr;gap:1.5rem}.band .wrap{flex-direction:column;align-items:flex-start}.mast p{font-size:1rem}}
+</style></head><body>
+<div class="wrap">
+  <div class="top"><span class="label">Lisbon · <b>Essays &amp; notes</b></span>
+    <nav><a href="../about/">About</a><a href="../work/">Work</a><a href="../articles/">Articles</a><a href="../posts/">Posts</a><a href="../now/">Now</a><a class="cta" href="https://joaofogoncalves.substack.com/subscribe">Subscribe</a></nav></div>
+  <header class="mast"><h1>João Gonçalves</h1><p>I write about the engineering judgment AI can&#x27;t replace, and the parts it already has.</p></header>
+  <section class="lead">
+    <a class="lead-img" href="../articles/2026/12/07-the-nurse-is-harder-to-replace-than-the-neurosurgeon/"><img src="../articles/2026/12/07-the-nurse-is-harder-to-replace-than-the-neurosurgeon/media/hero.webp" alt=""></a>
+    <div><div class="label"><b>Latest essay</b> · 7 Dec 2026 · 12 min read</div>
+      <h2><a href="../articles/2026/12/07-the-nurse-is-harder-to-replace-than-the-neurosurgeon/">The Nurse Is Harder to Replace Than the Neurosurgeon</a></h2>
+      <p class="stand">Four things keep a human in a job. Most &quot;safe from AI&quot; lists only ask whether a model can do the tasks.</p><a class="more" href="../articles/2026/12/07-the-nurse-is-harder-to-replace-than-the-neurosurgeon/">Read the essay →</a></div>
+  </section>
+  <section class="grid4"><a href="../articles/2026/07/15-i-offboarded-myself-with-ai/"><div class="ph"><img src="../articles/2026/07/15-i-offboarded-myself-with-ai/media/hero.webp" alt=""></div><div class="label">15 Jul 2026 · 14 min read</div><h3>I Offboarded Myself With AI. The Writing Was the Easy Part.</h3><p>Two weeks to hand over an engineering lead&#x27;s head: one orchestrator model, fleets of Sonnet scouts, and every place the transfer still ran through me.</p></a><a href="../articles/2026/06/28-two-features-one-contract/"><div class="ph"><img src="../articles/2026/06/28-two-features-one-contract/media/hero.webp" alt=""></div><div class="label">28 Jun 2026 · 12 min read</div><h3>Two Features, One Contract</h3><p>BridgePort 3.0 shipped a Terraform provider and an MCP server. Most of the work went into the API contract they both depend on.</p></a><a href="../articles/2026/06/14-the-moat-that-walks-out-the-door/"><div class="ph"><img src="../articles/2026/06/14-the-moat-that-walks-out-the-door/media/hero.webp" alt=""></div><div class="label">14 Jun 2026 · 12 min read</div><h3>The Moat That Walks Out the Door</h3><p>Part three. If the moat is the judgment in your team&#x27;s heads, then the moat can quit. What it takes to keep that judgment from leaving with the people who hold it.</p></a><a href="../articles/2026/06/11-rent-the-loop-build-the-moat/"><div class="ph"><img src="../articles/2026/06/11-rent-the-loop-build-the-moat/media/hero.webp" alt=""></div><div class="label">11 Jun 2026 · 8 min read</div><h3>Rent the Loop, Build the Moat</h3><p>Part two. If the harness is the moat, here&#x27;s where the line sits between what you rent, what you build, and the discipline that keeps it yours.</p></a></section>
+  <section class="split">
+    <div><div class="label" style="margin-bottom:1.25rem"><b>Thesis</b></div>
+      <p class="quote">Everyone's optimizing for speed. The more interesting question is what gets <em>lost</em> when you do.</p>
+      <div class="about"><p>I build production AI systems with enterprise teams. Now a Forward Deployed AI Product Engineer at Tribe AI, after running a 14-agent orchestration that shipped full-stack features end to end.</p>
+        <div class="links"><a href="../about/">About</a><a href="#">LinkedIn</a><a href="#">GitHub</a><a href="#">X</a><a href="#">Substack</a></div></div></div>
+    <div class="notes"><h4><span class="label"><b>Notes</b></span><a class="label" href="../posts/">All posts →</a></h4><a class="row" href="../posts/2026/12/07-the-nurse-is-the-only-one/"><span class="d">7 Dec</span><span class="t">The nurse is the only one of the 22 jobs I scored with no pillar below 7.</span></a><a class="row" href="../posts/2026/12/04-fde-culture-not-title/"><span class="d">4 Dec</span><span class="t">Forward-deployed engineers at most companies are &quot;usually a negative signal at this point,&quot; Sam Jones said this week.</span></a><a class="row" href="../posts/2026/12/03-post-quantum-already-hybrid/"><span class="d">3 Dec</span><span class="t">73% of human connections to Cloudflare already use a hybrid key agreement that pairs classical X25519 with ML-KEM.</span></a><a class="row" href="../posts/2026/12/02-models-surpassed-engineers/"><span class="d">2 Dec</span><span class="t">Four engineers I respect said in the last few days that a model now beats them at their own speciality.</span></a><a class="row" href="../posts/2026/11/25-ascii-mmorpg-artist/"><span class="d">25 Nov</span><span class="t">&quot;I&#x27;m not a coder at all, I&#x27;m an artist, so Claude handles all the code,&quot; Ansenjeo wrote.</span></a><a class="row" href="../posts/2026/11/24-mailroom-sit-with-the-work/"><span class="d">24 Nov</span><span class="t">A mailroom step that took five minutes per letter became two API calls after a senior developer sat and watched the work.</span></a></div>
+  </section>
+  <section class="topics"><h4><span class="label"><b>Topics</b></span><a class="label" href="../topics/">All topics →</a></h4>
+    <div class="t3"><a href="../topics/ai-engineering/"><h5>AI in Engineering</h5><p>What changes when AI becomes part of the team, not just a tool.</p><span class="label">118 posts</span></a><a href="../topics/leadership/"><h5>Engineering Leadership</h5><p>Building teams, managing up, and making decisions under uncertainty.</p><span class="label">73 posts</span></a><a href="../topics/building-software/"><h5>Building Software</h5><p>The craft of shipping: architecture, trade-offs, and the realities of getting things done.</p><span class="label">57 posts</span></a></div></section>
+</div>
+<div class="band"><div class="wrap"><div><h6>Stay in the loop</h6>
+  <p>Writing about engineering leadership, AI, and the craft of building software.</p></div>
+  <a href="https://joaofogoncalves.substack.com/subscribe">Subscribe →</a></div></div>
+<div class="wrap"><footer>João Gonçalves · Lisbon</footer></div></body></html>

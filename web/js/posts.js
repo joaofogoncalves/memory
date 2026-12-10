@@ -1,491 +1,241 @@
 /* ============================================================
-   Posts page: search, year/tag filters, pagination
-   Reads from posts.json, renders dynamically
+   Posts list (house world): search, tag and year filters, "Older posts".
+
+   The page ships the newest posts as static rows (build.house_post_rows()).
+   This script loads posts.json and renders the same row markup for every post,
+   so the filters work across all of them. Keep row() in step with the Python.
+   The filters live in the URL: ?year=2025&tag=ai,agents&q=text
    ============================================================ */
 
 (function () {
   'use strict';
 
-  const POSTS_PER_PAGE = 20;
+  var list = document.getElementById('plist');
+  if (!list || !list.dataset.src) return;
 
-  let allPosts = [];
-  let filteredPosts = [];
-  let currentPage = 1;
-  let activeYear = null;
-  let activeTags = new Set();
-  let searchQuery = '';
+  var PAGE = parseInt(list.dataset.page, 10) || 20;
+  var ROOT = list.dataset.root || '';
+  var MONTHS = ['', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August',
+    'September', 'October', 'November', 'December'];
+  var input = document.getElementById('q');
+  var form = input ? input.form : null;
+  var chips = [].slice.call(document.querySelectorAll('.chip[data-tag]'));
+  var years = [].slice.call(document.querySelectorAll('.years a[data-year]'));
+  var status = document.getElementById('status');
+  var none = document.getElementById('none');
+  var shownLabel = document.getElementById('shown');
+  var more = document.getElementById('more');
 
-  // --- DOM refs ---
-  const archiveSection = document.getElementById('archive-section');
-  const archiveList = document.getElementById('archive-list');
-  const searchInput = document.getElementById('search-input');
-  const yearFilters = document.getElementById('year-filters');
-  const tagFilters = document.getElementById('tag-filters');
-  const filterStatus = document.getElementById('filter-status');
-  const emptyState = document.getElementById('empty-state');
-  const loadMoreContainer = document.getElementById('load-more-container');
-  const loadMoreBtn = document.getElementById('load-more-btn');
-  const postsCount = document.getElementById('posts-count');
+  var all = [];
+  var matches = [];
+  var shown = list.querySelectorAll('.post').length;
+  var year = '';
+  var tags = [];
+  var query = '';
 
-  // --- Init ---
-  async function init() {
-    try {
-      const resp = await fetch('/posts/posts.json');
-      if (!resp.ok) {
-        // Try relative path for file:// serving
-        const resp2 = await fetch('posts.json');
-        allPosts = await resp2.json();
-      } else {
-        allPosts = await resp.json();
-      }
-    } catch (e) {
-      try {
-        const resp2 = await fetch('posts.json');
-        allPosts = await resp2.json();
-      } catch (e2) {
-        console.error('Failed to load posts.json', e2);
-        return;
-      }
-    }
-
-    readUrlParams();
-    buildYearFilters();
-    buildTagFilters();
-    applyFilters();
-    bindEvents();
+  function esc(text) {
+    return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#x27;');
   }
 
-  // --- URL Params ---
-  function readUrlParams() {
-    const params = new URLSearchParams(window.location.search);
-    if (params.get('year')) {
-      activeYear = params.get('year');
-    }
-    if (params.get('tag')) {
-      params.get('tag').split(',').forEach(t => activeTags.add(t.toLowerCase()));
-    }
-    if (params.get('q')) {
-      searchQuery = params.get('q');
-      if (searchInput) searchInput.value = searchQuery;
-    }
+  function filtering() { return Boolean(year || tags.length || query); }
+
+  function readUrl() {
+    var params = new URLSearchParams(location.search);
+    year = params.get('year') || '';
+    tags = (params.get('tag') || '').split(',').map(function (t) { return t.trim().toLowerCase(); })
+      .filter(Boolean);
+    query = params.get('q') || '';
+    if (input) input.value = query;
   }
 
-  function updateUrlParams() {
-    const params = new URLSearchParams();
-    if (activeYear) params.set('year', activeYear);
-    if (activeTags.size) params.set('tag', [...activeTags].join(','));
-    if (searchQuery) params.set('q', searchQuery);
-    const qs = params.toString();
-    const url = window.location.pathname + (qs ? '?' + qs : '');
-    history.replaceState(null, '', url);
+  function writeUrl() {
+    var params = new URLSearchParams();
+    if (year) params.set('year', year);
+    if (tags.length) params.set('tag', tags.join(','));
+    if (query) params.set('q', query);
+    var qs = params.toString();
+    history.replaceState(null, '', location.pathname + (qs ? '?' + qs : ''));
   }
 
-  // --- Build Filters ---
-  function buildYearFilters() {
-    if (!yearFilters) return;
-    const years = [...new Set(allPosts.map(p => p.date.slice(0, 4)))].sort().reverse();
-
-    let html = '<button class="year-btn' + (!activeYear ? ' active' : '') + '" data-year="">ALL</button>';
-    years.forEach(y => {
-      html += '<button class="year-btn' + (activeYear === y ? ' active' : '') + '" data-year="' + y + '">' + y + '</button>';
+  function syncControls() {
+    chips.forEach(function (c) {
+      c.setAttribute('aria-pressed', String(tags.indexOf(c.dataset.tag) !== -1));
     });
-    yearFilters.innerHTML = html;
-  }
-
-  function buildTagFilters() {
-    if (!tagFilters) return;
-    // Count tag frequency
-    const tagCounts = {};
-    allPosts.forEach(p => {
-      (p.tags || []).forEach(t => {
-        const key = String(t).toLowerCase();
-        tagCounts[key] = (tagCounts[key] || 0) + 1;
-      });
+    years.forEach(function (a) {
+      if (a.dataset.year === year) a.setAttribute('aria-current', 'true');
+      else a.removeAttribute('aria-current');
     });
-    // Top 15 tags
-    const topTags = Object.entries(tagCounts)
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 15)
-      .map(([t]) => t);
-
-    let html = '';
-    topTags.forEach(t => {
-      html += '<button class="tag-btn' + (activeTags.has(t) ? ' active' : '') + '" data-tag="' + t + '">' + t + '</button>';
-    });
-    tagFilters.innerHTML = html;
   }
 
-  // --- Filter Logic ---
-  function isFiltering() {
-    return activeYear || activeTags.size > 0 || searchQuery.length > 0;
-  }
-
-  function applyFilters() {
-    currentPage = 1;
-    filteredPosts = allPosts.filter(p => {
-      if (activeYear && !p.date.startsWith(activeYear)) return false;
-      if (activeTags.size > 0) {
-        const postTags = (p.tags || []).map(t => String(t).toLowerCase());
-        for (const t of activeTags) {
-          if (!postTags.includes(t)) return false;
-        }
+  function filter() {
+    var q = query.toLowerCase();
+    matches = all.filter(function (p) {
+      if (year && p.year !== year) return false;
+      var postTags = (p.tags || []).map(function (t) { return String(t).toLowerCase(); });
+      for (var i = 0; i < tags.length; i++) {
+        if (postTags.indexOf(tags[i]) === -1) return false;
       }
-      if (searchQuery) {
-        const q = searchQuery.toLowerCase();
-        const haystack = (p.title + ' ' + p.preview + ' ' + (p.tags || []).map(String).join(' ')).toLowerCase();
-        if (!haystack.includes(q)) return false;
+      if (q) {
+        var text = [p.headline, p.title, p.lede, p.preview, postTags.join(' '),
+          p.essay ? p.essay.title : ''].join(' ').toLowerCase();
+        if (text.indexOf(q) === -1) return false;
       }
       return true;
     });
+  }
 
-    updateUrlParams();
+  // One row. The markup matches build.house_post_rows().
+  function row(p, lead, animate) {
+    var base = ROOT + p.url.replace(/^\//, '');
+    var d = p.date.split('-');
+    // The lead row shows its image near its own shape. Other rows crop to one shape.
+    var shape = lead && p.thumb_ar
+      ? ' style="--ar:' + Math.min(Math.max(p.thumb_ar, 1.2), 2.8) + '"' : '';
+    var thumb = p.thumb
+      ? '<div class="th"' + shape + '><img src="' + base + 'media/' + esc(p.thumb) + '" alt="" loading="lazy" decoding="async"></div>'
+      : '';
+    var tagItems = (p.tags || []).slice(0, 5).map(function (t) {
+      return '<li class="tag">' + esc(t) + '</li>';
+    }).join('');
+    var tagList = tagItems ? '<ul class="tags" aria-label="Tags">' + tagItems + '</ul>' : '';
+    var lede = p.lede !== undefined ? p.lede : p.preview;
+    var from = p.essay
+      ? '<p class="from"><i class="wmark" style="--wg:' + esc(p.essay.wg) + ';--wa:' + esc(p.essay.wa) +
+        '" aria-hidden="true"></i><span>From the essay <em>' + esc(p.essay.title) + '</em></span></p>'
+      : '';
+    var headline = p.headline || p.title;
+    var cls = 'post' + (lead ? ' lead' : '') + (thumb ? '' : ' bare') +
+      (headline.length > 150 ? ' long' : '') + (animate ? ' rv' : ' rv in');
+    return '<li class="' + cls + '"><a class="card" href="' + base + '">' +
+      '<div class="dt"><b class="ht">' + d[2] + '</b><span class="lbl">' +
+      MONTHS[parseInt(d[1], 10)].slice(0, 3) + ' ' + d[0] + '</span></div>' +
+      '<div class="bd">' + (lead ? '<p class="lbl new"><b>Latest</b></p>' : '') +
+      '<h3 class="ti hn"><span>' + esc(headline) + '</span></h3>' +
+      (lede ? '<p class="pv">' + esc(lede) + '</p>' : '') + from +
+      '<div class="mt">' + tagList + '<span class="lbl">' + esc(p.reading_time || '') +
+      (p.video ? ' · Video' : '') + '</span></div></div>' +
+      thumb + '<span class="go" aria-hidden="true">→</span></a></li>';
+  }
+
+  // Rows from..to of the current matches, with a heading before each new month.
+  function rows(from, to, animate) {
+    var counts = {};
+    matches.forEach(function (p) {
+      var key = p.date.slice(0, 7);
+      counts[key] = (counts[key] || 0) + 1;
+    });
+    var html = '';
+    var last = from > 0 ? matches[from - 1].date.slice(0, 7) : '';
+    for (var i = from; i < to; i++) {
+      var p = matches[i];
+      var key = p.date.slice(0, 7);
+      if (key !== last) {
+        last = key;
+        html += '<li class="mon"><h2 class="lbl"><b>' + MONTHS[parseInt(key.slice(5), 10)] + ' ' +
+          key.slice(0, 4) + '</b></h2><span class="lbl">' + counts[key] +
+          (counts[key] === 1 ? ' post' : ' posts') + '</span></li>';
+      }
+      html += row(p, i === 0 && !filtering(), animate);
+    }
+    return html;
+  }
+
+  function updateLabels() {
+    var total = matches.length;
+    if (shownLabel) {
+      shownLabel.innerHTML = 'Showing <b class="plain">' + Math.min(shown, total) + '</b> of ' + total;
+      shownLabel.hidden = total === 0;
+    }
+    if (more) more.hidden = shown >= total;
+    if (none) none.hidden = total > 0;
+    if (!status) return;
+    if (!filtering()) { status.hidden = true; status.textContent = ''; return; }
+    var parts = [];
+    if (year) parts.push('from ' + esc(year));
+    if (tags.length) parts.push('tagged ' + tags.map(esc).join(' + '));
+    if (query) parts.push('with “' + esc(query) + '”');
+    status.innerHTML = '<span><b class="plain">' + total + '</b> ' + (total === 1 ? 'post' : 'posts') +
+      ' ' + parts.join(', ') + '</span><button type="button" class="chip" id="clear">Clear filters</button>';
+    status.hidden = false;
+  }
+
+  function render() {
+    shown = Math.min(PAGE, matches.length);
+    list.innerHTML = rows(0, shown, false);
+    updateLabels();
+  }
+
+  function apply() {
+    filter();
+    writeUrl();
+    syncControls();
     render();
   }
 
-  // --- Render ---
-  function render() {
-    const filtering = isFiltering();
-
-    if (archiveSection) archiveSection.style.display = '';
-
-    // Filter status
-    if (filterStatus) {
-      if (filtering) {
-        const parts = [];
-        if (activeYear) parts.push('YEAR:' + activeYear);
-        if (activeTags.size) parts.push('TAGS:' + [...activeTags].join('+'));
-        if (searchQuery) parts.push('SEARCH:"' + searchQuery + '"');
-        filterStatus.textContent = 'FILTERED_BY: { ' + parts.join(' , ') + ' }  //  ' + filteredPosts.length + ' results';
-        filterStatus.classList.add('visible');
-      } else {
-        filterStatus.classList.remove('visible');
-      }
+  function bind() {
+    if (form) form.addEventListener('submit', function (e) { e.preventDefault(); });
+    if (input) {
+      var timer;
+      input.addEventListener('input', function () {
+        clearTimeout(timer);
+        timer = setTimeout(function () { query = input.value.trim(); apply(); }, 250);
+      });
     }
-
-    // Update count
-    if (postsCount) {
-      postsCount.textContent = filteredPosts.length + ' posts';
-    }
-
-    // Empty state
-    if (emptyState) {
-      emptyState.classList.toggle('visible', filteredPosts.length === 0 && filtering);
-    }
-
-    renderArchive();
-  }
-
-  function renderArchive() {
-    if (!archiveList) return;
-
-    const postsToShow = filteredPosts.slice(0, currentPage * POSTS_PER_PAGE);
-    let html = '';
-    postsToShow.forEach(p => {
-      html += renderListCard(p);
+    chips.forEach(function (c) {
+      c.addEventListener('click', function () {
+        var at = tags.indexOf(c.dataset.tag);
+        if (at === -1) tags.push(c.dataset.tag); else tags.splice(at, 1);
+        apply();
+      });
     });
-
-    archiveList.innerHTML = html;
-
-    // Observe new elements for scroll reveal
-    observeNewElements(archiveList);
-
-    // Load more button
-    if (loadMoreContainer) {
-      if (postsToShow.length < filteredPosts.length) {
-        loadMoreContainer.style.display = '';
-      } else {
-        loadMoreContainer.style.display = 'none';
-      }
-    }
-  }
-
-  function renderListCard(post) {
-    const tags = (post.tags || [])
-      .map(t => '<span class="tag">' + escapeHtml(t) + '</span>')
-      .join('');
-
-    var thumb = '';
-    if (post.media) {
-      var thumbSrc = '../posts/' + post.year + '/' + post.month + '/' + post.slug + '/media/' + post.media;
-      thumb = '<div class="list-card-image"><img src="' + thumbSrc + '" alt="" loading="lazy"></div>';
-    }
-
-    return '<a href="' + post.url + '" class="list-card">' +
-      '<div class="list-card-body">' +
-      '<div class="list-card-title">' + escapeHtml(post.title) + '</div>' +
-      '<div class="list-card-preview">' + escapeHtml(post.preview) + '</div>' +
-      '<div class="card-footer"><div class="card-tags">' + tags + '</div>' +
-      '<div class="card-meta"><span class="card-date">' + post.date + '</span>' +
-      '<span class="card-reading-time">' + (post.reading_time || '') + '</span></div></div>' +
-      '</div>' +
-      thumb +
-      '</a>';
-  }
-
-  function escapeHtml(str) {
-    const div = document.createElement('div');
-    div.textContent = str;
-    return div.innerHTML;
-  }
-
-  // --- Events ---
-  function bindEvents() {
-    // Search
-    if (searchInput) {
-      let timeout;
-      searchInput.addEventListener('input', () => {
-        clearTimeout(timeout);
-        timeout = setTimeout(() => {
-          searchQuery = searchInput.value.trim();
-          applyFilters();
-        }, 250);
+    // Year links go to static year pages. Here they filter in place instead.
+    years.forEach(function (a) {
+      a.addEventListener('click', function (e) {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        e.preventDefault();
+        year = a.dataset.year;
+        apply();
+      });
+    });
+    if (status) {
+      status.addEventListener('click', function (e) {
+        if (!e.target.closest('#clear')) return;
+        year = ''; tags = []; query = '';
+        if (input) { input.value = ''; input.focus(); }
+        apply();
       });
     }
-
-    // Year filters
-    if (yearFilters) {
-      yearFilters.addEventListener('click', (e) => {
-        const btn = e.target.closest('.year-btn');
-        if (!btn) return;
-        activeYear = btn.dataset.year || null;
-        yearFilters.querySelectorAll('.year-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        applyFilters();
-      });
-    }
-
-    // Tag filters
-    if (tagFilters) {
-      tagFilters.addEventListener('click', (e) => {
-        const btn = e.target.closest('.tag-btn');
-        if (!btn) return;
-        const tag = btn.dataset.tag;
-        if (activeTags.has(tag)) {
-          activeTags.delete(tag);
-          btn.classList.remove('active');
-        } else {
-          activeTags.add(tag);
-          btn.classList.add('active');
-        }
-        applyFilters();
-      });
-    }
-
-    // Load more
-    if (loadMoreBtn) {
-      loadMoreBtn.addEventListener('click', () => {
-        loadMoreBtn.classList.add('loading');
-        loadMoreBtn.textContent = 'Loading...';
-        // Small delay for visual feedback
-        setTimeout(() => {
-          currentPage++;
-          renderArchive();
-          loadMoreBtn.classList.remove('loading');
-          loadMoreBtn.textContent = 'Load more';
-        }, 150);
+    if (more) {
+      more.addEventListener('click', function () {
+        var to = Math.min(shown + PAGE, matches.length);
+        list.insertAdjacentHTML('beforeend', rows(shown, to, true));
+        var first = list.querySelectorAll('.post')[shown];
+        shown = to;
+        updateLabels();
+        if (window.houseReveal) window.houseReveal(list);
+        // Keep keyboard users in place: move focus to the first new post.
+        if (first) first.querySelector('a').focus({ preventScroll: true });
       });
     }
   }
 
-  // --- Start ---
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
-  } else {
-    init();
-  }
-})();
-
-
-/* ============================================================
-   Global: scroll reveal, scroll-to-top, nav shadow
-   Runs on all pages
-   ============================================================ */
-
-(function () {
-  'use strict';
-
-  // --- Intersection Observer for scroll reveal ---
-  const revealObserver = new IntersectionObserver((entries) => {
-    entries.forEach(entry => {
-      if (entry.isIntersecting) {
-        entry.target.classList.add('visible');
-        revealObserver.unobserve(entry.target);
-      }
+  fetch(list.dataset.src)
+    .then(function (resp) {
+      if (!resp.ok) throw new Error('posts.json: ' + resp.status);
+      return resp.json();
+    })
+    .then(function (data) {
+      all = data;
+      readUrl();
+      bind();
+      filter();
+      syncControls();
+      // Without filters the static rows already show the first page, so they stay.
+      if (filtering()) render(); else updateLabels();
+    })
+    .catch(function (err) {
+      // The static rows and the year pages still work.
+      console.warn('Posts filters are off:', err);
     });
-  }, { threshold: 0.08, rootMargin: '0px 0px -40px 0px' });
-
-  // Observe all existing .reveal elements and cards/sections
-  function initReveal() {
-    // Add .reveal class to cards, featured cards, timeline nodes, etc.
-    const selectors = [
-      '.card',
-      '.list-card',
-      '.about-teaser',
-      '.section',
-      '.timeline-node',
-      '.skill-row',
-      '.speaking-cta',
-      '.about-intro-row',
-    ];
-    document.querySelectorAll(selectors.join(',')).forEach(el => {
-      if (!el.classList.contains('reveal')) {
-        el.classList.add('reveal');
-      }
-    });
-
-    document.querySelectorAll('.reveal').forEach(el => {
-      revealObserver.observe(el);
-    });
-  }
-
-  // Expose for dynamically added elements (posts.js archive rows)
-  window.observeNewElements = function (container) {
-    container.querySelectorAll('.reveal:not(.visible)').forEach(el => {
-      revealObserver.observe(el);
-    });
-  };
-
-  // --- Nav shadow on scroll ---
-  const nav = document.querySelector('.nav');
-  let lastScrollY = 0;
-
-  function updateNav() {
-    const y = window.scrollY;
-    if (nav) {
-      nav.classList.toggle('scrolled', y > 20);
-    }
-    lastScrollY = y;
-  }
-
-  // --- Reading progress bar ---
-  const progressBar = document.getElementById('reading-progress');
-
-  function updateProgress() {
-    if (!progressBar) return;
-    const scrollable = document.documentElement.scrollHeight - window.innerHeight;
-    const pct = scrollable > 0 ? (window.scrollY / scrollable) * 100 : 0;
-    progressBar.style.width = pct + '%';
-  }
-
-  // --- Scroll to top button ---
-  const scrollTopBtn = document.getElementById('scroll-top');
-
-  function updateScrollTop() {
-    if (scrollTopBtn) {
-      scrollTopBtn.classList.toggle('visible', window.scrollY > 400);
-    }
-  }
-
-  if (scrollTopBtn) {
-    scrollTopBtn.addEventListener('click', () => {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    });
-  }
-
-  // --- Scroll handler (throttled via rAF) ---
-  let ticking = false;
-  window.addEventListener('scroll', () => {
-    if (!ticking) {
-      requestAnimationFrame(() => {
-        updateNav();
-        updateScrollTop();
-        updateProgress();
-        ticking = false;
-      });
-      ticking = true;
-    }
-  }, { passive: true });
-
-  // --- Mobile nav: burger toggle (pushes content down, no overlay) ---
-  function initNav() {
-    const toggle = document.querySelector('.nav-toggle');
-    const menu = document.querySelector('.nav-links');
-    if (!toggle || !menu) return;
-
-    const root = document.documentElement;
-
-    const open = () => {
-      menu.classList.add('open');
-      document.body.classList.add('menu-open');
-      // Measure the menu's natural height (with its open padding applied)
-      // and drive both the dropdown reveal and the content push-down.
-      root.style.setProperty('--menu-h', menu.scrollHeight + 'px');
-      toggle.setAttribute('aria-expanded', 'true');
-    };
-
-    const close = () => {
-      menu.classList.remove('open');
-      document.body.classList.remove('menu-open');
-      root.style.setProperty('--menu-h', '0px');
-      toggle.setAttribute('aria-expanded', 'false');
-    };
-
-    toggle.addEventListener('click', (e) => {
-      e.stopPropagation();
-      menu.classList.contains('open') ? close() : open();
-    });
-
-    // Close when a link is tapped
-    menu.querySelectorAll('a').forEach(a => a.addEventListener('click', close));
-
-    // Close on outside click
-    document.addEventListener('click', (e) => {
-      if (menu.classList.contains('open') &&
-          !menu.contains(e.target) && !toggle.contains(e.target)) {
-        close();
-      }
-    });
-
-    // Close on Escape
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') close();
-    });
-
-    // Close (and reset) when leaving the mobile breakpoint
-    window.addEventListener('resize', () => {
-      if (window.innerWidth > 768 && menu.classList.contains('open')) close();
-    }, { passive: true });
-  }
-
-  // --- Code block copy buttons ---
-  function initCodeCopy() {
-    document.querySelectorAll('.post-content pre, .article-content pre').forEach(pre => {
-      if (pre.parentElement.classList.contains('code-block-wrapper')) return;
-      const wrapper = document.createElement('div');
-      wrapper.className = 'code-block-wrapper';
-      pre.parentNode.insertBefore(wrapper, pre);
-      wrapper.appendChild(pre);
-
-      const btn = document.createElement('button');
-      btn.className = 'code-copy-btn';
-      btn.textContent = 'Copy';
-      btn.addEventListener('click', () => {
-        const code = pre.querySelector('code') || pre;
-        navigator.clipboard.writeText(code.textContent).then(() => {
-          btn.textContent = 'Copied!';
-          setTimeout(() => { btn.textContent = 'Copy'; }, 2000);
-        });
-      });
-      wrapper.appendChild(btn);
-    });
-  }
-
-  // --- Init ---
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => {
-      initReveal();
-      initCodeCopy();
-      initNav();
-      updateNav();
-      updateScrollTop();
-      updateProgress();
-    });
-  } else {
-    initReveal();
-    initCodeCopy();
-    initNav();
-    updateNav();
-    updateScrollTop();
-    updateProgress();
-  }
 })();

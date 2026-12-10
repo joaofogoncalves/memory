@@ -1,0 +1,47 @@
+# Pairs and overrides that file names alone do not give. Read by web/charts.py.
+# Nothing here renames or edits a published file.
+#
+# articles  Overrides for article specs. Key: <article slug without its date>/<spec name>.
+#           An article spec already sits next to its image with the same base name,
+#           so an entry is only needed when the spec has no "template" key.
+# posts     Post images that came from a spec. Key: <YYYY/MM/post-dir>/<image file>.
+#           spec is a file in the post's media/ folder, or a path from the repo root
+#           when the spec lives elsewhere. template is needed when the spec has none.
+#           Only pairs confirmed against the published image belong here.
+# plates    Article charts and diagrams with no spec: older handmade charts and
+#           AI-made diagrams. Key: <article slug without its date>/<image name without
+#           its extension>. They are not re-rendered. The build marks each one with a
+#           data-plate attribute so the page frames it on purpose.
+articles:
+  building-the-road-to-production-again/road-then-now: {template: feature-compare}
+
+posts:
+  2026/04/26-most-ai-trainings-meet-people-where-they-are/image-1.webp: {spec: training-vs-requires.json}
+  # image-1.png in this post is a redrawn Google chart with no spec. It stays as published.
+  2026/04/27-at-cloud-next-pichai-showed-this-chart/image-2.webp: {spec: bios-ai-authorship.json}
+  2026/04/29-two-years-ago-i-wrote-about-the-perils/image-1.webp: {spec: grid-diff.json, template: grid-diff}
+  2026/05/15-ctos-moving-to-anthropic-ic/image-1.webp: {spec: timeline-cto-moves.json, template: timeline}
+  2026/05/26-most-workforce-ai-training-is-failing/image-1.webp: {spec: floor-and-ceiling.json}
+  2026/06/07-bridgeport-2-0-what-got-faster/image-1.webp: {spec: p99-reduction.json, template: bar}
+  2026/06/11-software-engineering-has-always-filtered-people/image-1.webp: {spec: the-filter-moved.json, template: feature-compare}
+  2026/06/14-picture-an-escalator/image-1.webp: {spec: escalator-quadrant.json}
+  2026/06/16-european-companies-rebuild-software/image-1.webp: {spec: flow.json}
+  2026/07/03-every-substantive-change-in-our-repos-ends/image-1.webp: {spec: feature-compare.json, template: feature-compare}
+  # A byte-for-byte copy of the essay's chart. The spec lives with the essay.
+  2026/12/07-the-nurse-is-the-only-one/four-shapes.webp:
+    spec: content/articles/2026/12/07-the-nurse-is-harder-to-replace-than-the-neurosurgeon/media/four-shapes.json
+
+plates:
+  # Handmade light charts, March to April 2026
+  - is-saas-dead/build-vs-buy-cost
+  - is-saas-dead/mega-vs-micro-saas
+  - is-saas-dead/saas-to-service-inversion
+  - pain-gets-you-in-the-door/intensity-gap-chart
+  - pain-gets-you-in-the-door/motivation-pathway
+  - pain-gets-you-in-the-door/pain-curiosity-matrix
+  - every-company-is-three-things-ai-just-made-that-obvious/three-layer-model
+  - every-company-is-three-things-ai-just-made-that-obvious/tribal-knowledge-gap
+  # AI-made dark diagrams
+  - from-pipeline-to-nervous-system/hero-pipeline-vs-nervous-system
+  - from-pipeline-to-nervous-system/autonomy-dial
+  - your-ai-first-engineering-org-probably-isnt/team-shape

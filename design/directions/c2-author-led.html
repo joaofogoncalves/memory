@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>C2: Author-led</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..600&family=Space+Grotesk:wght@400;500;700&family=Instrument+Serif:ital@0;1&display=swap">
+<style>*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html{-webkit-font-smoothing:antialiased;font-size:17px}
+img{display:block;max-width:100%}a{color:inherit;text-decoration:none}
+
+:root{--ink:#0a0e16;--text:#e8ebf3;--dim:#939bab;--line:rgba(232,235,243,.14);--accent:#44d8f1;
+--serif:'Newsreader',Georgia,serif;--sans:'Inter',system-ui,sans-serif;--mono:'JetBrains Mono',monospace}
+html,body{background:var(--ink);color:var(--text)}
+body{font-family:var(--sans);line-height:1.55;overflow-x:clip}
+.m{font-family:var(--mono);font-size:.68rem;letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
+.m b{color:var(--accent);font-weight:400}
+.pill{display:inline-block;font-family:var(--mono);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;border:1px solid var(--text);border-radius:999px;padding:.7rem 1.4rem}
+.pill.fill{background:var(--accent);border-color:var(--accent);color:#04262d}
+.pad{padding-left:3rem;padding-right:3rem}
+nav.top{display:flex;justify-content:space-between;align-items:center;padding-top:1.4rem;padding-bottom:1.4rem}
+nav.top .n{font-family:var(--serif);font-weight:600;font-size:1.3rem}
+nav.top div{display:flex;gap:2rem;align-items:center}
+nav.top a.l{font-family:var(--mono);font-size:.7rem;letter-spacing:.14em;text-transform:uppercase}
+.hero{padding-top:3.5rem}
+.hero h1{font-family:var(--serif);font-weight:600;font-size:clamp(3.4rem,13.6vw,13.5rem);line-height:.84;letter-spacing:-.055em;margin:1.25rem 0 0 -.04em;white-space:nowrap}
+.hero h1 em{font-weight:400;color:var(--accent)}
+.sub2{display:grid;grid-template-columns:1.25fr 1fr;gap:5rem;align-items:end;padding-top:2.75rem;padding-bottom:3.25rem}
+.sub2 .q{text-wrap:balance;font-family:var(--serif);font-style:italic;font-size:clamp(1.5rem,2.7vw,2.5rem);line-height:1.12;letter-spacing:-.02em}
+.sub2 .p{color:#c3c9d6;margin-bottom:1.4rem}
+.sub2 .row{display:flex;gap:.75rem;flex-wrap:wrap}
+.strip{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.strip a{position:relative;aspect-ratio:16/10;overflow:hidden;border-left:1px solid var(--line)}
+.strip a:first-child{border-left:0}
+.strip img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.strip span{position:absolute;left:.9rem;top:.8rem;z-index:2;color:var(--text);text-shadow:0 1px 8px rgba(0,0,0,.8)}
+.sec{padding-top:6rem;padding-bottom:1.75rem;display:flex;justify-content:space-between;align-items:end}
+.sec h2{font-family:var(--serif);font-weight:600;font-size:clamp(2.6rem,6vw,5.5rem);line-height:.9;letter-spacing:-.045em}
+.mosaic{display:grid;grid-template-columns:repeat(12,1fr);gap:12px}
+.mosaic a{position:relative;overflow:hidden;display:block}
+.mosaic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.mosaic a::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,14,22,0) 38%,rgba(10,14,22,.93) 100%)}
+.mosaic div{position:absolute;left:1.5rem;right:1.5rem;bottom:1.4rem;z-index:2}
+.mosaic h3{font-family:var(--serif);font-weight:600;line-height:1.02;letter-spacing:-.025em;margin-top:.55rem;font-size:1.55rem}
+.mosaic p{color:#cfd4df;margin-top:.6rem;max-width:50ch;font-size:.95rem}
+.m1{grid-column:span 8;grid-row:span 2;aspect-ratio:16/10.6}.m1 h3{font-size:clamp(2rem,3.8vw,3.5rem)}
+.m2{grid-column:span 4}.m4{grid-column:span 6;aspect-ratio:21/9}
+.about{display:grid;grid-template-columns:19rem 1fr;gap:4rem;align-items:center;padding-top:6.5rem;padding-bottom:6.5rem}
+.about .ph{aspect-ratio:4/5;position:relative;background:var(--accent);overflow:hidden}
+.about .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 15%;filter:grayscale(1) contrast(1.2);mix-blend-mode:multiply}
+.about .big{font-family:var(--serif);font-size:clamp(1.9rem,3.7vw,3.4rem);line-height:1.04;letter-spacing:-.03em;margin:1rem 0 1.5rem}
+.about .big em{color:var(--accent)}
+.about .who{color:var(--dim);max-width:54ch;margin-bottom:1.5rem}
+.notes{border-top:1px solid var(--line)}
+.notes a{display:grid;grid-template-columns:4rem 1fr 8rem;gap:1.5rem;align-items:baseline;padding-top:1.35rem;padding-bottom:1.35rem;border-bottom:1px solid var(--line)}
+.notes .i{font-family:var(--serif);font-style:italic;font-size:1.5rem;color:var(--accent)}
+.notes .t{font-family:var(--serif);font-size:clamp(1.25rem,2vw,1.75rem);line-height:1.15;letter-spacing:-.015em}
+.notes .d{text-align:right}
+.band{background:var(--accent);color:#04262d;margin-top:6rem;padding-top:4.5rem;padding-bottom:4.5rem;display:flex;justify-content:space-between;align-items:end;gap:2rem}
+.band h6{font-family:var(--serif);font-weight:600;font-size:clamp(3rem,9vw,8.5rem);line-height:.84;letter-spacing:-.05em}
+.band p{max-width:26ch;margin-bottom:1.25rem;font-weight:500}
+.band .pill{border-color:#04262d;background:#04262d;color:var(--accent)}
+footer{display:flex;justify-content:space-between;padding-top:1.5rem;padding-bottom:1.5rem}
+@media(max-width:800px){.pad{padding-left:1.25rem;padding-right:1.25rem}nav.top a.l{display:none}
+.hero{padding-top:2rem}.hero h1{white-space:normal;font-size:21vw}
+.sub2,.about{grid-template-columns:1fr;gap:2rem}.strip{grid-template-columns:repeat(3,1fr)}.strip a:nth-child(n+4){display:none}
+.sec{padding-top:4rem}.mosaic>*{grid-column:span 12 !important;aspect-ratio:4/3 !important}
+.about{padding-top:4rem;padding-bottom:4rem}.about .ph{max-width:14rem}
+.notes a{grid-template-columns:2.2rem 1fr}.notes .d{display:none}.band{flex-direction:column;align-items:flex-start;margin-top:4rem}}
+</style></head><body>
+<nav class="top pad"><a class="n" href="./">JG</a><div><a class="l" href="../about/">About</a><a class="l" href="../work/">Work</a><a class="l" href="../articles/">Articles</a><a class="l" href="../posts/">Posts</a><a class="l" href="../now/">Now</a><a class="pill fill" href="https://joaofogoncalves.substack.com/subscribe">Subscribe</a></div></nav>
+<header class="hero">
+  <div class="pad"><span class="m"><b>Lisbon</b> · Forward Deployed AI Product Engineer at Tribe AI</span>
+    <h1>João <em>Gonçalves</em></h1></div>
+  <div class="sub2 pad"><p class="q">Everyone's optimizing for speed. The more interesting question is what gets lost when you do.</p>
+    <div><p class="p">I build production AI systems with enterprise teams. Now a Forward Deployed AI Product Engineer at Tribe AI, after running a 14-agent orchestration that shipped full-stack features end to end.</p><div class="row"><a class="pill fill" href="#essays">Read the essays</a><a class="pill" href="../about/">About</a></div></div></div>
+  <div class="strip"><a href="../articles/2026/12/07-the-nurse-is-harder-to-replace-than-the-neurosurgeon/"><img src="../articles/2026/12/07-the-nurse-is-harder-to-replace-than-the-neurosurgeon/media/hero.webp" alt=""><span class="m">01</span></a><a href="../articles/2026/07/15-i-offboarded-myself-with-ai/"><img src="../articles/2026/07/15-i-offboarded-myself-with-ai/media/hero.webp" alt=""><span class="m">02</span></a><a href="../articles/2026/06/28-two-features-one-contract/"><img src="../articles/2026/06/28-two-features-one-contract/media/hero.webp" alt=""><span class="m">03</span></a><a href="../articles/2026/06/14-the-moat-that-walks-out-the-door/"><img src="../articles/2026/06/14-the-moat-that-walks-out-the-door/media/hero.webp" alt=""><span class="m">04</span></a><a href="../articles/2026/06/11-rent-the-loop-build-the-moat/"><img src="../articles/2026/06/11-rent-the-loop-build-the-moat/media/hero.webp" alt=""><span class="m">05</span></a></div>
+</header>
+<div class="sec pad" id="essays"><h2>Essays</h2><a class="pill" href="../articles/">All articles</a></div>
+<section class="mosaic pad"><a class="m1" href="../articles/2026/12/07-the-nurse-is-harder-to-replace-than-the-neurosurgeon/"><img src="../articles/2026/12/07-the-nurse-is-harder-to-replace-than-the-neurosurgeon/media/hero.webp" alt=""><div><span class="m"><b>01</b> · 7 Dec 2026 · 12 min read</span><h3>The Nurse Is Harder to Replace Than the Neurosurgeon</h3><p>Four things keep a human in a job. Most &quot;safe from AI&quot; lists only ask whether a model can do the tasks.</p></div></a><a class="m2" href="../articles/2026/07/15-i-offboarded-myself-with-ai/"><img src="../articles/2026/07/15-i-offboarded-myself-with-ai/media/hero.webp" alt=""><div><span class="m"><b>02</b> · 15 Jul 2026 · 14 min read</span><h3>I Offboarded Myself With AI. The Writing Was the Easy Part.</h3></div></a><a class="m2" href="../articles/2026/06/28-two-features-one-contract/"><img src="../articles/2026/06/28-two-features-one-contract/media/hero.webp" alt=""><div><span class="m"><b>03</b> · 28 Jun 2026 · 12 min read</span><h3>Two Features, One Contract</h3></div></a><a class="m4" href="../articles/2026/06/14-the-moat-that-walks-out-the-door/"><img src="../articles/2026/06/14-the-moat-that-walks-out-the-door/media/hero.webp" alt=""><div><span class="m"><b>04</b> · 14 Jun 2026 · 12 min read</span><h3>The Moat That Walks Out the Door</h3></div></a><a class="m4" href="../articles/2026/06/11-rent-the-loop-build-the-moat/"><img src="../articles/2026/06/11-rent-the-loop-build-the-moat/media/hero.webp" alt=""><div><span class="m"><b>05</b> · 11 Jun 2026 · 8 min read</span><h3>Rent the Loop, Build the Moat</h3></div></a></section>
+<section class="about pad"><div class="ph"><img src="../img/headshot.jpg" alt="Portrait of João Gonçalves"></div>
+  <div><span class="m"><b>About</b></span>
+    <p class="big">I write about the engineering judgment AI <em>can't replace</em>, and the parts it already has.</p>
+    <p class="who">Now at Tribe AI. Previously Founding Engineer at BRIDGE IN and Director of Engineering at Altium/Valispace.</p>
+    <a class="pill" href="../about/">More about João</a></div></section>
+<div class="sec pad" style="padding-top:0"><h2>Notes</h2><a class="pill" href="../posts/">All posts</a></div>
+<section class="notes"><a class="pad" href="../posts/2026/12/07-the-nurse-is-the-only-one/"><span class="i">01</span><span class="t">The nurse is the only one of the 22 jobs I scored with no pillar below 7.</span><span class="m d">7 Dec 2026</span></a><a class="pad" href="../posts/2026/12/04-fde-culture-not-title/"><span class="i">02</span><span class="t">Forward-deployed engineers at most companies are &quot;usually a negative signal at this point,&quot; Sam Jones said this week.</span><span class="m d">4 Dec 2026</span></a><a class="pad" href="../posts/2026/12/03-post-quantum-already-hybrid/"><span class="i">03</span><span class="t">73% of human connections to Cloudflare already use a hybrid key agreement that pairs classical X25519 with ML-KEM.</span><span class="m d">3 Dec 2026</span></a><a class="pad" href="../posts/2026/12/02-models-surpassed-engineers/"><span class="i">04</span><span class="t">Four engineers I respect said in the last few days that a model now beats them at their own speciality.</span><span class="m d">2 Dec 2026</span></a><a class="pad" href="../posts/2026/11/25-ascii-mmorpg-artist/"><span class="i">05</span><span class="t">&quot;I&#x27;m not a coder at all, I&#x27;m an artist, so Claude handles all the code,&quot; Ansenjeo wrote.</span><span class="m d">25 Nov 2026</span></a><a class="pad" href="../posts/2026/11/24-mailroom-sit-with-the-work/"><span class="i">06</span><span class="t">A mailroom step that took five minutes per letter became two API calls after a senior developer sat and watched the work.</span><span class="m d">24 Nov 2026</span></a></section>
+<section class="band pad"><h6>Stay in<br>the loop</h6>
+  <div><p>Writing about engineering leadership, AI, and the craft of building software.</p><a class="pill" href="https://joaofogoncalves.substack.com/subscribe">Subscribe</a></div></section>
+<footer class="pad"><span class="m">João Gonçalves · Lisbon</span><span class="m">LinkedIn · GitHub · X · Substack · RSS</span></footer></body></html>

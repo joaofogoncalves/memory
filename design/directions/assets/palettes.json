@@ -1,0 +1,47 @@
+{
+ "2026/12/07-the-nurse-is-harder-to-replace-than-the-neurosurgeon": {
+  "hue": 27,
+  "accent": "#ee964f",
+  "ground": "#1f150d",
+  "wordc": "#2e2014",
+  "text": "#f3ede7",
+  "dim": "#ae9d8f",
+  "on": "#251609"
+ },
+ "2026/07/15-i-offboarded-myself-with-ai": {
+  "hue": 25,
+  "accent": "#ee904f",
+  "ground": "#1f140d",
+  "wordc": "#2e1f14",
+  "text": "#f3ece7",
+  "dim": "#ae9b8f",
+  "on": "#251509"
+ },
+ "2026/06/28-two-features-one-contract": {
+  "hue": 359,
+  "accent": "#ee4f51",
+  "ground": "#1f0d0d",
+  "wordc": "#2e1414",
+  "text": "#f3e7e7",
+  "dim": "#ae8f8f",
+  "on": "#25090a"
+ },
+ "2026/06/14-the-moat-that-walks-out-the-door": {
+  "hue": 25,
+  "accent": "#ee914f",
+  "ground": "#1f140d",
+  "wordc": "#2e1f14",
+  "text": "#f3ece7",
+  "dim": "#ae9b8f",
+  "on": "#251509"
+ },
+ "2026/06/11-rent-the-loop-build-the-moat": {
+  "hue": 24,
+  "accent": "#ee8d4f",
+  "ground": "#1f140d",
+  "wordc": "#2e1e14",
+  "text": "#f3ece7",
+  "dim": "#ae9b8f",
+  "on": "#251409"
+ }
+}

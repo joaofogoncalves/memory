@@ -1,0 +1,83 @@
+/* Shared chrome, on every page: the skip link, the top bar, the round menu button, and the full-page menu.
+   Load it before the page's own stylesheet.
+   Expects these custom properties on :root or body: --ground, --text (house pages set --tb-fg
+   to their ink instead), --accent, --on, --disp, --mono.
+
+   The top bar (worlds.bar_html) stays on screen: the name at the left, the monogram centered,
+   the menu button at the right. A band in the color of what is under the bar, fading out at
+   its lower edge, keeps the three legible over anything that scrolls beneath. The band uses
+   --tb-bg and the text uses --tb-fg. A page changes both per section: it marks a section with
+   data-bar="name", chrome.js copies the name of the section under the bar to the bar's
+   data-over attribute, and the page's CSS sets the two properties for that value. */
+
+:root{--tb-pad:3rem;--tb-top:1.4rem;--tb-btn:2.9rem}
+/* The bar covers the top of the window, so anchors and keyboard focus stop below it. */
+html{scroll-padding-top:calc(var(--tb-top) * 2 + var(--tb-btn))}
+
+.skip{position:fixed;left:1rem;top:-4rem;z-index:120;padding:.7rem 1.1rem;border-radius:999px;background:var(--accent);color:var(--on);font-family:var(--mono);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;text-decoration:none}
+.skip:focus{top:1rem}
+
+.mbtn{all:unset;box-sizing:border-box;cursor:pointer;flex:none;width:var(--tb-btn);height:var(--tb-btn);border-radius:50%;border:1px solid currentColor;display:grid;place-items:center;transition:background .3s,color .3s}
+.mbtn:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+
+/* ---- Top bar ---- */
+.tb{--tb-bg:var(--ground);--tb-fg:var(--text);position:fixed;inset:0 0 auto;z-index:60;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:1rem;padding:var(--tb-top) var(--tb-pad);color:var(--tb-fg);pointer-events:none;transition:color .35s}
+.tb::before{content:'';position:absolute;inset:0 0 -1.25rem;z-index:-1;background-color:var(--tb-bg);-webkit-mask-image:linear-gradient(#000 64%,transparent);mask-image:linear-gradient(#000 64%,transparent);transition:opacity .35s,background-color .35s}
+/* At the top of the page the bar sits on the page color itself, so the band waits for the first scroll.
+   Without JavaScript the band is always there. */
+html.js .tb:not(.scrolled)::before{opacity:0}
+/* The bar lets clicks through between its parts. The menu button resets every property
+   (all:unset), so it inherits pointer-events from .tb-r, which this rule sets. */
+.tb>*{pointer-events:auto}
+.tb a{color:inherit;text-decoration:none}
+.tb .n,.menu .n{justify-self:start;font-family:var(--disp);font-stretch:125%;font-weight:900;font-size:1.05rem;line-height:1.05;letter-spacing:-.02em;text-transform:uppercase;white-space:nowrap}
+.logo{justify-self:center;display:block;border-radius:4px}
+.logo svg{display:block;height:1.9rem;width:auto}
+.tb-r{justify-self:end;display:flex;align-items:center;gap:.6rem}
+.tb .n:focus-visible,.tb .logo:focus-visible,.tb .nojs:focus-visible{outline:2px solid currentColor;outline-offset:4px}
+.tb .mbtn:hover{background:var(--tb-fg);color:var(--tb-bg)}
+/* The menu needs JavaScript. Without it, the bar links to the plain site links in the footer. */
+.tb .nojs{font-family:var(--mono);font-size:.68rem;letter-spacing:.14em;text-transform:uppercase}
+html.js .tb .nojs,html:not(.js) .tb .mbtn{display:none}
+
+/* ---- Full-page menu ---- */
+.menu{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;background:var(--accent);color:var(--on);padding:var(--tb-top) var(--tb-pad) 1.75rem;clip-path:circle(0 at calc(100% - var(--tb-pad) - var(--tb-btn) / 2) calc(var(--tb-top) + var(--tb-btn) / 2));visibility:hidden;transition:clip-path .75s cubic-bezier(.65,0,.35,1),visibility 0s .75s,background-color .8s}
+.menu[hidden]{display:none}
+.menu.open{clip-path:circle(150% at calc(100% - var(--tb-pad) - var(--tb-btn) / 2) calc(var(--tb-top) + var(--tb-btn) / 2));visibility:visible;transition:clip-path .75s cubic-bezier(.65,0,.35,1),visibility 0s,background-color .8s}
+.menu a{color:inherit;text-decoration:none}
+.menu-top{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:1rem}
+.menu-top .mbtn{justify-self:end}
+.menu-top a:focus-visible{outline:2px solid var(--on);outline-offset:4px}
+.menu .mbtn:hover{background:var(--on);color:var(--accent)}
+.menu-list{flex:1;display:flex;flex-direction:column;justify-content:center}
+.menu-list a{display:grid;grid-template-columns:4rem 1fr;align-items:baseline;border-top:1px solid color-mix(in srgb,var(--on) 28%,transparent);padding:.35rem 0}
+.menu-list a:last-child{border-bottom:1px solid color-mix(in srgb,var(--on) 28%,transparent)}
+.menu-list .m{font-family:var(--mono);font-size:.68rem;letter-spacing:.14em;color:var(--on)}
+.menu-list .t{font-family:var(--disp);font-stretch:125%;font-weight:900;text-transform:uppercase;font-size:clamp(2.4rem,10.4vh,6.8rem);line-height:.98;letter-spacing:-.045em;transition:translate .45s cubic-bezier(.16,1,.3,1),color .3s;-webkit-text-stroke:1.5px var(--on)}
+.menu-list a:hover .t,.menu-list a:focus-visible .t{translate:1.5rem 0;color:transparent}
+.menu-list a:focus-visible{outline:2px solid var(--on);outline-offset:2px}
+.menu-foot{display:flex;justify-content:space-between;gap:1rem;font-family:var(--mono);font-size:.68rem;letter-spacing:.14em;text-transform:uppercase}
+.menu-foot a:hover,.menu-foot a:focus-visible{text-decoration:underline}
+body.menu-open{overflow:hidden}
+
+@media(max-width:800px){
+  :root{--tb-pad:1.25rem;--tb-top:1.1rem;--tb-btn:2.6rem}
+  .tb,.menu-top{gap:.6rem}
+  .tb .n,.menu .n{font-size:.78rem}
+  .logo svg{height:1.6rem}
+  .menu{padding-bottom:1.25rem}
+  .menu-list a{grid-template-columns:2.6rem 1fr}
+  .menu-list .t{font-size:clamp(1.8rem,9.4vw,3.2rem)}
+  .menu-foot{flex-direction:column;gap:.4rem}
+}
+/* Phones: the short form of the name replaces the full one, so it clears the centered monogram. */
+.n .ns{display:none}
+@media(max-width:560px){
+  .n .nf{display:none}
+  .n .ns{display:inline}
+}
+@media(prefers-reduced-motion:reduce){
+  .tb,.tb::before,.mbtn{transition:none}
+  .menu,.menu.open{transition:none}
+  .menu-list .t{transition:none}
+}

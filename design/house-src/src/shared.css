@@ -1,0 +1,225 @@
+/* House world: one design system for every page that is not the home page or an essay.
+   A theme sets seven colors and five type fields as custom properties on <html>.
+   data-family (riso, ledger, marquee) switches cards, rules, corners, and title type.
+   build.py writes the default theme (riso-ink) into :root below, so the page is complete without JavaScript. */
+
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html{-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;text-size-adjust:100%;font-size:17px}
+img{display:block;max-width:100%}
+a{color:inherit;text-decoration:none}
+ul,ol{list-style:none}
+
+@font-face{font-family:'Instrument Serif Fallback';src:local('Georgia');size-adjust:75.3%}
+@font-face{font-family:'Newsreader Fallback';src:local('Georgia');size-adjust:91.1%}
+
+:root{
+  /*DEFAULT_VARS*/
+  --disp:'Archivo',system-ui,sans-serif;
+  --serif:'Instrument Serif','Instrument Serif Fallback',Georgia,serif;
+  --text-serif:'Newsreader','Newsreader Fallback',Georgia,serif;
+  --sans:'Inter',system-ui,sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+  --title:var(--title-font),'Instrument Serif Fallback',system-ui,sans-serif;
+  --label:var(--label-font),ui-monospace,system-ui,sans-serif;
+  --pad:3rem;
+  --out:cubic-bezier(.16,1,.3,1);
+  /* Aliases that keep the page ink inside blocks that recolor their own text. */
+  --k:var(--ink);--g:var(--ground);--a:var(--accent);
+}
+
+/* ---- Family tokens ---- */
+html[data-family="riso"]{
+  --r:14px;--r-s:8px;--pill:999px;--bw:0px;--bar:5px;
+  --line:color-mix(in srgb,var(--ink) 20%,transparent);--rule:var(--line);--rule-w:1px;
+  --title-ls:-.035em;--title-lh:.96;--tk:1;
+  --lbl-size:.68rem;--lbl-ls:.09em;--lbl-w:600;
+  --note-font:var(--disp);--note-w:650;--note-stretch:108%;--note-ls:-.022em;--note-case:none;--nk:1;
+}
+html[data-family="ledger"]{
+  --r:0px;--r-s:0px;--pill:0px;--bw:1px;--bar:0px;
+  --line:color-mix(in srgb,var(--ink) 22%,transparent);--rule:var(--ink);--rule-w:1px;
+  --title-ls:-.02em;--title-lh:.98;--tk:1.24;
+  --lbl-size:.64rem;--lbl-ls:.14em;--lbl-w:400;
+  --note-font:var(--serif);--note-w:400;--note-stretch:100%;--note-ls:-.012em;--note-case:none;--nk:1.22;
+}
+html[data-family="marquee"]{
+  --r:0px;--r-s:0px;--pill:0px;--bw:3px;--bar:0px;
+  --line:color-mix(in srgb,var(--ink) 30%,transparent);--rule:var(--ink);--rule-w:3px;
+  --title-ls:-.045em;--title-lh:.9;--tk:.84;
+  --lbl-size:.64rem;--lbl-ls:.14em;--lbl-w:500;
+  --note-font:var(--disp);--note-w:800;--note-stretch:112%;--note-ls:-.02em;--note-case:uppercase;--nk:.8;
+}
+
+html,body{background:var(--ground);color:var(--ink)}
+body{font-family:var(--sans);line-height:1.5;overflow-x:clip;padding-bottom:4.5rem}
+/* A theme change fades instead of snapping. shared.js adds the class for half a second. */
+html.theming *,html.theming *::before,html.theming *::after{transition:background-color .5s,color .5s,border-color .5s,box-shadow .5s,fill .5s !important}
+
+::selection{background:var(--accent);color:var(--on)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.skip{position:fixed;left:1rem;top:-4rem;z-index:120;padding:.7rem 1.1rem;border-radius:var(--pill);background:var(--accent);color:var(--on);font-family:var(--mono);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase}
+.skip:focus{top:1rem}
+
+/* ---- Type helpers ---- */
+.lbl{font-family:var(--label);font-size:var(--lbl-size);font-weight:var(--lbl-w);letter-spacing:var(--lbl-ls);text-transform:uppercase;color:var(--dim);line-height:1.5}
+.lbl b{color:var(--accent);font-weight:inherit}
+.t{font-family:var(--title);font-weight:var(--title-weight);font-stretch:var(--title-stretch);text-transform:var(--title-case);letter-spacing:var(--title-ls);line-height:var(--title-lh);font-size:calc(var(--fs,2rem) * var(--tk))}
+.nt{font-family:var(--note-font);font-weight:var(--note-w);font-stretch:var(--note-stretch);letter-spacing:var(--note-ls);text-transform:var(--note-case);font-size:calc(var(--fs,1.4rem) * var(--nk))}
+
+/* Brand chips. Tribe blue is the one blue the site allows. */
+.brand{background:#65d9ee;color:#07404f;padding:.08em .42em;border-radius:min(4px,var(--r-s));font-weight:500;white-space:nowrap;font-style:normal;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.brand.bi{background:#cc0000;color:#fff}
+.lbl .brand{padding:.15em .5em}
+
+/* ---- Buttons and tags ---- */
+.pill{display:inline-flex;align-items:center;gap:.5em;font-family:var(--mono);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;line-height:1.2;border:max(1px,var(--bw)) solid var(--ink);border-radius:var(--pill);padding:.72rem 1.3rem;color:var(--ink);background:transparent;cursor:pointer;transition:background-color .3s,border-color .3s,color .3s,translate .3s var(--out),box-shadow .3s var(--out)}
+.pill.fill{background:var(--accent);border-color:var(--accent);color:var(--on)}
+.pill:hover,.pill:focus-visible{background:var(--ink);border-color:var(--ink);color:var(--ground)}
+.pill .ar{display:inline-block;transition:translate .4s var(--out)}
+.pill:hover .ar,.pill:focus-visible .ar{translate:.3rem 0}
+html[data-family="marquee"] .pill{border-color:var(--k)}
+html[data-family="marquee"] .pill:hover,html[data-family="marquee"] .pill:focus-visible{translate:-3px -3px;box-shadow:5px 5px 0 var(--k);background:var(--card);color:var(--ink);border-color:var(--k)}
+html[data-family="marquee"] .pill.fill:hover,html[data-family="marquee"] .pill.fill:focus-visible{background:var(--accent);color:var(--on)}
+
+.tags{display:flex;flex-wrap:wrap;gap:.35rem}
+.tag{font-family:var(--mono);font-size:.62rem;letter-spacing:.1em;text-transform:uppercase;line-height:1.4;color:var(--dim);border:1px solid var(--line);border-radius:var(--pill);padding:.28rem .62rem;white-space:nowrap}
+html[data-family="ledger"] .tag{border-color:color-mix(in srgb,var(--ink) 45%,transparent)}
+html[data-family="marquee"] .tag{border:1.5px solid var(--ink);color:var(--ink);background:var(--card)}
+
+/* Text link with a rule that grows on hover. */
+.lk{background:linear-gradient(var(--accent),var(--accent)) 0 100%/100% 1.5px no-repeat;padding-bottom:.12em;transition:color .25s,background-size .4s var(--out)}
+.lk:hover,.lk:focus-visible{background-size:100% 100%;color:var(--on)}
+
+/* ---- Cards: the family decides the surface ---- */
+.card{position:relative;background:var(--card);border-radius:var(--r)}
+html[data-family="riso"] .card{box-shadow:inset 0 var(--bar) 0 var(--barc,var(--rest))}
+html[data-family="riso"] .card.hot,html[data-family="riso"] .card.now{--barc:var(--accent)}
+html[data-family="ledger"] .card{background:transparent;border:1px solid var(--ink);box-shadow:inset 3px 0 0 var(--barc,var(--ink))}
+html[data-family="ledger"] .card.hot,html[data-family="ledger"] .card.now{--barc:var(--accent)}
+html[data-family="marquee"] .card{border:3px solid var(--k)}
+html[data-family="marquee"] .card.hot{background:var(--a);color:var(--on);--dim:var(--on);--ink:var(--on);--accent:var(--on);--line:color-mix(in srgb,var(--on) 40%,transparent)}
+html[data-family="marquee"] .card.hot .tag{background:transparent;border-color:var(--on)}
+html[data-family="marquee"] .card.now .lbl b{background:var(--accent);color:var(--on);padding:.2em .5em}
+
+/* ---- Top bar ---- */
+.bar{position:absolute;inset:0 0 auto;z-index:60;display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:1.4rem var(--pad);color:var(--ink);pointer-events:none}
+.js .bar{position:fixed}
+.bar::before{content:'';position:absolute;inset:0 0 -1.25rem;z-index:-1;background-color:var(--ground);-webkit-mask-image:linear-gradient(#000 62%,transparent);mask-image:linear-gradient(#000 62%,transparent);opacity:0;transition:opacity .35s}
+.bar.scrolled::before{opacity:.96}
+/* The selector outranks the all:unset on .mbtn below, which would otherwise inherit pointer-events:none. */
+nav.bar>*{pointer-events:auto}
+.bar .n{font-family:var(--disp);font-stretch:125%;font-weight:900;font-size:1.05rem;letter-spacing:-.02em;text-transform:uppercase;white-space:nowrap}
+.bar .mbtn:hover{background:var(--ink);color:var(--ground)}
+.bar .nojs{font-family:var(--mono);font-size:.68rem;letter-spacing:.14em;text-transform:uppercase}
+html.js .bar .nojs,html:not(.js) .bar .mbtn{display:none}
+
+/* ---- Menu button and full-page menu (copied from web/css/chrome.css) ---- */
+.mbtn{all:unset;box-sizing:border-box;cursor:pointer;width:2.9rem;height:2.9rem;border-radius:50%;border:1px solid currentColor;display:grid;place-items:center;transition:background .3s,color .3s}
+.mbtn:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.menu{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;background:var(--accent);color:var(--on);padding:1.4rem 3rem 1.75rem;clip-path:circle(0 at calc(100% - 4.45rem) 2.85rem);visibility:hidden;transition:clip-path .75s cubic-bezier(.65,0,.35,1),visibility 0s .75s,background-color .8s}
+.menu[hidden]{display:none}
+.menu.open{clip-path:circle(150% at calc(100% - 4.45rem) 2.85rem);visibility:visible;transition:clip-path .75s cubic-bezier(.65,0,.35,1),visibility 0s,background-color .8s}
+.menu a{color:inherit;text-decoration:none}
+.menu-top{display:flex;justify-content:space-between;align-items:center}
+.menu .n{font-family:var(--disp);font-stretch:125%;font-weight:900;font-size:1.05rem;letter-spacing:-.02em;text-transform:uppercase}
+.menu .mbtn:hover{background:var(--on);color:var(--accent)}
+.menu-list{flex:1;display:flex;flex-direction:column;justify-content:center}
+.menu-list a{display:grid;grid-template-columns:4rem 1fr;align-items:baseline;border-top:1px solid color-mix(in srgb,var(--on) 28%,transparent);padding:.35rem 0}
+.menu-list a:last-child{border-bottom:1px solid color-mix(in srgb,var(--on) 28%,transparent)}
+/* The site's chrome.css sets these numbers to 70% opacity. On the house accents that falls under 4.5:1, so they stay solid here. */
+.menu-list .m{font-family:var(--mono);font-size:.68rem;letter-spacing:.14em;color:var(--on)}
+.menu-list .mt{font-family:var(--disp);font-stretch:125%;font-weight:900;text-transform:uppercase;font-size:clamp(2.4rem,10.4vh,6.8rem);line-height:.98;letter-spacing:-.045em;transition:translate .45s cubic-bezier(.16,1,.3,1),color .3s;-webkit-text-stroke:1.5px var(--on)}
+.menu-list a:hover .mt,.menu-list a:focus-visible .mt{translate:1.5rem 0;color:transparent}
+.menu-list a:focus-visible{outline:2px solid var(--on);outline-offset:2px}
+.menu-foot{display:flex;justify-content:space-between;gap:1rem;font-family:var(--mono);font-size:.68rem;letter-spacing:.14em;text-transform:uppercase}
+.menu-foot a:hover,.menu-foot a:focus-visible{text-decoration:underline}
+body.menu-open{overflow:hidden}
+
+/* ---- Footer: plain links to every part of the site ---- */
+.foot{padding:2.25rem var(--pad) 1.5rem;display:grid;gap:1.4rem;margin-top:6rem}
+.foot-nav{display:flex;flex-wrap:wrap;gap:.6rem 2rem;scroll-margin-top:2rem}
+.foot .lbl,.foot .lbl a{font-family:var(--mono);font-size:.68rem;letter-spacing:.14em;font-weight:400}
+.foot-nav a{color:var(--ink)}
+.foot-row{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;border-top:var(--rule-w) solid var(--rule);padding-top:1.2rem}
+.foot a{background:linear-gradient(currentColor,currentColor) 0 100%/0 1px no-repeat;padding-bottom:.2em;transition:color .3s,background-size .45s var(--out)}
+.foot a:hover,.foot a:focus-visible{color:var(--accent);background-size:100% 1px}
+
+/* ---- Subscribe block. The link's ::after covers the block, so all of it is clickable. ---- */
+.sub{position:relative;display:flex;justify-content:space-between;align-items:end;gap:1.5rem;background:var(--accent);color:var(--on);border-radius:var(--r);padding:2.25rem;overflow:hidden}
+.sub h2{font-family:var(--disp);font-stretch:125%;font-weight:900;text-transform:uppercase;font-size:clamp(2.4rem,6.4vw,5.6rem);line-height:.86;letter-spacing:-.05em;-webkit-text-stroke:1.5px transparent;transition:color .35s,-webkit-text-stroke-color .35s,translate .55s var(--out)}
+.sub p{font-family:var(--mono);font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;margin-bottom:1rem}
+.sub a{display:inline-block;border-radius:var(--pill)}
+.sub .btn{display:inline-block;font-family:var(--mono);font-size:.76rem;letter-spacing:.12em;text-transform:uppercase;background:var(--on);color:var(--accent);padding:.9rem 1.6rem;border-radius:var(--pill);white-space:nowrap;transition:scale .45s var(--out)}
+.sub a::after{content:'';position:absolute;inset:0}
+.sub:hover h2,.sub:focus-within h2{color:transparent;-webkit-text-stroke-color:var(--on);translate:.9rem 0}
+.sub:hover .btn,.sub:focus-within .btn{scale:1.06}
+.sub a:focus-visible{outline-color:var(--on)}
+html[data-family="ledger"] .sub h2{font-family:var(--serif);font-weight:400;font-stretch:100%;text-transform:none;letter-spacing:-.025em;line-height:.92;font-size:clamp(3rem,7.6vw,6.6rem);-webkit-text-stroke-width:1px}
+html[data-family="marquee"] .sub{border:3px solid var(--k)}
+
+/* ---- Theme switcher: a mockup tool, so it keeps one neutral look in every theme ---- */
+.sw{position:fixed;left:50%;bottom:.85rem;translate:-50% 0;z-index:90;display:flex;align-items:center;gap:.1rem;padding:.3rem;border-radius:999px;background:#151515;color:#f2f2ee;font:500 12px/1 'Inter',system-ui,sans-serif;letter-spacing:0;box-shadow:0 12px 34px rgba(0,0,0,.35),0 0 0 1px rgba(255,255,255,.16)}
+.sw button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;gap:.42rem;align-items:center;padding:.48rem .72rem .48rem .5rem;border-radius:999px;white-space:nowrap;transition:background-color .2s,color .2s}
+.sw button:hover{background:rgba(255,255,255,.14)}
+.sw button[aria-pressed="true"]{background:#f2f2ee;color:#151515}
+.sw button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.sw .dot{flex:none;width:15px;height:15px;border-radius:50%;background:linear-gradient(90deg,var(--a) 50%,var(--b) 50%);box-shadow:0 0 0 2px var(--c),0 0 0 3px rgba(128,128,128,.6)}
+.sw .grp{padding:0 .5rem 0 .75rem;color:#a9a9a3;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase}
+.sw .sep{width:1px;height:1.2rem;background:rgba(255,255,255,.22);margin:0 .3rem}
+.sw-list{display:flex;align-items:center;gap:.1rem}
+.sw .cur{display:none}
+html.bare .sw{display:none}
+@media(max-width:900px){
+  .sw{flex-direction:column;align-items:stretch;border-radius:22px;max-width:calc(100vw - 1.5rem)}
+  .sw .cur{display:flex;justify-content:center;padding-right:.9rem}
+  .sw .cur::after{content:'';width:.4rem;height:.4rem;border-left:1.5px solid currentColor;border-top:1.5px solid currentColor;rotate:45deg;translate:.15rem .12rem}
+  .sw.open .cur::after{rotate:225deg;translate:.15rem -.1rem}
+  .sw-list{display:none;flex-direction:column;align-items:stretch;order:-1;padding-bottom:.3rem;margin-bottom:.3rem;border-bottom:1px solid rgba(255,255,255,.2)}
+  .sw.open .sw-list{display:flex}
+  .sw .sep{display:none}
+  .sw .grp{padding:.5rem .6rem .3rem}
+}
+
+/* ---- No chromatic accent (Riso Ink) ----
+   When the accent equals the ink, color cannot mark a link, a highlight, or an active state.
+   head.js sets data-mono on <html>. Emphasis then uses underlines, solid ink blocks with the
+   "on" color, and the second color for marks, rules, bands, and hover fills. The second color
+   never colors text: where it sits behind text, the text is ink (4.67:1 on the mustard). */
+html{--mark:var(--accent)}
+/* Head rules (sections, filter bar, footer) are printed in the second color. */
+html[data-mono]{--mark:var(--rest);--rule:var(--rest);--rule-w:2px}
+html[data-mono] ::selection{background:var(--rest);color:var(--ink)}
+html[data-mono] .lbl>b:first-child:not(.n)::before{content:'';display:inline-block;width:.62em;height:.62em;margin-right:.55em;background:var(--rest)}
+html[data-mono] .pill:hover,html[data-mono] .pill:focus-visible{background:var(--rest);border-color:var(--rest);color:var(--ink)}
+html[data-mono] .lk:hover,html[data-mono] .lk:focus-visible{background-image:linear-gradient(var(--rest),var(--rest));color:var(--ink)}
+html[data-mono] .sub .btn{background:var(--rest);color:var(--ink)}
+html[data-mono] .foot a{background-image:linear-gradient(var(--line),var(--line)),linear-gradient(var(--rest),var(--rest));background-size:100% 1px,0 2px;background-position:0 100%,0 100%;background-repeat:no-repeat}
+html[data-mono] .foot a:hover,html[data-mono] .foot a:focus-visible{color:var(--ink);background-size:100% 1px,100% 2px}
+/* A band of the second color behind words: the highlight for this theme. */
+html[data-mono] .hl{background:linear-gradient(transparent 60%,color-mix(in srgb,var(--rest) 55%,transparent) 0);-webkit-box-decoration-break:clone;box-decoration-break:clone}
+
+/* ---- Scroll reveals. Hidden states exist only with JavaScript and without a reduced-motion preference. ---- */
+@media(prefers-reduced-motion:no-preference){
+  html.js .rv{opacity:0;translate:0 1.6rem;transition:opacity .8s var(--d,0s),translate 1s var(--out) var(--d,0s)}
+  html.js .rv.in{opacity:1;translate:0 0}
+}
+
+@media(max-width:800px){
+  :root{--pad:1.25rem}
+  .bar{padding:1.1rem var(--pad)}
+  .bar .n{font-size:.78rem}
+  .bar .mbtn{width:2.5rem;height:2.5rem}
+  .menu{padding:1.1rem 1.25rem 1.25rem;clip-path:circle(0 at calc(100% - 2.5rem) 2.35rem)}
+  .menu.open{clip-path:circle(150% at calc(100% - 2.5rem) 2.35rem)}
+  .menu-list a{grid-template-columns:2.6rem 1fr}
+  .menu-list .mt{font-size:clamp(1.8rem,9.4vw,3.2rem)}
+  .menu .n{font-size:.78rem}
+  .menu-foot{flex-direction:column;gap:.4rem}
+  .sub{flex-direction:column;align-items:flex-start;padding:1.75rem 1.5rem}
+  .foot{margin-top:4rem}
+  .foot-row{flex-direction:column}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition-duration:0s !important;transition-delay:0s !important;animation:none !important}
+}

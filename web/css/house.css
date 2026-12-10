@@ -176,6 +176,8 @@ html.mono .hl{color:inherit;background:linear-gradient(transparent 60%,color-mix
 @media(prefers-reduced-motion:no-preference){
   html.js .rv{opacity:0;translate:0 1.6rem;transition:opacity .8s var(--d,0s),translate 1s var(--out) var(--d,0s)}
   html.js .rv.in{opacity:1;translate:0 0}
+/* The target of a link shows at once and in place, so the browser scrolls to where it really is. */
+.js .rv:target{opacity:1;translate:0 0;transition:none}
   html.js .phead h1{clip-path:inset(-.2em -.1em 100% -.1em);transition:clip-path 1s var(--out) .1s}
   html.js .phead.in h1{clip-path:inset(-.2em -.1em -.25em -.1em)}
   html.js .phead.rv{opacity:1;translate:none}
@@ -198,6 +200,10 @@ html.mono .hl{color:inherit;background:linear-gradient(transparent 60%,color-mix
   .subwrap{margin-top:3.5rem}
   .foot{margin-top:4rem}
   .foot-row{flex-direction:column}
+}
+/* The narrowest phones: the page title scales down so a long word such as Projects stays on the page. */
+@media(max-width:350px){
+  .phead h1{--fs:19.5vw}
 }
 @media(max-width:620px){
   .sec-h{grid-template-columns:2.4rem minmax(0,1fr);margin-bottom:1.8rem}

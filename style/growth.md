@@ -17,7 +17,7 @@ Linked from `writing_style.md`, which stays the primary authority. This file rec
 
 ### LinkedIn link-placement test (finished)
 
-The next 6 LinkedIn flagships from 2026-10-26 alternate: post 1, 3, 5 put the source URL in the first comment; post 2, 4, 6 put it at the end of the body. Record `link_placement` in the log. Decide at the first weekly review after post 6, using the 30-post median score. Decided 2026-11-02: the source link goes at the end of the body (body median 518 vs first comment 323, n=3 each).
+The 6 LinkedIn flagships from 2026-10-26 alternated: post 1, 3, 5 put the source URL in the first comment; post 2, 4, 6 put it at the end of the body. Record `link_placement` in the log. Decided 2026-11-02: the source link goes at the end of the body (body median 518 vs first comment 323, n=3 each), and no source goes in a comment. With several sources, list them under a `Sources:` line, one URL per line. Confirmed by João on 2026-12-10.
 
 ## Variety rules
 

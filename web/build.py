@@ -46,15 +46,33 @@ load_dotenv(Path(__file__).resolve().parent.parent / '.env')
 # Company names always render in their own brand color — never change without explicit consent.
 # Tribe AI: #65d9ee is Tribe's --color-brand (the blue). It replaced Tribe's accent orange
 # (#ff7c0f) on 2026-12-09 at João's request.
+# Valispace: #eeaf30 is the amber of its logo and site CSS. Altium: #aa9660 is the gold fill of
+# its logo SVG. Both were read from the companies' own sites on 2026-12-09.
 BRAND_COLORS = {
     'BRIDGE IN': '#cc0000',
     'Tribe AI': '#65d9ee',
+    'Valispace': '#eeaf30',
+    'Altium': '#aa9660',
 }
 
-# Longest name first, so a name containing another is matched whole.
+# Text color on a brand chip, for the brands where _chip_ink() would pick a poor tone.
+# Dark brown on the amber (8.5:1) and on the gold (6.1:1).
+BRAND_INK = {
+    'Valispace': '#2a1c00',
+    'Altium': '#1d1808',
+}
+
+# Longest name first, so a name containing another is matched whole. The lookarounds keep
+# a name inside a longer word, a path, or a domain (Valispace.com) as plain text.
 _BRAND_RE = re.compile(
-    '|'.join(re.escape(n) for n in sorted(BRAND_COLORS, key=len, reverse=True))
+    r'(?<!\w)(?<!\w/)(?:'
+    + '|'.join(re.escape(n) for n in sorted(BRAND_COLORS, key=len, reverse=True))
+    + r')(?!\w|\.\w)'
 )
+_HTML_TAG_RE = re.compile(r'(<[^>]*>)')
+_HTML_TAG_NAME_RE = re.compile(r'</?\s*([a-zA-Z][\w-]*)')
+# Text inside these elements is code or metadata, so brand names in it stay plain.
+_BRAND_SKIP_TAGS = frozenset(('code', 'pre', 'script', 'style', 'svg', 'title', 'textarea', 'option'))
 
 
 # ============================================================
@@ -658,15 +676,11 @@ def _has_public_articles() -> bool:
 
 
 def world_menu_html(depth: int = 0) -> str:
-    """Return the full-page menu for world pages (home, essays).
-
-    Pair it with ``worlds.MENU_BUTTON`` in the page's top bar, and load
-    ``css/chrome.css`` and ``js/chrome.js``.
-    """
+    """Return the full-page menu. ``site_bar_html()`` places it after the top bar."""
     prefix = '../' * depth
     entries = [('About', f'{prefix}about/')]
     if WORK_FILE.exists():
-        entries.append(('Work', f'{prefix}work/'))
+        entries.append(('Projects', f'{prefix}projects/'))
     if _has_public_articles():
         entries.append(('Articles', f'{prefix}articles/'))
     entries.append(('Posts', f'{prefix}posts/'))
@@ -678,6 +692,35 @@ def world_menu_html(depth: int = 0) -> str:
         ('LinkedIn', LINKEDIN), ('GitHub', GITHUB), ('X', TWITTER), ('Substack', SUBSTACK),
         ('RSS', f'{prefix}feed.xml')) if href]
     return worlds.menu_html(SITE_NAME, prefix or './', entries, socials, 'Lisbon')
+
+
+def site_bar_html(depth: int = 0, skip_href: str = '#main', skip_label: str = 'Skip to content',
+                  extra: str = '', panel: str = '') -> str:
+    """Return the skip link, the top bar, and the full-page menu. Every page starts with it.
+
+    The bar is the same on the home page, essays, and house pages: the site name at
+    the left, the JG monogram centered, and the round menu button at the right. It
+    stays on screen while the page scrolls. Markup comes from ``worlds.bar_html()``;
+    styles and behavior are in ``css/chrome.css`` and ``js/chrome.js``, which the page
+    must load. The menu needs JavaScript. Without it the bar links to ``#site-nav``,
+    the plain site links in the page footer.
+
+    A section that sets ``data-bar="name"`` changes the bar's colors while it is under
+    the bar: ``chrome.js`` writes the name to the bar's ``data-over`` attribute, and
+    the page's CSS maps it to ``--tb-bg`` and ``--tb-fg``.
+
+    Args:
+        depth: Directory depth of the page below the site root.
+        skip_href: Target of the skip link.
+        skip_label: Text of the skip link.
+        extra: HTML placed left of the menu button, for example the essay's progress chip.
+        panel: HTML placed after the bar's row, for example the panel the chip opens.
+    """
+    home = '../' * depth or './'
+    return (
+        f'<a class="skip" href="{skip_href}">{escape(skip_label)}</a>\n'
+        f'{worlds.bar_html(SITE_NAME, home, extra=extra, panel=panel)}\n'
+        f'{world_menu_html(depth)}')
 
 
 def footer_links(depth: int = 0, home: bool = True) -> tuple[list[tuple[str, str]], list[tuple[str, str]]]:
@@ -698,7 +741,7 @@ def footer_links(depth: int = 0, home: bool = True) -> tuple[list[tuple[str, str
     pages = [('Home', prefix or './')] if home else []
     pages.append(('About', f'{prefix}about/'))
     if WORK_FILE.exists():
-        pages.append(('Work', f'{prefix}work/'))
+        pages.append(('Projects', f'{prefix}projects/'))
     if _has_public_articles():
         pages.append(('Articles', f'{prefix}articles/'))
     pages.append(('Posts', f'{prefix}posts/'))
@@ -981,7 +1024,7 @@ def generate_sitemap(posts: list[dict], articles: Optional[list[dict]] = None) -
         static_pages.append((f'{base}/articles/', '0.8', ''))
     # The pages build() writes only when their source exists.
     if WORK_FILE.exists():
-        static_pages.append((f'{base}/work/', '0.7', ''))
+        static_pages.append((f'{base}/projects/', '0.7', ''))
     if NOW_FILE.exists():
         static_pages.append((f'{base}/now/', '0.5', ''))
     if SITE.get('topics'):
@@ -1559,10 +1602,10 @@ def generate_articles_archive(articles: list[dict], topics: list[dict]) -> str:
                       canonical_path='/articles/', styles=(_PAGES_CSS,))
 
 
-# ---- Work ----
+# ---- Projects ----
 
-def _render_work_entry(title: str, body_md: str, stack: str, links: str,
-                       number: int = 0, anchor: str = '') -> str:
+def _render_project_entry(title: str, body_md: str, stack: str, links: str,
+                          number: int = 0, anchor: str = '') -> str:
     """Render one work.md entry as a numbered card.
 
     Args:
@@ -1574,7 +1617,7 @@ def _render_work_entry(title: str, body_md: str, stack: str, links: str,
         anchor: Element id of the card.
 
     Returns:
-        An ``<li>`` for the ``<ol class="projs">`` of the Work page.
+        An ``<li>`` for the ``<ol class="projs">`` of the Projects page.
     """
     anchor = anchor or slugify(title) or 'entry'
     body_html = f'<div class="prose">{house_md(body_md)}</div>' if body_md else ''
@@ -1612,8 +1655,11 @@ def _render_work_entry(title: str, body_md: str, stack: str, links: str,
         '</article></li>')
 
 
-def generate_work() -> str:
-    """Generate the /work page from ``content/work.md`` in the house world.
+def generate_projects() -> str:
+    """Generate the /projects page from ``content/work.md`` in the house world.
+
+    The page was called Work and lived at /work. The source file keeps its name, and
+    ``generate_work_redirect()`` keeps the old URL alive.
 
     Layout: the page head carries the intro line of work.md. Each ``## Title`` entry
     is a numbered card: its name on the left, its text, stack, and links on the right.
@@ -1643,21 +1689,45 @@ def generate_work() -> str:
                 links = ml.group(1).strip()
             else:
                 body_lines.append(line)
-        cards.append(_render_work_entry(title, '\n'.join(body_lines).strip(), stack, links,
-                                        number=number, anchor=_pages_anchor(title, used)))
+        cards.append(_render_project_entry(title, '\n'.join(body_lines).strip(), stack, links,
+                                           number=number, anchor=_pages_anchor(title, used)))
 
     list_html = (f'<ol class="projs">\n{chr(10).join(cards)}\n</ol>' if cards
                  else '<p class="empty">No entries yet.</p>')
     meta = (f'<b class="plain">{len(cards)}</b> {"project" if len(cards) == 1 else "projects"}'
             ' · <a class="lk" href="../about/#path">Career history on About</a>')
     body = (
-        f'{house_page_head("Work", "Work", intro, meta_html=meta, label_parts=("Shipped",))}\n'
+        f'{house_page_head("Projects", "Projects", intro, meta_html=meta, label_parts=("Shipped",))}\n'
         f'<div class="pg first">\n{list_html}\n</div>')
     return house_page(
-        'Work', body, depth=1,
+        'Projects', body, depth=1,
         description=(f'Selected things {SITE_NAME} has built and shipped: agentic systems, '
                      'production RAG, and open-source tools.'),
-        canonical_path='/work/', styles=(_PAGES_CSS,))
+        canonical_path='/projects/', styles=(_PAGES_CSS,))
+
+
+def generate_work_redirect() -> str:
+    """Return the page at the old /work/ URL: it sends the visitor to /projects/.
+
+    The ``.htaccess`` rule answers /work/ with a permanent redirect where Apache reads
+    it. This page covers every other server. The script keeps the ``#anchor`` of the
+    old link, and the meta refresh covers visitors without JavaScript. Search engines
+    get ``noindex`` and a canonical link to /projects/.
+
+    Returns:
+        The complete HTML document.
+    """
+    target = f'{SITE_URL}/projects/' if SITE_URL else '../projects/'
+    return (
+        '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="UTF-8">\n'
+        '<meta name="viewport" content="width=device-width, initial-scale=1.0">\n'
+        f'<title>Projects — {escape(SITE_NAME)}</title>\n'
+        '<meta name="robots" content="noindex">\n'
+        f'<link rel="canonical" href="{target}">\n'
+        "<script>location.replace('../projects/' + location.hash)</script>\n"
+        '<meta http-equiv="refresh" content="0; url=../projects/">\n'
+        '</head>\n<body>\n<main><h1>Projects</h1>\n'
+        '<p>This page moved to <a href="../projects/">Projects</a>.</p></main>\n</body>\n</html>\n')
 
 
 # ---- Essay pages: the "worlds" design ----
@@ -2027,7 +2097,7 @@ def _essay_next_html(nxt: dict, number: int, world: dict, prefix: str) -> str:
     sub = nxt.get('subtitle') or nxt.get('description') or ''
     sub_html = f'<p>{escape(sub)}</p>' if sub else ''
     return (
-        f'<section class="next" style="{worlds.world_vars(world)}" aria-labelledby="next-title">'
+        f'<section class="next" data-bar="next" style="{worlds.world_vars(world)}" aria-labelledby="next-title">'
         f'<div class="word" aria-hidden="true">{escape(world["word"])}</div>{plate}'
         f'<div class="in"><p class="lbl"><b>Next essay</b> · {number:02d} · '
         f'<time datetime="{nxt["date"]}">{_essay_date(nxt["date"])}</time> · {nxt["reading_time"]}</p>'
@@ -2045,7 +2115,7 @@ def _essay_footer_html(prefix: str, style: str) -> str:
     pages_html = ''.join(footer_link(label, href) for label, href in pages)
     socials_html = ' · '.join(footer_link(label, href) for label, href in socials)
     return (
-        f'<footer class="site-foot" style="{style}">'
+        f'<footer class="site-foot" data-bar="next" style="{style}">'
         f'<nav class="lbl" id="site-nav" aria-label="Site">{pages_html}</nav>'
         f'<div class="site-foot-row"><span class="lbl">{escape(SITE["footer_text"])}</span>'
         f'<span class="lbl site-foot-links">{socials_html}</span></div></footer>')
@@ -2198,14 +2268,8 @@ def generate_article_page(article: dict, topics: list[dict], depth: Optional[int
 
     return f'''{head}
 <body id="top">
-<a class="skip" href="#essay">Skip to the essay</a>
+{site_bar_html(depth, '#essay', 'Skip to the essay', extra=chip_html, panel=chip_panel)}
 <div class="prog" aria-hidden="true"></div>
-<div class="bar">
-  <a class="n" href="{prefix}">{escape(SITE_NAME)}</a>
-  <div class="bar-r">{chip_html}{worlds.MENU_BUTTON}<a class="lbl nojs" href="#site-nav">Menu ↓</a></div>
-  {chip_panel}
-</div>
-{world_menu_html(depth)}
 <main>
 <article class="wrap">
 <header class="{hero_cls}">
@@ -2224,7 +2288,7 @@ def generate_article_page(article: dict, topics: list[dict], depth: Optional[int
     <a class="lbl cue" href="#essay">Scroll to read ↓</a>
   </div>
 </header>
-<div class="sheet" id="essay">
+<div class="sheet" id="essay" data-bar="read">
   {rail_html}
   <div class="{body_cls}">
     {draft_note}
@@ -2250,9 +2314,9 @@ def generate_article_page(article: dict, topics: list[dict], depth: Optional[int
 # Essays in the hero carousel. The ones after the first also show as bento cards.
 _HOME_WORLD_COUNT = 5
 _HOME_NOTE_COUNT = 6
-_HOME_WORK_COUNT = 4
+_HOME_PROJECT_COUNT = 4
 # Decorative words for the band under the hero. Odd entries render outlined.
-_HOME_MARQUEE = ('Essays', 'Notes', 'Work', 'Judgment', 'Agents', 'Craft')
+_HOME_MARQUEE = ('Essays', 'Notes', 'Projects', 'Judgment', 'Agents', 'Craft')
 
 # Sets `js` on <html> before first paint. home.css hides not-yet-revealed blocks and
 # shows the carousel controls only under that class, so the page is complete without
@@ -2308,11 +2372,7 @@ def _home_brands(html: str) -> str:
     The home page changes its page color per world, so brand-colored text could
     lose contrast. A chip carries its own background and stays readable.
     """
-    def _wrap(m: 're.Match') -> str:
-        name = m.group(0)
-        color = BRAND_COLORS[name]
-        return f'<span class="brand" style="--b:{color};--bt:{_chip_ink(color)}">{name}</span>'
-    return _BRAND_RE.sub(_wrap, html)
+    return house_brands(html)
 
 
 def _hex_rgb(color: str) -> tuple[int, int, int]:
@@ -2535,7 +2595,7 @@ def _home_role_html() -> str:
     return _home_brands(' · '.join(parts))
 
 
-def _home_work_entries(limit: int = _HOME_WORK_COUNT) -> list[dict]:
+def _home_project_entries(limit: int = _HOME_PROJECT_COUNT) -> list[dict]:
     """Return the first entries of work.md as dicts with `title` and `stack` (up to four short items)."""
     if not WORK_FILE.exists():
         return []
@@ -2551,7 +2611,7 @@ def _home_work_entries(limit: int = _HOME_WORK_COUNT) -> list[dict]:
 
 
 def _home_bento_html(posts: list[dict], items: list[tuple[dict, dict]]) -> str:
-    """Render the bento: name and proof, headshot, essay cards, latest notes, shipped work, subscribe."""
+    """Render the bento: name and proof, headshot, essay cards, latest notes, shipped projects, subscribe."""
     arrow = '<span class="ar" aria-hidden="true">→</span>'
 
     # Name card. Each word of the name is a line, so home.js can reveal them one by one.
@@ -2594,23 +2654,23 @@ def _home_bento_html(posts: list[dict], items: list[tuple[dict, dict]]) -> str:
                  f'<h2 class="m" id="notes-title"><b>Notes</b> · latest</h2>'
                  f'<a class="m all" href="posts/">All posts {arrow}</a></div>{rows}</section>')
 
-    # Shipped work.
+    # Shipped projects.
     work = ''
-    entries = _home_work_entries()
+    entries = _home_project_entries()
     if entries:
         tiles = ''.join(
-            f'<a class="tile" style="--i:{i}" href="work/"><h3>{escape(e["title"])}</h3>'
+            f'<a class="tile" style="--i:{i}" href="projects/"><h3>{escape(e["title"])}</h3>'
             f'<span class="m">{escape(" · ".join(e["stack"]))}</span>'
             f'<span class="ar" aria-hidden="true">↗</span></a>'
             for i, e in enumerate(entries))
-        work = (f'<section class="c work rv" aria-labelledby="work-title"><div class="hd">'
-                f'<h2 class="m" id="work-title"><b>Work</b> · shipped</h2>'
-                f'<a class="m all" href="work/">All work {arrow}</a></div>'
+        work = (f'<section class="c projects rv" aria-labelledby="projects-title"><div class="hd">'
+                f'<h2 class="m" id="projects-title"><b>Projects</b> · shipped</h2>'
+                f'<a class="m all" href="projects/">All projects {arrow}</a></div>'
                 f'<div class="wg">{tiles}</div></section>')
     if notes and not work:
         notes = notes.replace('class="c notes rv"', 'class="c notes wide rv"', 1)
     if work and not notes:
-        work = work.replace('class="c work rv"', 'class="c work wide rv"', 1)
+        work = work.replace('class="c projects rv"', 'class="c projects wide rv"', 1)
 
     # Subscribe block. The link stretches over the whole block.
     sub = ''
@@ -2647,7 +2707,7 @@ def generate_home(posts: list[dict], articles: Optional[list[dict]] = None) -> s
 
     The hero is a carousel of the newest public essays, each shown as a world from
     `worlds.get_world()`. The bento below carries the name and proof line, the other
-    essays, the latest notes, shipped work, and the subscribe block.
+    essays, the latest notes, shipped projects, and the subscribe block.
 
     Args:
         posts: Short-form posts from `parse_all_posts()`.
@@ -2679,9 +2739,7 @@ def generate_home(posts: list[dict], articles: Optional[list[dict]] = None) -> s
     return f'''{head_html("Home", depth=0, description=SITE_DESCRIPTION, extra_head=extra_head,
         canonical_path='/', world_css=['chrome.css', 'home.css'], theme_color=first_world['ground'])}
 <body>
-<a class="skip" href="#main">Skip to content</a>
-<nav class="top" aria-label="Top"><a class="n" href="./">{escape(SITE_NAME)}</a>{worlds.MENU_BUTTON}<a class="m nojs" href="#site-nav">Menu ↓</a></nav>
-{world_menu_html(depth=0)}
+{site_bar_html(depth=0)}
 {_home_hero_html(items)}
 {_home_marquee_html()}
 {_home_thesis_section_html()}
@@ -2700,13 +2758,13 @@ def generate_home(posts: list[dict], articles: Optional[list[dict]] = None) -> s
 #
 # A house page is built like this:
 #
-#     body = house_page_head('Work', 'Work', 'What I shipped.') + '<div class="wrap">...</div>'
-#     return house_page('Work', body, depth=1, canonical_path='/work/')
+#     body = house_page_head('Projects', 'Projects', 'What I shipped.') + '<div class="wrap">...</div>'
+#     return house_page('Projects', body, depth=1, canonical_path='/projects/')
 #
 # Pieces, all returning HTML strings:
 #     house_page()          whole document: head, top bar, menu, <main>, footer
 #     house_head()          <head> only, when a page needs its own body structure
-#     house_bar_html()      skip link, top bar, full-page menu
+#     site_bar_html()       skip link, top bar, full-page menu (shared with home and essays)
 #     house_footer_html()   footer with plain links to every part of the site
 #     house_page_head()     label, big title, description (class "phead")
 #     house_section_head()  numbered section heading (classes "sec-h", "num")
@@ -2776,20 +2834,6 @@ def house_head(title: str, depth: int = 0, description: str = '', og_type: str =
     return head.replace('<html lang="en">', f'<html lang="en" class="{cls}" style="{worlds.house_vars(HOUSE)}">', 1)
 
 
-def house_bar_html(depth: int = 0) -> str:
-    """Return the skip link, the top bar, and the full-page menu of a house page.
-
-    The menu needs JavaScript. Without it the bar links to the footer, which
-    ``house_footer_html()`` fills with plain links.
-    """
-    prefix = '../' * depth
-    return (
-        '<a class="skip" href="#main">Skip to content</a>\n'
-        f'<nav class="bar" aria-label="Top"><a class="n" href="{prefix or "./"}">{escape(SITE_NAME)}</a>'
-        f'{worlds.MENU_BUTTON}<a class="nojs" href="#site-nav">Menu ↓</a></nav>\n'
-        f'{world_menu_html(depth)}')
-
-
 def house_footer_html(depth: int = 0) -> str:
     """Return the footer of a house page: plain links to every part of the site, and social links."""
     pages, social_links = footer_links(depth)
@@ -2815,7 +2859,7 @@ def house_page(title: str, body_html: str, depth: int = 0, **head_args) -> str:
     """
     return (
         f'{house_head(title, depth=depth, **head_args)}\n<body>\n'
-        f'{house_bar_html(depth)}\n<main id="main">\n{body_html}\n</main>\n'
+        f'{site_bar_html(depth)}\n<main id="main">\n{body_html}\n</main>\n'
         f'{house_footer_html(depth)}\n</body>\n</html>')
 
 
@@ -2846,12 +2890,46 @@ def house_tags(tags: list, limit: int = 5, label: str = 'Tags') -> str:
 
 
 def house_brands(html: str) -> str:
-    """Render every company name in BRAND_COLORS as a chip filled with its brand color."""
+    """Render every company name in BRAND_COLORS as a chip filled with its brand color.
+
+    Only text is changed. Names inside a tag (an ``alt``, ``title``, or ``href`` value),
+    inside code, or inside a chip that already exists stay as they are, so the function
+    is safe on whole HTML bodies and safe to apply twice.
+
+    Args:
+        html: Escaped text or an HTML fragment.
+
+    Returns:
+        The same HTML with each brand name wrapped in ``<span class="brand">``.
+    """
+    if not _BRAND_RE.search(html):
+        return html
+
     def _wrap(m: 're.Match') -> str:
         name = m.group(0)
         color = BRAND_COLORS[name]
-        return f'<span class="brand" style="--b:{color};--bt:{_chip_ink(color)}">{name}</span>'
-    return _BRAND_RE.sub(_wrap, html)
+        ink = BRAND_INK.get(name) or _chip_ink(color)
+        return f'<span class="brand" style="--b:{color};--bt:{ink}">{name}</span>'
+
+    out = []
+    skip = 0          # Depth inside elements whose text stays plain.
+    in_chip = False   # Inside a chip from an earlier pass.
+    for part in _HTML_TAG_RE.split(html):
+        if not part.startswith('<'):
+            out.append(part if skip or in_chip else _BRAND_RE.sub(_wrap, part))
+            continue
+        out.append(part)
+        m = _HTML_TAG_NAME_RE.match(part)
+        if not m:
+            continue
+        tag, closing = m.group(1).lower(), part.startswith('</')
+        if tag in _BRAND_SKIP_TAGS and not part.endswith('/>'):
+            skip = max(0, skip - 1) if closing else skip + 1
+        elif tag == 'span' and not closing and 'class="brand"' in part:
+            in_chip = True
+        elif tag == 'span' and closing:
+            in_chip = False
+    return ''.join(out)
 
 
 def house_page_head(lead: str, title: str, description: str = '', meta_html: str = '',
@@ -4410,12 +4488,15 @@ def build():
     if CV_PDF.exists():
         shutil.copy2(CV_PDF, about_dir / 'cv_joaofogoncalves.pdf')
 
-    # Generate /work page
+    # Generate the /projects page, and keep its old /work URL alive
     if WORK_FILE.exists():
-        print('Generating /work page...')
+        print('Generating /projects page...')
+        projects_dir = DIST_DIR / 'projects'
+        projects_dir.mkdir(parents=True)
+        (projects_dir / 'index.html').write_text(generate_projects(), encoding='utf-8')
         work_dir = DIST_DIR / 'work'
         work_dir.mkdir(parents=True)
-        (work_dir / 'index.html').write_text(generate_work(), encoding='utf-8')
+        (work_dir / 'index.html').write_text(generate_work_redirect(), encoding='utf-8')
 
     # Generate /now page
     if NOW_FILE.exists():
@@ -4503,8 +4584,11 @@ def build():
         robots += f'Sitemap: {SITE_URL}/sitemap.xml\n'
     (DIST_DIR / 'robots.txt').write_text(robots, encoding='utf-8')
 
-    # Generate .htaccess for cache and compression headers
+    # Generate .htaccess: the redirect for the old /work URL, cache headers, and compression
     htaccess = '''\
+# The Work page is now Projects. Browsers keep the #anchor of the old link.
+RedirectMatch 301 ^/work/?$ /projects/
+
 # Cache static assets aggressively (CSS/JS use ?v= cache busters)
 <IfModule mod_expires.c>
   ExpiresActive On

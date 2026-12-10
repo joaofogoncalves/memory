@@ -30,7 +30,7 @@ node design/tools/preview_world.mjs <hero file> --world <key> --out /path/to/scr
 
 - Before the world has an entry in `config/worlds.yaml`, pass `--ground '#hex'` and optionally `--wordc '#hex'` and `--word <Word>` instead of `--world`.
 - Add `--sprites` to draw the world's floating objects too. This needs `--world` and a cut object sheet.
-- The top of the PNG is the homepage at 1440 x 900: ground, giant word, and the plate at its real position, size, radius, and tilt, cropped the way a split hero is at rest. The bottom strip shows the round picker thumbnail (real size and enlarged), the homepage card, the archive card, and a 1.91:1 link preview. The word is drawn in a system font, so its letter shapes are approximate.
+- The top of the PNG is the homepage at 1440 x 900: ground, giant word, and the plate at its real position, size, radius, and tilt, cropped the way a split hero is at rest. The bottom strip shows the round picker thumbnail (real size and enlarged), the homepage card, the 4:3 tile that phones show on the Articles archive and topic pages, and a 1.91:1 link preview. The word is drawn in a system font, so its letter shapes are approximate.
 - The hero is only read.
 
 What to check, and the safe area a hero prompt aims for, are in `.claude/commands/article.md` ("Hero safe area" and "Look at the hero as a plate").

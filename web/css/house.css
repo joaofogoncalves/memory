@@ -12,9 +12,9 @@
    Every state that hides content is scoped to html.js, which an inline script in
    <head> sets, so pages are complete without JavaScript.
 
-   Class names to leave alone: chrome.css and chrome.js own .mbtn, .menu, .menu-list,
-   .m, .t, .n, and the state class .open on the menu. house.js sets .in (revealed)
-   and .scrolled (top bar).
+   Class names to leave alone: chrome.css and chrome.js own .skip, .tb, .tb-r, .logo, .nojs,
+   .mbtn, .menu, .menu-list, .m, .t, .n, the state class .open on the menu, and .scrolled
+   on the top bar. house.js sets .in (revealed).
 
    Sections: tokens, type helpers, components, top bar, footer, subscribe block,
    no chromatic accent, reveals, then one section per page (About, Posts list, Post). */
@@ -56,8 +56,6 @@ body{font-family:var(--sans);line-height:1.5;overflow-x:clip}
 ::selection{background:var(--accent);color:var(--on)}
 :focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.skip{position:fixed;left:1rem;top:-4rem;z-index:120;padding:.7rem 1.1rem;border-radius:var(--pill);background:var(--accent);color:var(--on);font-family:var(--mono);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase}
-.skip:focus{top:1rem}
 
 /* ---- Type helpers ----
    .lbl  small uppercase label. A <b> inside is the lead word.
@@ -107,17 +105,9 @@ a.tag:hover,a.tag:focus-visible{border-color:var(--ink);color:var(--ink)}
 /* World mark: an essay's world as a small two-color disc. Set --wg (ground) and --wa (accent). */
 .wmark{flex:none;display:inline-block;width:1.5rem;height:1.5rem;border-radius:50%;background:radial-gradient(circle at 50% 50%,var(--wa) 0 32%,var(--wg) 34%);box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 30%,transparent)}
 
-/* ---- Top bar: the site name and the round menu button from chrome.css ---- */
-.bar{position:absolute;inset:0 0 auto;z-index:60;display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:1.4rem var(--pad);color:var(--ink);pointer-events:none}
-.js .bar{position:fixed}
-.bar::before{content:'';position:absolute;inset:0 0 -1.25rem;z-index:-1;background-color:var(--ground);-webkit-mask-image:linear-gradient(#000 62%,transparent);mask-image:linear-gradient(#000 62%,transparent);opacity:0;transition:opacity .35s}
-.bar.scrolled::before{opacity:.96}
-/* The selector outranks the all:unset on .mbtn in chrome.css, which would otherwise make the button inherit pointer-events:none. */
-nav.bar>*{pointer-events:auto}
-.bar .n{font-family:var(--disp);font-stretch:125%;font-weight:900;font-size:1.05rem;letter-spacing:-.02em;text-transform:uppercase;white-space:nowrap}
-.bar .mbtn:hover{background:var(--ink);color:var(--ground)}
-.bar .nojs{font-family:var(--mono);font-size:.68rem;letter-spacing:.14em;text-transform:uppercase}
-html.js .bar .nojs,html:not(.js) .bar .mbtn{display:none}
+/* ---- Top bar ---- */
+/* The top bar and the skip link are in chrome.css. Its band takes --ground; its text takes the ink. */
+.tb{--tb-fg:var(--ink)}
 /* chrome.css sets the menu numbers to 70% opacity. They stay solid here, so a chromatic accent keeps 4.5:1. */
 .menu-list .m{opacity:1}
 
@@ -133,7 +123,7 @@ html.js .bar .nojs,html:not(.js) .bar .mbtn{display:none}
 .wrap .row{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1.4rem}
 
 /* ---- Numbered section: a head rule, a number, and a title ---- */
-.sec{border-top:var(--rule-w) solid var(--rule);padding-top:1.1rem;margin-top:6rem;scroll-margin-top:5.6rem}
+.sec{border-top:var(--rule-w) solid var(--rule);padding-top:1.1rem;margin-top:6rem}
 .sec-h{display:grid;grid-template-columns:3.2rem minmax(0,1fr) auto;align-items:baseline;gap:0 .4rem;margin-bottom:2.6rem}
 .sec-h .num{font-family:var(--mono);font-size:.7rem;letter-spacing:.14em;color:var(--accent)}
 .sec-h h2{--fs:2.35rem}
@@ -202,8 +192,6 @@ html.mono .hl{color:inherit;background:linear-gradient(transparent 60%,color-mix
 }
 @media(max-width:800px){
   :root{--pad:1.25rem}
-  .bar{padding:1.1rem var(--pad)}
-  .bar .n{font-size:.78rem}
   .phead{padding-top:5.4rem}
   .phead h1{--fs:4.6rem}
   .sub{flex-direction:column;align-items:flex-start;padding:1.75rem 1.5rem}

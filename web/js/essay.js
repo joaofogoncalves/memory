@@ -10,13 +10,12 @@
   if (!hero || !sheet) return;
 
   var prog = document.querySelector('.prog');
-  var bar = document.querySelector('.bar');
   var pct = document.querySelector('.pct');
   var chip = document.getElementById('chip');
   var chipPanel = document.getElementById('chip-panel');
   var chipSec = chip && chip.querySelector('.chip-sec');
   var chipPct = chip && chip.querySelector('.chip-pct');
-  // The block that follows the sheet. The bar takes its colors once it reaches the top.
+  // The block that follows the sheet. Reading ends once it reaches the top bar.
   var endZone = document.querySelector('.next') || document.querySelector('.site-foot');
   var heads = [].slice.call(document.querySelectorAll('.body h2[id]'));
   var tocLists = [].slice.call(document.querySelectorAll('.rail ol, .chip-panel ol')).map(function (ol) {
@@ -117,12 +116,10 @@
       }
     }
 
-    // Bar colors follow what is under the bar: hero, reading sheet, or the next-essay block.
+    // The contents panel closes when the sheet leaves the top bar. chrome.js sets the
+    // bar's colors (and shows the chip) from the same sections, through data-bar.
     var endTop = endZone ? endZone.getBoundingClientRect().top : Infinity;
     var reading = r.top < 44 && endTop >= 44;
-    bar.classList.toggle('scrolled', y > 8);
-    bar.classList.toggle('read', reading);
-    bar.classList.toggle('nxt', endTop < 44);
     if (!reading && chip && chip.getAttribute('aria-expanded') === 'true') setChip(false);
 
     // Reading progress: 0 when the sheet reaches mid-screen, 1 when its end reaches the bottom.

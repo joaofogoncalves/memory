@@ -419,7 +419,7 @@ If the user changes the ground, redo the hero's color direction and the Color pa
 
 ## Step 5c: Propose the essay's world
 
-Every essay has a **world**: the look the homepage and the essay page give it. A world is a page palette, a reading-surface palette, one giant background word, a tag line, 6 to 9 floating objects, and optionally the hero cut into three depth layers. The rest of the site (the Articles archive, topic pages, the Posts list, post pages, About, Work, Now) has one fixed look, the house world, and shows an essay there as a small tile or a two-color mark in its world's `ground` and `accent`. The reading palette is also the theme of the essay's charts on the site. Values live in `config/worlds.yaml`; images live in `web/img/worlds/<key>/`. `design/tools/README.md` is the full procedure. Read it before this step.
+Every essay has a **world**: the look the homepage and the essay page give it. A world is a page palette, a reading-surface palette, one giant background word, a tag line, 6 to 9 floating objects, and optionally the hero cut into three depth layers. The rest of the site (the Articles archive, topic pages, the Posts list, post pages, About, Projects, Now) has one fixed look, the house world, and shows an essay there as a small tile or a two-color mark in its world's `ground` and `accent`. The reading palette is also the theme of the essay's charts on the site. Values live in `config/worlds.yaml`; images live in `web/img/worlds/<key>/`. `design/tools/README.md` is the full procedure. Read it before this step.
 
 The key is the slug you generate in Step 6 (the directory name without its `DD-` prefix), so `/publish` can rename the directory without breaking the world. Drafts render with their world too, so the draft review link shows it.
 
@@ -489,13 +489,13 @@ Judge a hero on its ground, at the plate's size and tilt, never as a standalone 
 node design/tools/preview_world.mjs <hero or candidate file> --world <key> --out /path/to/scratch/plate-1.png
 ```
 
-Before the entry is in `config/worlds.yaml`, pass the colors instead: `--ground '#hex' --wordc '#hex' --word <Word>`. Add `--sprites` once the object sheet is cut. The PNG shows the homepage at 1440×900 with the ground, the giant word, and the plate, and below it the other crops of the same file: the round picker thumbnail, the homepage card, the archive card, and a 1.91:1 link preview. The tool only reads the hero.
+Before the entry is in `config/worlds.yaml`, pass the colors instead: `--ground '#hex' --wordc '#hex' --word <Word>`. Add `--sprites` once the object sheet is cut. The PNG shows the homepage at 1440×900 with the ground, the giant word, and the plate, and below it the other crops of the same file: the round picker thumbnail, the homepage card, the 4:3 tile that phones show, and a 1.91:1 link preview. The tool only reads the hero.
 
 Read the PNG and check:
 
 - **On the ground:** the plate's edges differ clearly from the ground. No dark on dark, no pale on pale, no hero in the ground's own hue.
 - **Picker thumbnail at real size:** you can tell what it is, and it doesn't look like any of the newest four.
-- **Card and link preview:** the subject is whole in each. The strip also has an "Archive card" box with a 2:1 crop. The site no longer uses that crop (the archive shows the whole hero as a small plate), so a subject cut there is not a failure.
+- **Card, phone tile, and link preview:** the subject is whole in each. The 4:3 tile is what phones show on the Articles archive and topic pages; wider screens show the whole hero there.
 - **Planes:** you can name the background, the subject, and the near object, and they don't tangle. If you can't, the hero is flat: choose between that and another candidate.
 - **Defaults:** no text, no face toward the camera, no blue cast, present-day. An approved exception is fine.
 - **It still looks like a photograph somebody chose:** one light, one moment. If it reads as stock, change the scene in the prompt. Don't loosen the checks.

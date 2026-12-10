@@ -92,7 +92,7 @@ Before saving, run the cover letter through these filters:
 - [ ] No "I would bring…" — only "I've done…"
 - [ ] Closes with a question or specific invitation, not a marketing CTA
 - [ ] 250–350 words total
-- [ ] BRIDGE IN appears verbatim where used (rendered red+bold via the site's styling later)
+- [ ] BRIDGE IN appears verbatim where used (the site shows it as a brand chip and the CV PDF in its brand red, so don't style it here)
 
 If any fail, rewrite that section before saving.
 

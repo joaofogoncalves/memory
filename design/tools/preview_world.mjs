@@ -17,7 +17,7 @@
 // The PNG has two parts. The top is the homepage at 1440 x 900: ground, giant word, and the
 // plate at its real position, size, radius, and tilt, cropped the way a split hero is at rest
 // (a flat hero shows slightly more). The bottom strip shows the other crops of the same file:
-// the round picker thumbnail (real size and enlarged), the homepage card, the archive card,
+// the round picker thumbnail (real size and enlarged), the homepage card, the 4:3 tile that phones show,
 // and a 1.91:1 link preview. The word uses a system font, so its letter shapes are approximate.
 //
 // The image is only read. Nothing is written except --out and --save-hero.
@@ -155,7 +155,7 @@ async function main() {
     { label: 'Picker, real size', kind: 'thumb', w: px(54), h: px(54) },
     { label: 'Picker, enlarged', kind: 'thumb', w: boxH, h: boxH },
     { label: 'Homepage card', kind: 'card', w: Math.round(boxH * 16 / 11), h: boxH },
-    { label: 'Archive card', kind: 'archive', w: boxH * 2, h: boxH },
+    { label: 'Tile on phones, 4:3', kind: 'tile', w: Math.round(boxH * 4 / 3), h: boxH },
     { label: 'Link preview, 1.91:1', kind: 'social', w: Math.round(boxH * 1.91), h: boxH },
   ];
   let x = px(48);
@@ -181,7 +181,7 @@ async function main() {
   const regions = {
     thumb: coverRegion(meta, 1),                    // _home_small_image: centered square, shown round
     card: coverRegion(meta, 16 / 13.2, 1, 1 / 1.2), // .e .th: 16:11 window on an image 120% tall
-    archive: coverRegion(meta, 2),                  // .article-card-hero
+    tile: coverRegion(meta, 4 / 3),                 // archive and topic tiles on phones
     social: coverRegion(meta, 1.91),                // link previews on social networks
   };
   const strip = [];

@@ -91,7 +91,7 @@ This repo includes the author's posts and site config as a working example. To m
 | `content/articles/`, `web/img/worlds/` | Delete the author's essays and their world images | Yes (for website) |
 | `content/cv.md` | Replace with your own CV/resume in markdown (the author's is included as a working example) | Optional — About page shows placeholder if missing |
 | `web/img/headshot.jpg` | Replace with your photo | Optional |
-| `web/img/logo.svg` | Replace with your logo; the chart renderer stamps it on charts and cards | Optional |
+| `web/img/logo.svg` | Replace with your logo; the build inlines it in the top bar of every page, and the chart renderer stamps it on charts and cards | Optional |
 | `web/img/favicon.ico` | Replace with your favicon | Optional |
 | `content/posts/` | Delete the existing posts, then run the archiver to fetch yours | Yes |
 | `.env` | Add your own LinkedIn API credentials and deploy config | Yes |
@@ -137,18 +137,19 @@ The site generator turns your archive into a static personal website.
 
 All colors come from `config/worlds.yaml`:
 
-- **Worlds.** Each essay has a world: a page palette, a reading palette, one giant word, a tag line, floating objects, and its hero image on a tilted plate. The homepage is a carousel of the five newest essays, and it recolors as you switch between them. Below it sit a thesis block and a bento with the name card, more essays, the latest posts, shipped work, and a subscribe block. An essay page opens in its world and reads on a sheet in the world's reading palette.
+- **Worlds.** Each essay has a world: a page palette, a reading palette, one giant word, a tag line, floating objects, and its hero image on a tilted plate. The homepage is a carousel of the five newest essays, and it recolors as you switch between them. Below it sit a thesis block and a bento with the name card, more essays, the latest posts, shipped projects, and a subscribe block. An essay page opens in its world and reads on a sheet in the world's reading palette.
 - **The house world.** Every other page uses one fixed theme, Riso Ink: grey-green stock, near-black ink, no color accent, and mustard for marks only.
+- **One top bar.** Every page has the same bar, always visible: the site name at the left, the monogram in the center, and one round button at the right that opens a full-page menu.
 
 ### Pages
 
 | Page | Source |
 |---|---|
-| Home (`/`) | The five newest essays, `config/site.yaml`, the latest posts, `content/work.md` |
+| Home (`/`) | The five newest essays, `config/site.yaml`, the latest posts, the first projects from `content/work.md` |
 | Essays (`/articles/YYYY/MM/DD-slug/`) and the Articles archive (`/articles/`) | `content/articles/` |
 | Posts list (`/posts/`, searchable), one page per year, and post pages | `content/posts/` |
 | About (`/about/`) | `content/cv.md` |
-| Work (`/work/`), Now (`/now/`) | `content/work.md`, `content/now.md` (each page exists only if its file does) |
+| Projects (`/projects/`; the old `/work/` URL redirects), Now (`/now/`) | `content/work.md`, `content/now.md` (each page exists only if its file does) |
 | Topics (`/topics/`, `/topics/{slug}/`) | `topics:` in `config/site.yaml` |
 | `feed.xml` (essays), `sitemap.xml`, `robots.txt` | generated |
 
@@ -301,7 +302,7 @@ The API path has a ~500 requests/day limit. Most users can archive everything in
 │
 ├── content/                    # Personal content you own
 │   ├── cv.md                   # CV + About-page narrative
-│   ├── now.md, work.md         # /now and /work page content
+│   ├── now.md, work.md         # /now and /projects page content
 │   ├── pitches.md              # /pitch output
 │   ├── posts/                  # Short-form posts (the archive)
 │   └── articles/               # Long-form articles

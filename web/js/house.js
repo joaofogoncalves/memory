@@ -1,15 +1,7 @@
-// House world behavior: top bar state, scroll reveals, the contents rail, and the copy-link button.
-// The menu is in chrome.js. Pages are complete without this file: house.css hides
-// not-yet-revealed blocks only under html.js, which an inline script in <head> sets.
+// House world behavior: scroll reveals, the contents rail, and the copy-link button.
+// The top bar and the menu are in chrome.js. Pages are complete without this file: house.css
+// hides not-yet-revealed blocks only under html.js, which an inline script in <head> sets.
 (function () {
-  // The top bar gets a backing once the page scrolls under it.
-  var bar = document.querySelector('.bar');
-  if (bar) {
-    var onScroll = function () { bar.classList.toggle('scrolled', scrollY > 24); };
-    addEventListener('scroll', onScroll, { passive: true });
-    onScroll();
-  }
-
   // Scroll reveals: an element with class "rv" gets "in" when it enters the view.
   // window.houseReveal(root) does the same for markup added later, for example by posts.js.
   var still = matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window);

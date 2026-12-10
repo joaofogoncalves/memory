@@ -8,6 +8,7 @@ Authored values live in ``config/worlds.yaml``. Images and their generated
 on ``build.py``; the builder passes in what it needs.
 """
 
+import functools
 import hashlib
 import html
 import json
@@ -20,6 +21,7 @@ import yaml
 ROOT = Path(__file__).resolve().parent.parent
 WORLDS_FILE = ROOT / 'config' / 'worlds.yaml'
 WORLDS_IMG = Path(__file__).resolve().parent / 'img' / 'worlds'
+LOGO_FILE = Path(__file__).resolve().parent / 'img' / 'logo.svg'
 
 # Depth factor per sprite, in sheet order. Larger moves more with the pointer.
 DEPTHS = [0.35, 1.0, 0.6, 1.7, 0.45, 1.25, 0.8, 2.1, 0.55]
@@ -166,7 +168,7 @@ def layer_stack(world: dict) -> List[Tuple[str, float]]:
     return list(zip(world['layers'], LAYER_DEPTHS))
 
 
-# ---- Shared chrome: the round menu button and the full-page menu ----
+# ---- Shared chrome: the top bar, the round menu button, and the full-page menu ----
 
 _ICON_OPEN = ('<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" '
               'stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 7h14M3 13h14"/></svg>')
@@ -178,9 +180,69 @@ MENU_BUTTON = ('<button class="mbtn" id="menu-open" aria-label="Open menu" aria-
                f'aria-controls="menu">{_ICON_OPEN}</button>')
 
 
+@functools.lru_cache(maxsize=None)
+def logo_svg() -> str:
+    """Return the JG monogram as an inline SVG that takes the current text color.
+
+    The path data comes from ``web/img/logo.svg``. The view box is cut to the
+    drawing, so the mark has no empty margin and centers exactly.
+    """
+    src = LOGO_FILE.read_text(encoding='utf-8')
+    paths = re.findall(r'<path\b[^>]*/>', src)
+    box = re.search(r'viewBox="([^"]+)"', src)
+    view = box.group(1) if box else '0 0 563 563'
+    xs: List[float] = []
+    ys: List[float] = []
+    for path in paths:
+        d = re.search(r'\bd="([^"]+)"', path)
+        move = re.search(r'translate\(\s*(-?[\d.]+)[ ,]+(-?[\d.]+)\s*\)', path)
+        # Only straight absolute segments can be measured this simply.
+        if not d or re.search(r'[^MLZ\d\s,.-]', d.group(1)):
+            xs, ys = [], []
+            break
+        dx, dy = (float(move.group(1)), float(move.group(2))) if move else (0.0, 0.0)
+        nums = [float(n) for n in re.findall(r'-?\d+(?:\.\d+)?', d.group(1))]
+        xs += [n + dx for n in nums[0::2]]
+        ys += [n + dy for n in nums[1::2]]
+    if xs and ys:
+        view = f'{min(xs):g} {min(ys):g} {max(xs) - min(xs):g} {max(ys) - min(ys):g}'
+    return (f'<svg viewBox="{view}" fill="currentColor" aria-hidden="true" focusable="false">'
+            f'{"".join(paths)}</svg>')
+
+
+def _logo_link(home_href: str) -> str:
+    """Return the centered monogram of the top bar and of the open menu, as a link home."""
+    return f'<a class="logo" href="{html.escape(home_href)}" aria-label="Home">{logo_svg()}</a>'
+
+
+def bar_html(site_name: str, home_href: str, extra: str = '', panel: str = '') -> str:
+    """Return the top bar every page shows: name at the left, monogram centered, menu button at the right.
+
+    Pair it with ``menu_html()``, ``chrome.css`` and ``chrome.js``. The bar stays on
+    screen while the page scrolls. The menu needs JavaScript, so without it the
+    button gives way to a link to the plain site links in the page footer, which
+    must carry ``id="site-nav"``.
+
+    Args:
+        site_name: Name shown at the left. It links home.
+        home_href: Link for the name and the monogram.
+        extra: HTML placed left of the menu button, for example the essay's progress chip.
+        panel: HTML placed after the row, for example the panel the chip opens.
+    """
+    return (
+        '<header class="tb">'
+        f'<a class="n" href="{html.escape(home_href)}">{html.escape(site_name)}</a>'
+        f'{_logo_link(home_href)}'
+        f'<div class="tb-r">{extra}{MENU_BUTTON}<a class="nojs" href="#site-nav">Menu ↓</a></div>'
+        f'{panel}</header>')
+
+
 def menu_html(site_name: str, home_href: str, entries: List[Tuple[str, str]],
               socials: List[Tuple[str, str]], place: str = '') -> str:
-    """Return the full-page menu overlay. Pair it with ``MENU_BUTTON``, ``chrome.css`` and ``chrome.js``.
+    """Return the full-page menu overlay. Pair it with ``bar_html()``, ``chrome.css`` and ``chrome.js``.
+
+    Its top row repeats the bar (name, monogram, round button), so the monogram does
+    not move when the menu opens.
 
     Args:
         site_name: Name shown at the top left of the menu.
@@ -200,6 +262,7 @@ def menu_html(site_name: str, home_href: str, entries: List[Tuple[str, str]],
     return (
         '<div class="menu" id="menu" role="dialog" aria-modal="true" aria-label="Menu" hidden>'
         f'<div class="menu-top"><a class="n" href="{html.escape(home_href)}">{html.escape(site_name)}</a>'
+        f'{_logo_link(home_href)}'
         f'<button class="mbtn" id="menu-close" aria-label="Close menu">{_ICON_CLOSE}</button></div>'
         f'<nav class="menu-list" aria-label="Site">{rows}</nav>'
         f'<div class="menu-foot"><span>{foot}</span><span>{html.escape(place)}</span></div></div>')

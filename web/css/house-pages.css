@@ -44,7 +44,6 @@ html.mono .jump a.tag:hover,html.mono .jump a.tag:focus-visible{background:var(-
 /* ================= Work =================
    One card per entry of work.md: number and name on the left, text, stack, and links on the right. */
 .projs{display:grid;gap:10px}
-.proj{scroll-margin-top:5.6rem}
 .proj:hover,.proj:focus-within{--barc:var(--accent)}
 .proj article{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:1.5rem 3rem;padding:calc(var(--bar) + 1.8rem) 2rem 2.1rem}
 .proj-h{display:grid;grid-template-columns:3.2rem minmax(0,1fr);gap:0 .4rem;align-items:start;align-self:start}

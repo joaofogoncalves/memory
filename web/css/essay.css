@@ -29,8 +29,6 @@ html,body{background:var(--ground);color:var(--text)}
 body{font-family:var(--sans);line-height:1.5;overflow-x:clip}
 
 :focus-visible{outline:2px solid currentColor;outline-offset:3px;border-radius:3px}
-.skip{position:fixed;left:1rem;top:-4rem;z-index:120;padding:.7rem 1.1rem;border-radius:999px;background:var(--accent);color:var(--on);font-family:var(--mono);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase}
-.skip:focus{top:1rem}
 
 /* Small text on a world's ground. Some worlds set --dim and --accent close to --ground,
    so small text mixes them toward --text. This keeps every world above 4.5:1. */
@@ -43,37 +41,22 @@ body{font-family:var(--sans);line-height:1.5;overflow-x:clip}
 .lbl{font-family:var(--mono);font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;color:var(--lbl,var(--dim))}
 .lbl b{color:var(--acc-text,var(--accent));font-weight:500}
 
-/* ---- Progress line and top bar ---- */
+/* ---- Progress line ---- */
 .prog{position:fixed;left:0;top:0;height:3px;width:100%;background:var(--accent);transform-origin:left;transform:scaleX(0);z-index:70}
-.bar{position:absolute;inset:0 0 auto;z-index:60;display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:1.4rem var(--pad);color:var(--text);pointer-events:none;transition:color .35s}
-.js .bar{position:fixed}
-/* A fade behind the bar keeps the name and the button legible over whatever scrolls under them. */
-.bar::before{content:'';position:absolute;inset:0 0 -1.5rem;z-index:-1;background-color:var(--ground);-webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent);opacity:0;transition:opacity .35s,background-color .35s}
-.bar.scrolled::before{opacity:.92}
-.bar.read{color:var(--rtext)}
-.bar.read::before{background-color:var(--rbg);opacity:1}
-.bar.nxt{color:var(--ntext)}
-.bar.nxt::before{background-color:var(--nground);opacity:.92}
-.bar>*{pointer-events:auto}
-.bar .n{font-family:var(--disp);font-stretch:125%;font-weight:900;font-size:1.05rem;letter-spacing:-.02em;text-transform:uppercase;white-space:nowrap}
-.bar-r{display:flex;align-items:center;gap:.6rem}
-.bar .mbtn{flex:none}
-.bar .mbtn:hover{background:currentColor}
-.bar .mbtn:hover svg{mix-blend-mode:difference;color:#fff}
-.bar .mbtn:focus-visible{outline-color:currentColor}
-/* The menu needs JavaScript. Without it, the top bar links to the plain site links in the footer. */
-html:not(.js) .bar .mbtn,html.js .bar .nojs{display:none}
-.bar .nojs{color:inherit}
+/* The top bar and the skip link are in chrome.css. The bar takes the colors of the section
+   under it: the hero (the default), the reading sheet, or the next-essay block and the footer. */
+.tb[data-over="read"]{--tb-bg:var(--rbg);--tb-fg:var(--rtext)}
+.tb[data-over="next"]{--tb-bg:var(--nground);--tb-fg:var(--ntext)}
 
 /* Progress chip: narrow screens only, while the reading sheet is under the bar. */
-.chip{all:unset;box-sizing:border-box;display:none;align-items:center;gap:.55rem;height:2.9rem;padding:0 1rem;border:1px solid currentColor;border-radius:999px;font-family:var(--mono);font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;font-variant-numeric:tabular-nums;white-space:nowrap;cursor:pointer}
+.chip{all:unset;box-sizing:border-box;display:none;align-items:center;gap:.55rem;height:var(--tb-btn);padding:0 1rem;border:1px solid currentColor;border-radius:999px;font-family:var(--mono);font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;font-variant-numeric:tabular-nums;white-space:nowrap;cursor:pointer}
 .chip:disabled{cursor:default}
 .chip:focus-visible{outline:2px solid currentColor;outline-offset:3px}
 .chip-pct{font-weight:500}
 .chip-sec:not(:empty)::after{content:'·';margin-left:.55rem;opacity:.6}
 .chip[aria-expanded]::after{content:'';width:.4rem;height:.4rem;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;rotate:45deg;translate:0 -.12rem;transition:rotate .25s,translate .25s}
 .chip[aria-expanded="true"]::after{rotate:225deg;translate:0 .1rem}
-.chip-panel{position:absolute;top:calc(100% - .35rem);right:var(--pad);width:min(24rem,calc(100vw - 2 * var(--pad)));max-height:min(70svh,34rem);overflow-y:auto;overscroll-behavior:contain;padding:1.1rem 1.2rem .5rem;border-radius:20px;background:var(--rbg);color:var(--rtext);border:1px solid color-mix(in srgb,var(--rtext) 24%,transparent);box-shadow:0 30px 70px rgba(0,0,0,.4)}
+.chip-panel{position:absolute;top:calc(100% - .35rem);right:var(--tb-pad);width:min(24rem,calc(100vw - 2 * var(--tb-pad)));max-height:min(70svh,34rem);overflow-y:auto;overscroll-behavior:contain;padding:1.1rem 1.2rem .5rem;border-radius:20px;background:var(--rbg);color:var(--rtext);border:1px solid color-mix(in srgb,var(--rtext) 24%,transparent);box-shadow:0 30px 70px rgba(0,0,0,.4)}
 .chip-panel[hidden]{display:none}
 
 /* ---- Hero ---- */
@@ -173,9 +156,9 @@ html:not(.js) .rail .read{display:none}
 .body>p:first-of-type::first-letter{font-family:var(--disp);font-stretch:125%;font-weight:900;font-size:4.5em;line-height:.74;float:left;margin:.1em .12em 0 0;color:var(--racc)}
 /* A capital I or J in the heavy sans is a plain bar, so those essays open with a serif cap. */
 .body--serifcap>p:first-of-type::first-letter{font-family:var(--serif);font-stretch:normal;font-weight:400;font-size:5.5em;line-height:.72;margin:.1em .1em 0 0}
-.body h2{position:relative;clear:both;font-family:var(--serif);font-weight:400;font-size:clamp(2.1rem,3.5vw,3.1rem);line-height:1;letter-spacing:-.02em;margin:2.9em 0 .75em;padding-top:1.1rem;border-top:1px solid var(--rline);display:grid;grid-template-columns:2.6rem 1fr;align-items:baseline;scroll-margin-top:5.5rem;text-wrap:balance}
+.body h2{position:relative;clear:both;font-family:var(--serif);font-weight:400;font-size:clamp(2.1rem,3.5vw,3.1rem);line-height:1;letter-spacing:-.02em;margin:2.9em 0 .75em;padding-top:1.1rem;border-top:1px solid var(--rline);display:grid;grid-template-columns:2.6rem 1fr;align-items:baseline;text-wrap:balance}
 .body h2 .num{font-family:var(--mono);font-size:.7rem;letter-spacing:.14em;color:var(--racc)}
-.body h3{font-family:var(--serif);font-weight:400;font-size:1.7rem;line-height:1.1;letter-spacing:-.01em;margin:2em 0 .5em;scroll-margin-top:5.5rem}
+.body h3{font-family:var(--serif);font-weight:400;font-size:1.7rem;line-height:1.1;letter-spacing:-.01em;margin:2em 0 .5em}
 .body h4{font-family:var(--sans);font-weight:600;font-size:.86rem;letter-spacing:.1em;text-transform:uppercase;color:var(--rdim);margin:2.2em 0 .7em}
 .body a{color:inherit;text-decoration:underline;text-decoration-color:var(--racc);text-decoration-thickness:1.5px;text-underline-offset:3px;transition:color .2s}
 .body a:hover{color:var(--racc)}
@@ -303,7 +286,7 @@ html:not(.js) .copy-link{display:none}
   .rail .mini{display:none}
   /* The chip keeps its place in the bar while hidden, so the menu button does not move when it appears. */
   .js .chip{display:inline-flex;visibility:hidden;opacity:0;transition:opacity .3s,visibility 0s .3s}
-  .js .bar.read .chip{visibility:visible;opacity:1;transition:opacity .3s}
+  .js .tb[data-over="read"] .chip{visibility:visible;opacity:1;transition:opacity .3s}
   /* Each section heading carries one of the world's objects in the gap above its rule. */
   .orn{display:block;position:absolute;right:.3rem;bottom:calc(100% + .4rem);width:auto;height:auto;max-width:4.6rem;max-height:4.1rem;rotate:var(--r);pointer-events:none;filter:drop-shadow(0 10px 12px rgba(0,0,0,.2))}
 }
@@ -329,8 +312,6 @@ html:not(.js) .copy-link{display:none}
 
 @media(max-width:800px){
   :root{--pad:1.25rem}
-  .bar{padding:1.1rem var(--pad)}
-  .bar .n{font-size:.78rem}
   .copy h1,.copy h1.l,.copy h1.xl{font-size:clamp(2.2rem,11vw,3.4rem)}
   .copy h1.l{font-size:clamp(2.05rem,10vw,3.1rem)}
   .copy h1.xl{font-size:clamp(1.9rem,9vw,2.8rem)}
@@ -342,8 +323,16 @@ html:not(.js) .copy-link{display:none}
   .body blockquote{font-size:1.55rem}
   .body pre{font-size:.76rem;padding:1rem}
   .body .fig img,.body p>img{border-radius:10px}
-  .chip{height:2.5rem;padding:0 .8rem;font-size:.62rem;gap:.45rem}
-  .bar .mbtn{width:2.5rem;height:2.5rem}
+  .chip{padding:0 .8rem;font-size:.62rem;gap:.45rem}
+
+/* Phones: the chip shows the percentage only, so it clears the centered monogram. The panel it opens marks the section. */
+@media(max-width:560px){
+  .chip{padding:0 .7rem}
+  .chip-sec{display:none}
+}
+@media(max-width:350px){
+  .chip{padding:0 .5rem;gap:.3rem}
+}
   .site-foot{padding:1.4rem var(--pad) 1.25rem}
 }
 
@@ -362,7 +351,4 @@ html:not(.js) .copy-link{display:none}
   .plate .pl,.js .plate .pl{display:none}
   .spec img,.orn{transform:none!important}
   .next:hover .np{rotate:3deg;scale:1}
-  /* The hero scrolls under the bar instead of staying pinned, so the fade behind the bar is solid for longer. */
-  .bar::before{-webkit-mask-image:linear-gradient(#000 80%,transparent);mask-image:linear-gradient(#000 80%,transparent)}
-  .bar.scrolled::before{opacity:1}
 }

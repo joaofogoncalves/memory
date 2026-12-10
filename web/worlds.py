@@ -215,7 +215,20 @@ def _logo_link(home_href: str) -> str:
     return f'<a class="logo" href="{html.escape(home_href)}" aria-label="Home">{logo_svg()}</a>'
 
 
-def bar_html(site_name: str, home_href: str, extra: str = '', panel: str = '') -> str:
+def _name_link(site_name: str, home_href: str, short_name: str = '') -> str:
+    """Return the site name as a link home, with a short form that phones show.
+
+    The link's accessible name is always the full name.
+    """
+    href, full = html.escape(home_href), html.escape(site_name)
+    if not short_name or short_name == site_name:
+        return f'<a class="n" href="{href}">{full}</a>'
+    return (f'<a class="n" href="{href}" aria-label="{full}"><span class="nf">{full}</span>'
+            f'<span class="ns" aria-hidden="true">{html.escape(short_name)}</span></a>')
+
+
+def bar_html(site_name: str, home_href: str, extra: str = '', panel: str = '',
+             short_name: str = '') -> str:
     """Return the top bar every page shows: name at the left, monogram centered, menu button at the right.
 
     Pair it with ``menu_html()``, ``chrome.css`` and ``chrome.js``. The bar stays on
@@ -228,17 +241,18 @@ def bar_html(site_name: str, home_href: str, extra: str = '', panel: str = '') -
         home_href: Link for the name and the monogram.
         extra: HTML placed left of the menu button, for example the essay's progress chip.
         panel: HTML placed after the row, for example the panel the chip opens.
+        short_name: Shorter form of the name, shown at 560 px and below. Empty keeps the full name.
     """
     return (
         '<header class="tb">'
-        f'<a class="n" href="{html.escape(home_href)}">{html.escape(site_name)}</a>'
+        f'{_name_link(site_name, home_href, short_name)}'
         f'{_logo_link(home_href)}'
         f'<div class="tb-r">{extra}{MENU_BUTTON}<a class="nojs" href="#site-nav">Menu ↓</a></div>'
         f'{panel}</header>')
 
 
 def menu_html(site_name: str, home_href: str, entries: List[Tuple[str, str]],
-              socials: List[Tuple[str, str]], place: str = '') -> str:
+              socials: List[Tuple[str, str]], place: str = '', short_name: str = '') -> str:
     """Return the full-page menu overlay. Pair it with ``bar_html()``, ``chrome.css`` and ``chrome.js``.
 
     Its top row repeats the bar (name, monogram, round button), so the monogram does
@@ -250,6 +264,7 @@ def menu_html(site_name: str, home_href: str, entries: List[Tuple[str, str]],
         entries: ``(label, href)`` menu entries, in order. External links open in a new tab.
         socials: ``(label, href)`` links for the footer row.
         place: Short text at the footer's right, for example a city.
+        short_name: Shorter form of the name, shown at 560 px and below, as in ``bar_html()``.
     """
     def link(label: str, href: str) -> str:
         ext = ' target="_blank" rel="noopener"' if href.startswith('http') else ''
@@ -261,7 +276,7 @@ def menu_html(site_name: str, home_href: str, entries: List[Tuple[str, str]],
     foot = ' · '.join(f'{link(label, href)}{html.escape(label)}</a>' for label, href in socials)
     return (
         '<div class="menu" id="menu" role="dialog" aria-modal="true" aria-label="Menu" hidden>'
-        f'<div class="menu-top"><a class="n" href="{html.escape(home_href)}">{html.escape(site_name)}</a>'
+        f'<div class="menu-top">{_name_link(site_name, home_href, short_name)}'
         f'{_logo_link(home_href)}'
         f'<button class="mbtn" id="menu-close" aria-label="Close menu">{_ICON_CLOSE}</button></div>'
         f'<nav class="menu-list" aria-label="Site">{rows}</nav>'

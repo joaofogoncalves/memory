@@ -46,20 +46,21 @@ load_dotenv(Path(__file__).resolve().parent.parent / '.env')
 # Company names always render in their own brand color — never change without explicit consent.
 # Tribe AI: #65d9ee is Tribe's --color-brand (the blue). It replaced Tribe's accent orange
 # (#ff7c0f) on 2026-12-09 at João's request.
-# Valispace: #eeaf30 is the amber of its logo and site CSS. Altium: #aa9660 is the gold fill of
-# its logo SVG. Both were read from the companies' own sites on 2026-12-09.
+# Valispace: #eeaf30 is the amber of its logo and site CSS, read from its site on 2026-12-09.
+# Altium: #171719 is the near-black grey of its site header, with white text. João chose it on
+# 2026-12-10 over the gold of the logo (#aa9660), which sat too close to the house mustard.
 BRAND_COLORS = {
     'BRIDGE IN': '#cc0000',
     'Tribe AI': '#65d9ee',
     'Valispace': '#eeaf30',
-    'Altium': '#aa9660',
+    'Altium': '#171719',
 }
 
 # Text color on a brand chip, for the brands where _chip_ink() would pick a poor tone.
-# Dark brown on the amber (8.5:1) and on the gold (6.1:1).
+# Dark brown on the amber (8.5:1), and white on Altium's grey (17:1).
 BRAND_INK = {
     'Valispace': '#2a1c00',
-    'Altium': '#1d1808',
+    'Altium': '#ffffff',
 }
 
 # Longest name first, so a name containing another is matched whole. The lookarounds keep
@@ -121,6 +122,8 @@ def _load_site_config() -> dict:
 
 SITE = _load_site_config()
 SITE_NAME = SITE['site_name']
+# The top bar shows this shorter form on phones. Default: the first word of the name.
+SITE_SHORT_NAME = (SITE.get('site_short_name') or SITE_NAME.split()[0]).strip()
 SITE_URL = os.environ.get('SITE_URL', '').rstrip('/')
 SITE_DESCRIPTION = SITE['site_description']
 LINKEDIN = SITE['linkedin']
@@ -691,7 +694,7 @@ def world_menu_html(depth: int = 0) -> str:
     socials = [(label, href) for label, href in (
         ('LinkedIn', LINKEDIN), ('GitHub', GITHUB), ('X', TWITTER), ('Substack', SUBSTACK),
         ('RSS', f'{prefix}feed.xml')) if href]
-    return worlds.menu_html(SITE_NAME, prefix or './', entries, socials, 'Lisbon')
+    return worlds.menu_html(SITE_NAME, prefix or './', entries, socials, 'Lisbon', short_name=SITE_SHORT_NAME)
 
 
 def site_bar_html(depth: int = 0, skip_href: str = '#main', skip_label: str = 'Skip to content',
@@ -719,7 +722,7 @@ def site_bar_html(depth: int = 0, skip_href: str = '#main', skip_label: str = 'S
     home = '../' * depth or './'
     return (
         f'<a class="skip" href="{skip_href}">{escape(skip_label)}</a>\n'
-        f'{worlds.bar_html(SITE_NAME, home, extra=extra, panel=panel)}\n'
+        f'{worlds.bar_html(SITE_NAME, home, extra=extra, panel=panel, short_name=SITE_SHORT_NAME)}\n'
         f'{world_menu_html(depth)}')
 
 

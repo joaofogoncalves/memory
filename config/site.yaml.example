@@ -3,6 +3,8 @@
 
 # Identity
 site_name: "Your Name"
+# The top bar shows the short name on phones. Default: the first word of site_name.
+site_short_name: ""
 site_description: "A short bio or tagline."
 
 # Social links (leave empty to hide)

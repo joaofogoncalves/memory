@@ -127,6 +127,6 @@ Tell the user:
 - Which 3 proof points you led with (one-liner each)
 - The two specific JD problems you mapped them to
 
-Offer to also generate a styled PDF version (matching the brutalist theme of the CV) using `document-skills:pdf`. Only do so if the user confirms — they may not need it. If they say yes, save to `applications/{company-slug}/cover-letter.pdf`.
+Offer to also generate a styled PDF version (matching the Riso Ink look of the CV, as specified in `.claude/commands/pdf.md`) using `document-skills:pdf`. Only do so if the user confirms — they may not need it. If they say yes, save to `applications/{company-slug}/cover-letter.pdf`.
 
 After this skill, the user typically also wants to run `/outreach` for the recruiter DM and `/pdf "{JD URL}"` for a tailored CV. Mention this lightly so they know the toolkit is there, but don't auto-run them.

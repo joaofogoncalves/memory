@@ -70,9 +70,11 @@ body.menu-open{overflow:hidden}
   .menu-list .t{font-size:clamp(1.8rem,9.4vw,3.2rem)}
   .menu-foot{flex-direction:column;gap:.4rem}
 }
-/* Phones: the name stacks on two lines, one word per line, so it clears the centered monogram. */
+/* Phones: the short form of the name replaces the full one, so it clears the centered monogram. */
+.n .ns{display:none}
 @media(max-width:560px){
-  .tb .n,.menu .n{white-space:normal;width:min-content;line-height:1}
+  .n .nf{display:none}
+  .n .ns{display:inline}
 }
 @media(prefers-reduced-motion:reduce){
   .tb,.tb::before,.mbtn{transition:none}

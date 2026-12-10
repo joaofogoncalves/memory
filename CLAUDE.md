@@ -114,7 +114,7 @@ linkedin-post-archiver/  # Project root
 │
 ├── cv/                               # CV PDF generator (self-contained)
 │   ├── generate.py                   # reportlab-based PDF builder (reads content/cv.md)
-│   └── fonts/                        # Bundled fonts (Inter, JetBrains Mono)
+│   └── fonts/                        # Bundled fonts (Archivo, Inter, JetBrains Mono)
 │
 ├── .claude/
 │   ├── settings.json                 # Plugin configuration
@@ -242,12 +242,12 @@ linkedin-post-archiver/  # Project root
   - The button opens a full-page menu (`world_menu_html()`), which lists About, Projects, Articles, Posts, Now, and Subscribe, each only when it exists. Without JavaScript the button gives way to a "Menu ↓" link to the plain links in the footer (`#site-nav`).
   - A band behind the bar, in the color of what is under it (`--tb-bg`, default `--ground`), keeps the bar legible. It is fully opaque in its upper part and fades out at its lower edge. It appears after the first 8 px of scroll. The bar's text uses `--tb-fg` (default `--text`; house pages set it to their ink). On the homepage both follow the current world.
   - A section can give the bar its own colors with `data-bar="name"`: `chrome.js` writes the name of the section under the bar to the bar's `data-over` attribute, and the page's CSS maps it. Only essays use this (the reading sheet, and the next-essay block and footer).
-  - Sizes are `--tb-pad`, `--tb-top`, and `--tb-btn` in `chrome.css`. At 560 px and below the name stacks on two lines.
+  - Sizes are `--tb-pad`, `--tb-top`, and `--tb-btn` in `chrome.css`. At 560 px and below the bar shows the short name (`site_short_name` in `site.yaml`, default the first word of the name); the link keeps the full name as its accessible name.
   - Anchors and keyboard focus stop below the bar on every page: `chrome.css` sets one `scroll-padding-top` on `html`, equal to the bar's height. Don't add `scroll-margin-top` to a section for the bar. On house pages a link target skips its scroll reveal, so a deep link such as `/projects/#name` lands in place.
 - **Marquee and thesis**: a display-type marquee (Essays, Notes, Projects, ...), then the `thesis` from `site.yaml`.
 - **Bento**: name + role line (from the newest role in `cv.md`) + `hero_proof` + headshot, cards for essays 02 to 05, the six latest notes as text rows, up to four projects from `work.md` under "Projects · shipped" (linking to `/projects/`), and a subscribe block (when `newsletter_url` is set). Cards, rows, and tiles have hover and keyboard-focus effects; blocks reveal on scroll.
 - **Fallbacks**: without JavaScript the first world and all content show, and the footer carries plain nav links. Under `prefers-reduced-motion` there is no parallax, drift, or reveal.
-- **Company names** in `BRAND_COLORS` (`web/build.py`) render as chips filled with their brand color, because colored text is unreadable on some worlds: BRIDGE IN (`#cc0000`), Tribe AI (`#65d9ee`), Valispace (`#eeaf30`), and Altium (`#aa9660`). `BRAND_INK` sets the chip's text color for Valispace and Altium; the others get theirs from `_chip_ink()`. One function, `house_brands()`, makes the chips on every surface: the homepage, house pages, and essay bodies. It changes text only, never an attribute value, code, or a name inside a longer word, a URL path, or a domain. The "Tribe AI" chip is the one place the site uses blue. Never change a brand color without the owner's consent.
+- **Company names** in `BRAND_COLORS` (`web/build.py`) render as chips filled with their brand color, because colored text is unreadable on some worlds: BRIDGE IN (`#cc0000`), Tribe AI (`#65d9ee`), Valispace (`#eeaf30`), and Altium (`#171719`, its near-black grey, with white text). `BRAND_INK` sets the chip's text color for Valispace and Altium; the others get theirs from `_chip_ink()`. One function, `house_brands()`, makes the chips on every surface: the homepage, house pages, and essay bodies. It changes text only, never an attribute value, code, or a name inside a longer word, a URL path, or a domain. The "Tribe AI" chip is the one place the site uses blue. Never change a brand color without the owner's consent.
 - CSS in `web/css/home.css`. The build writes small thumbnail and card copies of each hero to `dist/img/home/`.
 
 ### 9. Thought Leadership Features
@@ -279,9 +279,10 @@ linkedin-post-archiver/  # Project root
 
 ### 12. CV PDF Generator
 - `cv/generate.py` — self-contained reportlab script that generates `content/cv_joaofogoncalves.pdf` from `content/cv.md`
-- The CV has its own brutalist dark theme: `#0e131e` background, `#44d8f1` teal accents, `#dee2f2` text. It is the look the website had before the redesign, and it no longer matches any page: the About page that links to the PDF is in Riso Ink
-- Fonts bundled in `cv/fonts/` (Inter, JetBrains Mono); Helvetica-Bold as fallback for Space Grotesk (OTF not supported by reportlab)
-- A4 layout, 18mm margins, targets 2 pages max
+- The CV is in the house world, Riso Ink, like the About page that links to it. It reads the colors from `house:` in `config/worlds.yaml`: grey-green page, ink text, and mustard for rules and marks only
+- Company names render as chips in their brand colors (`BRANDS` in `cv/generate.py`; keep it in step with `BRAND_COLORS` and `BRAND_INK` in `web/build.py`)
+- Fonts bundled in `cv/fonts/`: Archivo SemiExpanded Bold (name and headings), Inter, and JetBrains Mono. All are under the SIL Open Font License
+- A4 layout, 15mm margins, targets 2 pages max. Languages, Top Skills, and Certifications share one block of detail rows
 - Recent roles get full bullet detail; older roles ("Earlier Career") are compact single-line descriptions
 - The `/pdf` skill supports tailored mode: pass a job description URL/text and the CV is reframed for that role
 - `content/cv_joaofogoncalves.pdf` is tracked in git as a persistent asset; `build.py` copies it to `dist/about/` during build
@@ -635,6 +636,7 @@ Site identity for the static site generator. Tracked in this repo (it holds only
 ```yaml
 # Identity
 site_name: "Your Name"
+site_short_name: ""             # The top bar shows it on phones; default is the first word of site_name
 site_description: "Your tagline."
 linkedin: "https://linkedin.com/in/your-profile"
 github: "https://github.com/your-username"
@@ -821,7 +823,7 @@ class Media:
 - The confirm step states the expected side effects: the essay becomes number 01, older essays shift up by one, and the homepage's five worlds change. The public URL is `/articles/YYYY/MM/DD-slug/` (the full directory name)
 
 ### /pdf - CV PDF Generator
-- Generates a styled PDF version of the CV in the CV's own brutalist dark theme. That theme was the site's old look; no page uses it now (the About page is Riso Ink), and the CV keeps it until the owner decides otherwise
+- Generates a styled PDF version of the CV in the house world, Riso Ink, the same look as the About page that links to it
 - Generic mode (no args): renders `cv.md` as-is → `cv_joaofogoncalves.pdf`
 - Tailored mode (JD URL or text): reframes CV for a specific role → `applications/{company-slug}/cv.pdf`
 - Uses `document-skills:pdf` skill for native PDF creation (no HTML/browser)
@@ -885,7 +887,7 @@ class Media:
 - Reads `cv.md`, `pitch_style.md`, `profile.md`, `writing_style.md`, `config/site.yaml`
 - **Lead-with-proof discipline**: opens with a specific accomplishment that maps to the role, not a generic introduction. Anti-patterns (passionate, leverage, "I would bring…") are explicitly rejected by a voice-check step.
 - Saves to `applications/{company-slug}/cover-letter.md` with frontmatter (company, role, contact, date, jd_source)
-- Optional: also produce a styled PDF via `document-skills:pdf` matching the CV's brutalist theme
+- Optional: also produce a styled PDF via `document-skills:pdf` matching the CV's Riso Ink look
 - Recommended companion runs: `/pdf {JD URL}` for tailored CV, `/outreach` for the recruiter DM
 
 ### /outreach - Recruiter / Hiring Manager / Founder Outreach
@@ -1324,7 +1326,7 @@ bash web/deploy.sh
 
 ### cv/generate.py
 - Self-contained reportlab script that generates `content/cv_joaofogoncalves.pdf` from `content/cv.md`
-- The CV's own brutalist dark theme: `#0e131e` background, `#44d8f1` teal accents, Inter + JetBrains Mono fonts. It does not follow the site
+- Riso Ink, read from `house:` in `config/worlds.yaml`: grey-green page, ink text, mustard rules and marks, and company names as brand chips. Fonts: Archivo, Inter, and JetBrains Mono
 - Fonts bundled in `cv/fonts/` — no external downloads needed at runtime
 - Run: `uv run python cv/generate.py` → outputs `content/cv_joaofogoncalves.pdf`
 
@@ -1348,5 +1350,5 @@ bash web/deploy.sh
 
 ---
 
-_Last updated: 2026-12-09_
+_Last updated: 2026-12-10_
 _Project version: 2.1.0_

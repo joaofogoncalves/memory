@@ -1,5 +1,6 @@
 # Site personalization
 site_name: "João Gonçalves"
+site_short_name: "João"          # The top bar shows this on phones
 site_description: "Engineering leader building agentic engineering systems in production. 15 years in DevOps, platform, and engineering leadership. Forward-deployed AI, RAG, and AI-native tooling."
 
 # Social links

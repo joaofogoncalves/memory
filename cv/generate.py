@@ -1,15 +1,20 @@
 #!/usr/bin/env python3
-"""Generate a brutalist dark-theme CV PDF from cv.md.
+"""Generate the CV PDF from cv.md, in the site's house world (Riso Ink).
 
 Reads cv.md as the source of truth so the PDF and the website's About page
 never drift apart. About-only sections (Hero, Thesis, Building, Open To) are
 deliberately skipped — they belong to the narrative pages, not the printed CV.
+
+The colors come from ``house:`` in config/worlds.yaml, so the CV follows the
+About page that links to it. Mustard (``rest``) is for rules and marks only,
+never for text. Company names render as chips in their brand colors, as on the site.
 """
 
 import os
 import re
 import sys
 
+import yaml
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.units import mm
 from reportlab.lib.colors import HexColor
@@ -25,22 +30,92 @@ OUTPUT = os.path.join(PROJECT_ROOT, "content", "cv_joaofogoncalves.pdf")
 CV_MD = os.path.join(PROJECT_ROOT, "content", "cv.md")
 
 # ---------- register fonts ----------
-HEADING_FONT = "Helvetica-Bold"
+HEADING_FONT = "Archivo"
+pdfmetrics.registerFont(TTFont(HEADING_FONT, os.path.join(FONT_DIR, "ArchivoSemiExpanded-Bold.ttf")))
 pdfmetrics.registerFont(TTFont("Inter", os.path.join(FONT_DIR, "Inter-Regular.ttf")))
 pdfmetrics.registerFont(TTFont("Inter-SemiBold", os.path.join(FONT_DIR, "Inter-SemiBold.ttf")))
 pdfmetrics.registerFont(TTFont("JetBrainsMono", os.path.join(FONT_DIR, "JetBrainsMono-Regular.ttf")))
 
 # ---------- colors ----------
-BG      = HexColor("#0e131e")
-TEXT    = HexColor("#dee2f2")
-ACCENT  = HexColor("#44d8f1")
-MUTED   = HexColor("#bbc9cc")
-OUTLINE = HexColor("#3c494c")
-BRIDGE_RED = HexColor("#cc0000")
+# Riso Ink, used when config/worlds.yaml can't be read.
+_HOUSE_DEFAULT = {"ground": "#e7e9dd", "ink": "#141812", "dim": "#454a3e", "rest": "#98802c"}
+
+
+def _load_house() -> dict:
+    """Return the house world's colors from config/worlds.yaml, or the defaults."""
+    house = dict(_HOUSE_DEFAULT)
+    try:
+        with open(os.path.join(PROJECT_ROOT, "config", "worlds.yaml"), encoding="utf-8") as f:
+            data = (yaml.safe_load(f) or {}).get("house") or {}
+        house.update({k: data[k] for k in house if isinstance(data.get(k), str)})
+    except (OSError, yaml.YAMLError):
+        pass
+    return house
+
+
+def _mix(a: str, b: str, t: float) -> HexColor:
+    """Return color ``a`` mixed into color ``b``; ``t`` is the share of ``a``."""
+    ca, cb = HexColor(a), HexColor(b)
+    return HexColor("#%02x%02x%02x" % tuple(
+        round(255 * (x * t + y * (1 - t))) for x, y in zip(ca.rgb(), cb.rgb())))
+
+
+_HOUSE = _load_house()
+BG      = HexColor(_HOUSE["ground"])
+TEXT    = HexColor(_HOUSE["ink"])
+MUTED   = HexColor(_HOUSE["dim"])
+MARK    = HexColor(_HOUSE["rest"])                    # rules and marks only, never text
+OUTLINE = _mix(_HOUSE["ink"], _HOUSE["ground"], 0.2)  # the site's --line
+
+# Brand chips: fill and text color per company. Keep in step with BRAND_COLORS and
+# BRAND_INK in web/build.py, and never change one without the owner's consent.
+BRANDS = {
+    "BRIDGE IN": ("#cc0000", "#ffffff"),
+    "Tribe AI": ("#65d9ee", "#10414e"),
+    "Valispace": ("#eeaf30", "#2a1c00"),
+    "Altium": ("#171719", "#ffffff"),
+}
+CHIP_FONT = "Inter-SemiBold"
+CHIP_PAD = 2.4      # points of fill left and right of the name
+CHIP_RADIUS = 1.6
+# Stands in for the space inside a brand name while text is wrapped, so a name never
+# splits across two lines.
+_JOIN = "\ue000"
+_BRAND_RE = re.compile(
+    r"(?<!\w)(" + "|".join(re.escape(n.replace(" ", _JOIN))
+                           for n in sorted(BRANDS, key=len, reverse=True)) + r")(?!\w)")
+
+
+def _protect(text: str) -> str:
+    """Join the words of each brand name so the wrapper keeps the name whole."""
+    for name in BRANDS:
+        if " " in name:
+            text = text.replace(name, name.replace(" ", _JOIN))
+    return text
+
+
+def _segments(text: str) -> list[tuple[str, bool]]:
+    """Split text into ``(piece, is_brand)`` runs. Brand pieces come back with real spaces."""
+    out = []
+    for i, piece in enumerate(_BRAND_RE.split(_protect(text))):
+        if piece:
+            out.append((piece.replace(_JOIN, " "), i % 2 == 1))
+    return out
+
+
+def text_width(c, text: str, font: str, size: float) -> float:
+    """Return the drawn width of text, counting each brand name as a chip."""
+    width = 0.0
+    for piece, is_brand in _segments(text):
+        if is_brand:
+            width += c.stringWidth(piece, CHIP_FONT, size) + 2 * CHIP_PAD
+        else:
+            width += c.stringWidth(piece, font, size)
+    return width
 
 # ---------- page geometry ----------
 W, H = A4
-MARGIN = 18 * mm
+MARGIN = 15 * mm
 LEFT   = MARGIN
 RIGHT  = W - MARGIN
 TOP    = H - MARGIN
@@ -48,7 +123,7 @@ BOT    = MARGIN
 CONTENT_W = RIGHT - LEFT
 
 # ---------- font sizes ----------
-NAME_SIZE     = 22
+NAME_SIZE     = 25
 SUBTITLE_SIZE = 9.5
 SECTION_SIZE  = 10
 BODY_SIZE     = 9
@@ -58,8 +133,8 @@ SKILL_SIZE    = 8
 CONTACT_SIZE  = 7.5
 BULLET_SIZE   = 9
 
-BODY_LEADING   = BODY_SIZE * 1.45
-BULLET_LEADING = BULLET_SIZE * 1.4
+BODY_LEADING   = BODY_SIZE * 1.4
+BULLET_LEADING = BULLET_SIZE * 1.35
 
 # Sections in cv.md that belong to the About page narrative — never render
 # them in the printed CV.
@@ -201,11 +276,11 @@ def draw_bg(c):
 
 
 def wrap_lines(c, text, font, size, max_width):
-    words = text.split()
+    words = _protect(text).split()
     lines, current = [], ""
     for w in words:
         test = (current + " " + w).strip()
-        if c.stringWidth(test, font, size) <= max_width:
+        if text_width(c, test, font, size) <= max_width:
             current = test
         else:
             if current:
@@ -213,7 +288,7 @@ def wrap_lines(c, text, font, size, max_width):
             current = w
     if current:
         lines.append(current)
-    return lines
+    return [line.replace(_JOIN, " ") for line in lines]
 
 
 class CVBuilder:
@@ -224,6 +299,7 @@ class CVBuilder:
         self.c.setAuthor(cv["name"])
         self.y = TOP
         self.page = 1
+        self._separator_due = False
         draw_bg(self.c)
 
     def new_page(self):
@@ -236,29 +312,19 @@ class CVBuilder:
         if self.y - needed < BOT:
             self.new_page()
 
-    def draw_styled_title_segment(self, x: float, y: float, segments: list[tuple]) -> float:
-        """Draw a sequence of (text, font, color) segments left-to-right."""
-        for text, font, color in segments:
-            self.c.setFont(font, SUBTITLE_SIZE)
-            self.c.setFillColor(color)
-            self.c.drawString(x, y, text)
-            x += self.c.stringWidth(text, font, SUBTITLE_SIZE)
-        return x
-
     def draw_header(self):
-        y = self.y
+        y = self.y - 3
 
-        # Line 1: Name
+        # Line 1: the name, in ink over a mustard offset, as on the About page.
         self.c.setFont(HEADING_FONT, NAME_SIZE)
-        self.c.setFillColor(ACCENT)
+        self.c.setFillColor(MARK)
+        self.c.drawString(LEFT + 1.1, y - 1.1, self.cv["name"])
+        self.c.setFillColor(TEXT)
         self.c.drawString(LEFT, y, self.cv["name"])
-        y -= 15
+        y -= 16
 
-        # Line 2: Subtitle (title · location), with BRIDGE IN styled red+bold
-        title = self.cv["title"]
-        segments = self._split_title_for_bridge_in(title)
-        x = LEFT
-        x = self.draw_styled_title_segment(x, y, segments)
+        # Line 2: title, then the location. Company names render as chips.
+        x = self._draw_string_with_brand(LEFT, y, self.cv["title"], "Inter", SUBTITLE_SIZE, TEXT)
         if self.cv.get("location"):
             self.c.setFont("Inter", SUBTITLE_SIZE)
             self.c.setFillColor(MUTED)
@@ -273,36 +339,33 @@ class CVBuilder:
 
         self.y = y - 6
 
-    @staticmethod
-    def _split_title_for_bridge_in(title: str) -> list[tuple]:
-        """Split a title string so that 'BRIDGE IN' renders in red bold."""
-        if "BRIDGE IN" not in title:
-            return [(title, "Inter", TEXT)]
-
-        parts = title.split("BRIDGE IN")
-        segments: list[tuple] = []
-        for i, part in enumerate(parts):
-            if part:
-                segments.append((part, "Inter", TEXT))
-            if i < len(parts) - 1:
-                segments.append(("BRIDGE IN", "Inter-SemiBold", BRIDGE_RED))
-        return segments
-
     def draw_section_title(self, title):
-        self.check_space(24)
-        self.y -= 10
+        self.check_space(34)
+        self._separator_due = False
+        self.y -= 7
+        # A mustard rule above the heading, then a square mark and the title in ink.
+        self.c.setStrokeColor(MARK)
+        self.c.setLineWidth(1.1)
+        self.c.line(LEFT, self.y, RIGHT, self.y)
+        self.y -= 12
+        self.c.setFillColor(MARK)
+        self.c.rect(LEFT, self.y + 0.4, 5.2, 5.2, fill=1, stroke=0)
         self.c.setFont(HEADING_FONT, SECTION_SIZE)
-        self.c.setFillColor(ACCENT)
-        x = LEFT
+        self.c.setFillColor(TEXT)
+        x = LEFT + 10
         for ch in title.upper():
             self.c.drawString(x, self.y, ch)
-            x += self.c.stringWidth(ch, HEADING_FONT, SECTION_SIZE) * 1.08
+            x += self.c.stringWidth(ch, HEADING_FONT, SECTION_SIZE) * 1.06
+        self.y -= 15
 
-        self.y -= 5
-        self.c.setStrokeColor(ACCENT)
-        self.c.setLineWidth(0.5)
-        self.c.line(LEFT, self.y, RIGHT, self.y)
-        self.y -= 14
+    def _entry_separator(self, width: float, gap: float):
+        """Draw the hairline between two entries, unless a page break already separates them."""
+        if self._separator_due and self.y < TOP:
+            self.c.setStrokeColor(OUTLINE)
+            self.c.setLineWidth(width)
+            self.c.line(LEFT, self.y, RIGHT, self.y)
+            self.y -= gap
+        self._separator_due = True
 
     def draw_summary(self, text):
         lines = wrap_lines(self.c, text, "Inter", BODY_SIZE, CONTENT_W)
@@ -314,28 +377,29 @@ class CVBuilder:
             self.y -= BODY_LEADING
 
     def _draw_string_with_brand(self, x: float, y: float, text: str,
-                                font: str, size: float, base_color):
-        """Draw a string, rendering 'BRIDGE IN' in red+bold inline."""
-        if "BRIDGE IN" not in text:
-            self.c.setFont(font, size)
-            self.c.setFillColor(base_color)
-            self.c.drawString(x, y, text)
-            return
+                                font: str, size: float, base_color) -> float:
+        """Draw a string with each company name as a chip in its brand color.
 
-        cx = x
-        parts = text.split("BRIDGE IN")
-        for i, part in enumerate(parts):
-            if part:
+        Returns:
+            The x position after the last character.
+        """
+        for piece, is_brand in _segments(text):
+            if not is_brand:
                 self.c.setFont(font, size)
                 self.c.setFillColor(base_color)
-                self.c.drawString(cx, y, part)
-                cx += self.c.stringWidth(part, font, size)
-            if i < len(parts) - 1:
-                bold_font = "Inter-SemiBold" if font.startswith("Inter") else font
-                self.c.setFont(bold_font, size)
-                self.c.setFillColor(BRIDGE_RED)
-                self.c.drawString(cx, y, "BRIDGE IN")
-                cx += self.c.stringWidth("BRIDGE IN", bold_font, size)
+                self.c.drawString(x, y, piece)
+                x += self.c.stringWidth(piece, font, size)
+                continue
+            fill, ink = BRANDS[piece]
+            width = self.c.stringWidth(piece, CHIP_FONT, size)
+            self.c.setFillColor(HexColor(fill))
+            self.c.roundRect(x, y - size * 0.3, width + 2 * CHIP_PAD, size * 1.22,
+                             CHIP_RADIUS, fill=1, stroke=0)
+            self.c.setFont(CHIP_FONT, size)
+            self.c.setFillColor(HexColor(ink))
+            self.c.drawString(x + CHIP_PAD, y, piece)
+            x += width + 2 * CHIP_PAD
+        return x
 
     def estimate_entry_height(self, bullets):
         height = 13
@@ -344,20 +408,20 @@ class CVBuilder:
         for b in bullets:
             lines = wrap_lines(self.c, b, "Inter", BULLET_SIZE, bullet_width)
             height += len(lines) * BULLET_LEADING + 0.5
-        height += 14
+        height += 4
         return height
 
     def draw_experience(self, entry: dict, last: bool):
         bullets = entry["bullets"]
         needed = self.estimate_entry_height(bullets)
-        self.check_space(needed)
+        self.check_space(needed + (10 if self._separator_due else 0))
+        self._entry_separator(0.5, 10)
 
         y = self.y
 
         # Company — Role
         company = entry["company"]
-        self._draw_string_with_brand(LEFT, y, company, "Inter-SemiBold", COMPANY_SIZE, TEXT)
-        x = LEFT + self.c.stringWidth(company, "Inter-SemiBold", COMPANY_SIZE)
+        x = self._draw_string_with_brand(LEFT, y, company, "Inter-SemiBold", COMPANY_SIZE, TEXT)
         self.c.setFont("Inter", COMPANY_SIZE)
         self.c.setFillColor(TEXT)
         self.c.drawString(x, y, " — " + entry["role"])
@@ -387,23 +451,15 @@ class CVBuilder:
                 y -= BULLET_LEADING
             y -= 0.5
 
-        y -= 6
-
-        if not last:
-            self.c.setStrokeColor(OUTLINE)
-            self.c.setLineWidth(0.3)
-            self.c.line(LEFT, y, RIGHT, y)
-            y -= 12
-
-        self.y = y
+        self.y = y - 5
 
     def draw_compact_role(self, entry: dict, last: bool):
-        self.check_space(28)
+        self.check_space(38)
+        self._entry_separator(0.4, 10)
         y = self.y
 
         company = entry["company"]
-        self._draw_string_with_brand(LEFT, y, company, "Inter-SemiBold", COMPANY_SIZE, TEXT)
-        x = LEFT + self.c.stringWidth(company, "Inter-SemiBold", COMPANY_SIZE)
+        x = self._draw_string_with_brand(LEFT, y, company, "Inter-SemiBold", COMPANY_SIZE, TEXT)
         self.c.setFont("Inter", COMPANY_SIZE)
         self.c.setFillColor(TEXT)
         self.c.drawString(x, y, " — " + entry["role"])
@@ -417,21 +473,12 @@ class CVBuilder:
 
         description = entry["bullets"][0] if entry["bullets"] else ""
         if description:
-            lines = wrap_lines(self.c, description, "Inter", BULLET_SIZE, CONTENT_W)
+            lines = wrap_lines(self.c, description, "Inter", BULLET_SIZE, CONTENT_W - 8)
             for line in lines:
-                self.c.setFont("Inter", BULLET_SIZE)
-                self.c.setFillColor(MUTED)
-                self.c.drawString(LEFT + 8, y, line)
+                self._draw_string_with_brand(LEFT + 8, y, line, "Inter", BULLET_SIZE, MUTED)
                 y -= BULLET_LEADING
 
-        y -= 4
-        if not last:
-            self.c.setStrokeColor(OUTLINE)
-            self.c.setLineWidth(0.2)
-            self.c.line(LEFT, y, RIGHT, y)
-            y -= 10
-
-        self.y = y
+        self.y = y - 4
 
     def draw_education(self, school, degree, dates):
         self.check_space(20)
@@ -450,15 +497,40 @@ class CVBuilder:
         self.c.drawString(RIGHT - dw, self.y, dates)
         self.y -= BODY_LEADING + 2
 
-    def draw_inline_section(self, items):
-        text = "  ·  ".join(items)
-        lines = wrap_lines(self.c, text, "JetBrainsMono", SKILL_SIZE, CONTENT_W)
-        for line in lines:
-            self.check_space(BODY_LEADING)
-            self.c.setFont("JetBrainsMono", SKILL_SIZE)
-            self.c.setFillColor(MUTED)
-            self.c.drawString(LEFT, self.y, line)
-            self.y -= SKILL_SIZE * 1.4
+    def draw_detail_rows(self, rows):
+        """Draw ``(label, items)`` rows under one mustard rule: label at the left, items at the right.
+
+        The rows follow the detail rows of a post page on the site.
+        """
+        label_w = 34 * mm
+        leading = SKILL_SIZE * 1.45
+        wrapped = [(label, wrap_lines(self.c, "  ·  ".join(items), "JetBrainsMono", SKILL_SIZE,
+                                      CONTENT_W - label_w)) for label, items in rows]
+        self.check_space(16 + sum(len(lines) * leading + 11 for _, lines in wrapped))
+        self._separator_due = False
+        self.y -= 7
+        self.c.setStrokeColor(MARK)
+        self.c.setLineWidth(1.1)
+        self.c.line(LEFT, self.y, RIGHT, self.y)
+        self.y -= 13
+        for i, (label, lines) in enumerate(wrapped):
+            if i:
+                self.c.setStrokeColor(OUTLINE)
+                self.c.setLineWidth(0.4)
+                self.c.line(LEFT, self.y + leading - 3, RIGHT, self.y + leading - 3)
+                self.y -= 5
+            self.c.setFont(HEADING_FONT, SKILL_SIZE - 0.5)
+            self.c.setFillColor(TEXT)
+            x = LEFT
+            for ch in label.upper():
+                self.c.drawString(x, self.y, ch)
+                x += self.c.stringWidth(ch, HEADING_FONT, SKILL_SIZE - 0.5) * 1.06
+            for line in lines:
+                self.c.setFont("JetBrainsMono", SKILL_SIZE)
+                self.c.setFillColor(MUTED)
+                self.c.drawString(LEFT + label_w, self.y, line)
+                self.y -= leading
+            self.y -= 3
 
     def build(self):
         sections = self.cv["sections"]
@@ -498,18 +570,15 @@ class CVBuilder:
                     degree, dates = degree_line.strip(), ""
                 self.draw_education(school, degree, _abbr_date(dates))
 
-        if "Languages" in sections and sections["Languages"]:
-            self.draw_section_title("Languages")
-            self.draw_inline_section(parse_list_items(sections["Languages"]))
-
-        if "Top Skills" in sections and sections["Top Skills"]:
-            self.draw_section_title("Top Skills")
-            self.draw_inline_section(parse_list_items(sections["Top Skills"]))
-
-        if "Certifications" in sections and sections["Certifications"]:
-            self.draw_section_title("Certifications")
-            certs = [_strip_completion_badge(c) for c in parse_list_items(sections["Certifications"])]
-            self.draw_inline_section(certs)
+        rows = []
+        for label in ("Languages", "Top Skills", "Certifications"):
+            items = parse_list_items(sections.get(label) or "")
+            if label == "Certifications":
+                items = [_strip_completion_badge(c) for c in items]
+            if items:
+                rows.append((label, items))
+        if rows:
+            self.draw_detail_rows(rows)
 
         self.c.save()
         size_kb = os.path.getsize(OUTPUT) / 1024

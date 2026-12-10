@@ -116,12 +116,12 @@ Optimistic and constructive: science, medicine, builders, useful launches, and t
 ### Platform rules
 
 - **X.** João posts by hand; the agent hands him the text. When the take doesn't fit as a standalone post, quote-post the source tweet with a short original line that makes a claim, not a description. With several sources, one reply per source, one URL each. Replies under other people's posts are always written by João; agents only name reply targets (link plus one line of context on why it is worth replying to).
-- **LinkedIn.** No URLs in the body by default; each source URL goes in its own first comment, posted right after the post goes live. Exception: an A/B test over the next 6 flagship posts from 2026-10-26, alternating first-comment and URL-at-the-end-of-the-body (see `growth.md`), decided at the weekly review. Several sources means a carousel with one screenshot per source. Robotics and physical AI posts use native video when a clip exists (with credit). Hashtags: 0 to 2, never a default suffix.
+- **LinkedIn.** The source URL goes at the end of the body, on the last lines, and no source goes in a comment. With several sources, list them under a `Sources:` line, one URL per line. This was decided on 2026-11-02 after the link-placement test (see `growth.md`) and confirmed by João on 2026-12-10. Several sources also means a carousel with one screenshot per source. Robotics and physical AI posts use native video when a clip exists (with credit). Hashtags: 0 to 2, never a default suffix.
 - **Substack Notes.** 250 to 299 characters, no emoji, no Substack link inside the Note, no tags. A source URL goes at the end of its paragraph only when the Note needs it. One Note per flagship, plus replies in other people's threads, until Substack passes 20 subscribers.
 
 ### Never
 
-No engagement pods, no generated replies, no generated engagement comments (the source-URL first comment is fine), no automated X paste.
+No engagement pods, no generated replies, no generated engagement comments, no automated X paste.
 
 ## Growth feedback loop
 

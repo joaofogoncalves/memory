@@ -15,12 +15,12 @@ twitter_handle: ""
 substack: ""
 
 # Home page
-# hero_title is the name card in the bento, one line per word.
-# hero_proof is the one line of proof under the name.
+# hero_title is the name under the portrait in the bento.
+# hero_proof is the one line of proof under the thesis.
 hero_title: "Your Name"
-hero_proof: "One line of proof under the name."
+hero_proof: "One line of proof under the thesis."
 
-# Thesis: a POV statement of two or three sentences, shown under the homepage marquee.
+# Thesis: a POV statement of two or three sentences, shown as the headline of the bento's lead card on the homepage.
 # The last sentence becomes the side note, and *word* takes the accent color.
 # Example: "Most teams are adopting AI tools. Few are *rethinking* how they build. I write about the difference."
 thesis: ""
@@ -38,6 +38,15 @@ show_hero_stats: true
 # Featured posts: the scraper rewrites this list after each crawl, from the posts
 # with the most engagement in the last 90 days. No page reads it today.
 featured_posts: []
+
+# Tag aliases: fold near-duplicate tags into one canonical tag at build time.
+# Format: alias -> canonical, both lowercase. Frontmatter is not changed.
+# Topics, tag chips, counts, and posts.json all see the canonical tag.
+# Leave empty to keep every tag as written.
+tag_aliases: {}
+# tag_aliases:
+#   softwareengineering: software-engineering
+#   claudecode: claude-code
 
 # Topics: three to five named themes that organize your writing.
 # Each topic maps to a set of tags from post and article frontmatter (lowercase).

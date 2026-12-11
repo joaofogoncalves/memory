@@ -5,7 +5,8 @@
    the floating objects, the plate and word parallax, the word
    band, the image parallax in the bento, and the subscribe
    headline. IntersectionObserver tells the loop what is on
-   screen and triggers the scroll reveals.
+   screen and triggers the scroll reveals. Worlds switch from the
+   picker, the arrow keys, and a horizontal swipe on the hero.
    Vanilla JS, no dependencies.
 
    Without JavaScript the first world and all content show as
@@ -148,6 +149,33 @@
     e.preventDefault();
     show(cur + (e.key === 'ArrowRight' ? 1 : -1), true);
   });
+
+  /* A horizontal touch or pen stroke across the hero switches worlds: right to left
+     for the next one. home.css sets touch-action: pan-y on the hero, so vertical
+     strokes still scroll the page; the browser then cancels the pointer and the
+     stroke is dropped. A mouse drag does nothing. */
+  var SWIPE_MIN = 48;     // px of horizontal travel
+  var SWIPE_RATIO = 1.5;  // horizontal travel must be this many times the vertical
+  var swipe = null;
+  var swipedAt = -1e9;
+  if (total > 1) {
+    hero.addEventListener('pointerdown', function (e) {
+      swipe = (e.pointerType === 'mouse' || !e.isPrimary) ? null : { id: e.pointerId, x: e.clientX, y: e.clientY };
+    }, { passive: true });
+    hero.addEventListener('pointerup', function (e) {
+      if (!swipe || e.pointerId !== swipe.id) return;
+      var dx = e.clientX - swipe.x, dy = e.clientY - swipe.y;
+      swipe = null;
+      if (Math.abs(dx) < SWIPE_MIN || Math.abs(dx) < Math.abs(dy) * SWIPE_RATIO) return;
+      swipedAt = performance.now();
+      show(cur + (dx < 0 ? 1 : -1), true);
+    }, { passive: true });
+    hero.addEventListener('pointercancel', function () { swipe = null; }, { passive: true });
+    // A stroke that ends on a link or a button switches worlds only; it does not also click.
+    hero.addEventListener('click', function (e) {
+      if (performance.now() - swipedAt < 400) { e.preventDefault(); e.stopPropagation(); }
+    }, true);
+  }
 
   /** Loads the other worlds' images one world at a time, once the page has loaded and the browser is idle. */
   function loadRest() {
@@ -324,19 +352,55 @@
      ---------------------------------------------------------- */
   var band = track(document.querySelector('.marq'));
   var bandText = band && band.firstElementChild;
+  var bandSet = bandText && bandText.firstElementChild;
+  // shift: px the strip is moved left. period: width of one copy of the words, so shift wraps
+  // after it. hover and focus hold the strip still; it then goes on from where it stopped.
+  var bandState = { shift: 0, sy: 0, period: 0, hover: false, focus: false };
   var driftImages = Array.prototype.slice.call(document.querySelectorAll('.bento .drift'));
   driftImages.forEach(function (img) { track(img.parentElement); });
   var sub = track(document.querySelector('.sub'));
   var subTitle = sub && sub.querySelector('h2');
   var scrollState = { sy: -1, vh: 0, stretch: 0 };
 
+  function placeBand() {
+    if (!bandState.period && bandSet) bandState.period = bandSet.offsetWidth;
+    var p = bandState.period;
+    if (p > 0) bandState.shift = ((bandState.shift % p) + p) % p;
+    bandText.style.transform = 'translate3d(' + (-bandState.shift).toFixed(1) + 'px,0,0)';
+  }
+
+  if (band && bandText) {
+    var measureBand = function () { bandState.period = 0; };
+    window.addEventListener('resize', measureBand);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(measureBand);
+    band.addEventListener('pointerenter', function (e) { if (e.pointerType !== 'touch') bandState.hover = true; });
+    band.addEventListener('pointerleave', function () { bandState.hover = false; });
+    band.addEventListener('focusout', function () { bandState.focus = false; });
+    // A word that takes keyboard focus comes fully into view. The words in the first copy
+    // sit within one period of the strip's start, so the shift stays in range without wrapping.
+    band.addEventListener('focusin', function (e) {
+      bandState.focus = true;
+      var r = e.target.getBoundingClientRect(), b = band.getBoundingClientRect();
+      if (r.left >= b.left && r.right <= b.right) return;
+      var pad = Math.min(24, b.width * 0.05);
+      // The word's place in the strip, whatever transform the strip has now.
+      var at = r.left - bandText.getBoundingClientRect().left;
+      bandState.shift = Math.max(0, at - pad);
+      placeBand();
+    });
+  }
+
   onFrame(function () {
     var sy = window.scrollY, vh = window.innerHeight;
     if (sy === scrollState.sy && vh === scrollState.vh && !seenChanged) return;
     scrollState.sy = sy; scrollState.vh = vh; seenChanged = false;
 
-    // The word band slides sideways as the page scrolls.
-    if (bandText && inView(band)) bandText.style.transform = 'translate3d(' + (-sy * 0.35).toFixed(1) + 'px,0,0)';
+    // The word band slides sideways as the page scrolls, unless the pointer or focus is on it.
+    if (bandText) {
+      if (!bandState.hover && !bandState.focus) bandState.shift += (sy - bandState.sy) * 0.35;
+      bandState.sy = sy;
+      if (inView(band)) placeBand();
+    }
 
     // Light parallax: each image shifts inside its frame by where the frame sits in the window.
     for (var i = 0; i < driftImages.length; i++) {
@@ -394,6 +458,7 @@
     each(hero.querySelectorAll('.sp'), function (el) { el.style.transform = ''; });
     ['--mx', '--my', '--sy'].forEach(function (name) { hero.style.removeProperty(name); });
     if (bandText) bandText.style.transform = '';
+    bandState.shift = 0; bandState.sy = window.scrollY;
     driftImages.forEach(function (img) { img.style.transform = ''; });
     if (subTitle) subTitle.style.fontStretch = '';
     heroState.mx = heroState.my = 9; heroState.sy = -1;

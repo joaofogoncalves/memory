@@ -53,8 +53,8 @@ html.js .tb .nojs,html:not(.js) .tb .mbtn{display:none}
 .menu-list a{display:grid;grid-template-columns:4rem 1fr;align-items:baseline;border-top:1px solid color-mix(in srgb,var(--on) 28%,transparent);padding:.35rem 0}
 .menu-list a:last-child{border-bottom:1px solid color-mix(in srgb,var(--on) 28%,transparent)}
 .menu-list .m{font-family:var(--mono);font-size:.68rem;letter-spacing:.14em;color:var(--on)}
-.menu-list .t{font-family:var(--disp);font-stretch:125%;font-weight:900;text-transform:uppercase;font-size:clamp(2.4rem,10.4vh,6.8rem);line-height:.98;letter-spacing:-.045em;transition:translate .45s cubic-bezier(.16,1,.3,1),color .3s;-webkit-text-stroke:1.5px var(--on)}
-.menu-list a:hover .t,.menu-list a:focus-visible .t{translate:1.5rem 0;color:transparent}
+.menu-list .t{font-family:var(--disp);font-stretch:125%;font-weight:900;text-transform:uppercase;font-size:clamp(2.4rem,10.4vh,6.8rem);line-height:.98;letter-spacing:-.045em;transition:translate .45s cubic-bezier(.16,1,.3,1),color .3s}
+.menu-list a:hover .t,.menu-list a:focus-visible .t{translate:1.5rem 0;color:transparent;-webkit-text-stroke:1.5px var(--on)}
 .menu-list a:focus-visible{outline:2px solid var(--on);outline-offset:2px}
 .menu-foot{display:flex;justify-content:space-between;gap:1rem;font-family:var(--mono);font-size:.68rem;letter-spacing:.14em;text-transform:uppercase}
 .menu-foot a:hover,.menu-foot a:focus-visible{text-decoration:underline}

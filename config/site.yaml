@@ -82,14 +82,15 @@ tag_aliases:
   aicoding: ai-coding
   ailiteracy: ai-literacy
   career-growth: careergrowth
+  career: careers
   careerdevelopment: careergrowth
   carrer: careergrowth
   claudecode: claude-code
   decisionmaking: decision-making
-  engineering: software-engineering
   engineeringleadership: engineering-leadership
   futureofwork: future-of-work
   jobfairs: jobfair
+  lisbonjobs: jobsinlisbon
   llms: llm
   mentorship: mentoring
   open-source: opensource

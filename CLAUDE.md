@@ -228,7 +228,7 @@ linkedin-post-archiver/  # Project root
 - The old brutalist dark navy and teal theme is gone, with `style.css`, `critical.css`, and `nav_html()`. No page uses it.
 - Pages: Home, About, /projects (the old `/work/` URL redirects to it), Posts (searchable) with one static page per year, post pages, Articles archive, essay pages, /topics index, /topics/{slug}, /now
 - Only shows `post_type: original` or `article` (filters out reposts)
-- Posts list: static rows for the newest posts, plus search, tag filters, and year filters across all posts through `web/js/posts.js` and `posts.json`
+- Posts list: static rows for the newest posts, plus search, tag filters, and year filters across all posts through `web/js/posts.js` and `posts.json`. Selected tags combine with OR (a post needs any one of them); the year and the search then narrow that result
 - Every page is complete without JavaScript, and nothing moves under `prefers-reduced-motion`
 - Charts that have a spec show as themed figures, from files that `web/charts.py` renders ahead of the build (section 17). The build itself needs no Node.
 - Output to `web/dist/` (git-ignored). CSS is minified on copy; JS and CSS links carry a content hash.
@@ -237,15 +237,15 @@ linkedin-post-archiver/  # Project root
 - RSS autodiscovery `<link>` in every page `<head>`
 
 ### 8. Homepage Design (worlds)
-- **Hero carousel**: the five newest public essays, each shown as a "world". Switching essay recolors the whole page (CSS custom properties `--ground, --wordc, --text, --dim, --accent, --on`) and shows the world's giant background word, the essay's hero image as a tilted plate (flat, or three pointer-reactive depth layers), and floating object sprites. Picker thumbnails, arrow buttons, and arrow keys switch worlds. No autoplay.
+- **Hero carousel**: the five newest public essays, each shown as a "world". Switching essay recolors the whole page (CSS custom properties `--ground, --wordc, --text, --dim, --accent, --on`) and shows the world's giant background word, the essay's hero image as a tilted plate (flat, or three pointer-reactive depth layers), and floating object sprites. Picker thumbnails, arrow buttons, arrow keys, and a horizontal swipe (touch and pen) switch worlds. No autoplay. On phones the picker sizes itself from the row's width, so it fits down to a 320 px screen.
 - **Top bar**: one bar, the same on every page of the site and always on screen (`position: fixed`, with and without JavaScript): the site name at the left, the JG monogram centered, and the round menu button at the right. The name and the monogram link home. `site_bar_html()` in `web/build.py` returns the skip link, the bar, and the menu for every page family; the markup comes from `worlds.bar_html()`, and `worlds.logo_svg()` inlines the monogram from `web/img/logo.svg` so it takes the text color.
   - The button opens a full-page menu (`world_menu_html()`), which lists About, Projects, Articles, Posts, Now, and Subscribe, each only when it exists. Without JavaScript the button gives way to a "Menu ↓" link to the plain links in the footer (`#site-nav`).
   - A band behind the bar, in the color of what is under it (`--tb-bg`, default `--ground`), keeps the bar legible. It is fully opaque in its upper part and fades out at its lower edge. It appears after the first 8 px of scroll. The bar's text uses `--tb-fg` (default `--text`; house pages set it to their ink). On the homepage both follow the current world.
   - A section can give the bar its own colors with `data-bar="name"`: `chrome.js` writes the name of the section under the bar to the bar's `data-over` attribute, and the page's CSS maps it. Only essays use this (the reading sheet, and the next-essay block and footer).
   - Sizes are `--tb-pad`, `--tb-top`, and `--tb-btn` in `chrome.css`. At 560 px and below the bar shows the short name (`site_short_name` in `site.yaml`, default the first word of the name); the link keeps the full name as its accessible name.
   - Anchors and keyboard focus stop below the bar on every page: `chrome.css` sets one `scroll-padding-top` on `html`, equal to the bar's height. Don't add `scroll-margin-top` to a section for the bar. On house pages a link target skips its scroll reveal, so a deep link such as `/projects/#name` lands in place.
-- **Marquee and thesis**: a display-type marquee (Essays, Notes, Projects, ...), then the `thesis` from `site.yaml`.
-- **Bento**: name + role line (from the newest role in `cv.md`) + `hero_proof` + headshot, cards for essays 02 to 05, the six latest notes as text rows, up to four projects from `work.md` under "Projects · shipped" (linking to `/projects/`), and a subscribe block (when `newsletter_url` is set). Cards, rows, and tiles have hover and keyboard-focus effects; blocks reveal on scroll.
+- **Marquee**: a display-type marquee (Essays, Notes, Projects, ...). Each word links to its page (the Articles archive, the Posts list, Projects, or a topic page); a word whose page doesn't exist stays plain text. The band holds still under hover and keyboard focus, and the copy that makes the loop is hidden from assistive technology and the tab order. There is no separate thesis block: the `thesis` from `site.yaml` is the headline of the bento's lead card.
+- **Bento**: a lead card with the role line (from the newest role in `cv.md`), the `thesis` as the headline with its last sentence as a side note, `hero_proof`, and an About button; the headshot with the name under it (the page's `h1`); under "More essays", cards for the four essays after the carousel (06 to 09), so no essay shows twice; the four latest notes as text rows; up to four projects from `work.md`, each with a one-line description, under "Projects · shipped" (linking to `/projects/`); and a subscribe block (when `newsletter_url` is set). At 1320 px and below, notes and projects each take the full width. Cards, rows, and tiles have hover and keyboard-focus effects; blocks reveal on scroll.
 - **Fallbacks**: without JavaScript the first world and all content show, and the footer carries plain nav links. Under `prefers-reduced-motion` there is no parallax, drift, or reveal.
 - **Company names** in `BRAND_COLORS` (`web/build.py`) render as chips filled with their brand color, because colored text is unreadable on some worlds: BRIDGE IN (`#cc0000`), Tribe AI (`#65d9ee`), Valispace (`#eeaf30`), and Altium (`#171719`, its near-black grey, with white text). `BRAND_INK` sets the chip's text color for Valispace and Altium; the others get theirs from `_chip_ink()`. One function, `house_brands()`, makes the chips on every surface: the homepage, house pages, and essay bodies. It changes text only, never an attribute value, code, or a name inside a longer word, a URL path, or a domain. The "Tribe AI" chip is the one place the site uses blue. Never change a brand color without the owner's consent.
 - CSS in `web/css/home.css`. The build writes small thumbnail and card copies of each hero to `dist/img/home/`.
@@ -253,10 +253,11 @@ linkedin-post-archiver/  # Project root
 ### 9. Thought Leadership Features
 - **Topics**: tag-to-theme mapping in `site.yaml` generates the `/topics/` index and `/topics/{slug}/` pages (house pages)
   - The index has one row per topic that has writing: its number, name, description, the world marks of its essays, its counts, and a bar for its share of the writing
-  - A topic page lists the topic's essays as tiles in their worlds, then its posts by month in the rows of the Posts list
+  - A topic page lists the topic's essays as tiles in their worlds, then its posts by month in the rows of the Posts list. Its head links back to both Topics and Articles, because the Articles archive links to topic pages
+  - `tag_aliases` in `site.yaml` maps duplicate tags to one canonical tag at parse time (`canonical_tags()`), for posts, articles, and the topics' own tag lists. Frontmatter is not changed
   - A post page lists its topics in its detail rows. The Articles archive links to each topic's essays.
   - The footer of every page links to Topics when `topics:` is configured (`footer_links()`). The full-page menu does not.
-- **Now page**: `/now/` generated from `content/now.md` (tracked). Each `##` section becomes a numbered section, and the last section lists the three topics with the most writing. The menu entry appears when `now.md` exists.
+- **Now page**: `/now/` generated from `content/now.md` (tracked). Each `##` section becomes a numbered section, and the last section lists the three topics with the most writing. Wide screens show the contents rail the About page uses; narrower ones show jump chips. Both list every section, Topics included. A link on the "Last updated" line shows small and underlined with an outbound arrow. The menu entry appears when `now.md` exists.
 - **Projects page**: `/projects/` generated from `content/work.md` (tracked; the page was called Work and the file kept its name). A case-study index of shipped projects (agentic apps, production RAG, OSS tools). Each `## Title` entry renders as a numbered card with its `Stack:` items and `Link:` anchors. The menu entry appears when `work.md` exists, and the homepage bento shows the first four entries. The old `/work/` URL redirects to `/projects/` in two ways: a `RedirectMatch 301` rule in the generated `.htaccess`, and a stub page at `work/index.html` (`generate_work_redirect()`) that keeps the `#anchor`, for servers that don't read `.htaccess`. The sitemap lists `/projects/` only.
 - **Subscribe**: when `newsletter_url` is set, a subscribe block closes the Articles archive, the Posts list and its year pages, and post pages (`house_subscribe_html()`), the homepage bento has one, essay pages carry a subscribe pill, and the menu has a Subscribe entry
 - **A post that points to an essay**: when a post's `source_urls` or body link to one of the site's articles, the post row shows "From the essay" with the essay's world mark, and the post page shows a "Full piece" card
@@ -363,7 +364,7 @@ The user is in a soft-hunt posture (open to conversations, not actively job-hunt
 `content/cv.md` is the source of truth for everything. Its sections split into two audiences:
 
 - **CV-only sections** (`Summary`, `Experience`, `Education`, `Languages`, `Top Skills`, `Certifications`) — render in `content/cv_joaofogoncalves.pdf` and `applications/{slug}/cv.pdf`.
-- **About-only sections** (`Hero`, `Thesis`, `Building`, `Open To`) — render only on the website's About page. The `/pdf` skill and `cv/generate.py` explicitly skip them.
+- **About-only sections** (`Hero`, `Thesis`, `Building`, `Open To`) — render only on the website's About page. The `/pdf` skill and `cv/generate.py` explicitly skip them. In the italic line of `Hero` and of `Thesis`, `==phrase==` picks the highlighted words; without the marker, the last sentence (or its last clause) is highlighted.
 - **Both** — the Experience section is read by both. Rich `[badges] item · item · item` lines under each role render as pills on the About page; they're skipped in the PDF.
 
 **Experience grouping in PDF**: roles with 2+ bullets → detailed `EXPERIENCE` section. Roles with 1 bullet → compact `EARLIER CAREER` section. The user controls grouping by editing bullet counts in `cv.md`.
@@ -646,12 +647,12 @@ twitter_handle: "@your-handle"
 substack: "https://your-name.substack.com"
 
 # Home page
-hero_title: "Your Name"         # Name card in the bento, one line per word
+hero_title: "Your Name"         # The name under the portrait in the bento
 hero_proof: "One line of proof under the name."
 footer_text: "Your Name · Your City"
 
 # Thought leadership features (all optional)
-thesis: "Your 2-3 sentence POV statement. The last sentence becomes the side note; *word* takes the accent color."
+thesis: "Your 2-3 sentence POV statement. Headline of the bento's lead card; the last sentence becomes the side note; *word* takes the accent color."
 newsletter_url: ""              # Substack/Beehiiv URL — shows the subscribe blocks and the menu entry if set
 speaking_text: ""               # Adds a "Speaking" part to the About page's Open to section
 show_hero_stats: true           # Show the [stats] row of cv.md's Hero section on the About page
@@ -662,7 +663,7 @@ featured_posts:
   - "DD-post-slug"
 
 # Topics — generates /topics/ index and /topics/{slug}/ pages
-# Tags must match post frontmatter tags (lowercase)
+# Tags must match post frontmatter tags (lowercase), after tag_aliases is applied
 topics:
   - name: "Theme Name"
     slug: theme-slug
@@ -670,7 +671,9 @@ topics:
     tags: [tag1, tag2, tag3]
 ```
 
-**Note:** `about_teaser` and `hero_subline` in old site.yaml configs are ignored. The homepage shows `thesis` in its own block under the marquee, and `hero_proof` under the name.
+**Note:** `about_teaser` and `hero_subline` in old site.yaml configs are ignored. The homepage shows `thesis` as the headline of the bento's lead card, with `hero_proof` under it.
+
+`tag_aliases:` (optional) is a map of alias to canonical tag, both lowercase, for tags that differ only in spelling (`softwareengineering: software-engineering`). The build applies it when it parses posts and articles.
 
 ### config/worlds.yaml (tracked)
 
@@ -1254,11 +1257,11 @@ bash web/deploy.sh
 - Generates HTML pages: Home, About, /projects (plus a redirect from /work), Articles archive, Posts list and one page per year, /topics index, /topics/{slug}, /now, individual posts, individual articles (public and draft)
 - Also generates: `feed.xml` (RSS 2.0, last 20 articles — articles only, no short-form posts), `sitemap.xml`, `robots.txt`, `posts/posts.json`, `.htaccess` (cache headers and the `/work/` redirect)
 - JSON-LD structured data: Person schema on About, Article schema on each post and article, FAQPage for an article's `## FAQ` section
-- Topics are assigned at build time by matching post/article tags against `topics[].tags` in site.yaml (`assign_post_topics()`)
+- Topics are assigned at build time by matching post/article tags against `topics[].tags` in site.yaml (`assign_post_topics()`). `canonical_tags()` first maps both sides through `tag_aliases`
 - `parse_all_posts()` and `parse_all_articles()`: scan `content/`, parse frontmatter, and return the dicts every generator takes
 - **Shared head, bar, menu, and footer links**: `head_html()` (fonts, stylesheets, Open Graph, canonical, RSS link), `site_bar_html()` (skip link, top bar, and full-page menu, called by every page family), `world_menu_html()` (the menu's entries), `footer_links()` (the plain links all three footers show). Entries for Projects, Articles, Topics, and Now appear only when the content exists
 - **Brand chips**: `BRAND_COLORS`, `BRAND_INK`, and `house_brands()` (`_home_brands()` calls it). The old colored-text helper `style_brands()` is gone
-- **Homepage** (`generate_home()`): `_home_hero_html()` (worlds carousel), `_home_world_html()` (one world), `_home_marquee_html()`, `_home_thesis_section_html()`, `_home_bento_html()` (name, role, proof line from `hero_proof`, essay cards, notes, projects, subscribe), `_home_project_entries()`, `_home_footer_html()`, `_home_small_image()` (thumbnail and card copies of a hero)
+- **Homepage** (`generate_home()`): `_home_hero_html()` (worlds carousel), `_home_world_html()` (one world), `_home_marquee_html()` (the words as links), `_home_bento_html()` (lead card with role, thesis, and proof line from `hero_proof`; portrait and name; the essay cards after the carousel; notes; projects; subscribe), `_home_thesis_html()` (the thesis as headline and side note), `_home_clause()` and `_home_note_text()` (the text of a note row), `_home_project_entries()`, `_home_footer_html()`, `_home_small_image()` (thumbnail and card copies of a hero)
 - **Essay pages** (`generate_article_page()`): `_essay_body()` (markdown to reading-sheet HTML plus contents; calls `charts.chart_figures()`), `_essay_plate_html()`, `_essay_sprites_html()`, `_essay_spec_html()`, `_essay_next_html()`, `_essay_sequence()` (public essays, newest first, for numbering and next links)
 - **House shell**, for every other page: `house_page()` (whole document), `house_head()`, `house_footer_html()`, and the pieces `house_page_head()`, `house_section_head()`, `house_label()`, `house_tags()`, `house_brands()`, `house_md()`, `house_subscribe_html()`, `house_world_mark()`, `house_date()`. `HOUSE` holds the palette from `worlds.get_house()`
 - **About** (`generate_about()`): hero, then numbered sections from `cv.md` (Thesis, What I'm building, How I got here, Stack, Open to); `_about_stack_html()` renders the Stack section. Shows a placeholder without `cv.md`
@@ -1293,7 +1296,7 @@ bash web/deploy.sh
 - `house.css` / `house.js`: house pages: tokens, type, components, footer, subscribe block, About, the Posts list, and post pages. The JS does scroll reveals, the contents rail, and the copy-link button
 - `house-pages.css`: Projects, Now, Topics, and the Articles archive
 - `charts.css`: chart figures, data tables, and plates, loaded by essay pages and post pages
-- `posts.js`: search, filters, and "Older posts" on the Posts list
+- `posts.js`: search, filters (tags combine with OR), and "Older posts" on the Posts list
 
 ### web/resolve_links.py
 - Resolves `lnkd.in` shortened URLs in archived posts
@@ -1350,5 +1353,5 @@ bash web/deploy.sh
 
 ---
 
-_Last updated: 2026-12-10_
+_Last updated: 2026-12-11_
 _Project version: 2.1.0_

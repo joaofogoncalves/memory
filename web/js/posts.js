@@ -73,8 +73,10 @@
     matches = all.filter(function (p) {
       if (year && p.year !== year) return false;
       var postTags = (p.tags || []).map(function (t) { return String(t).toLowerCase(); });
-      for (var i = 0; i < tags.length; i++) {
-        if (postTags.indexOf(tags[i]) === -1) return false;
+      if (tags.length) {
+        // A post matches when it has any of the selected tags.
+        var hit = tags.some(function (t) { return postTags.indexOf(t) !== -1; });
+        if (!hit) return false;
       }
       if (q) {
         var text = [p.headline, p.title, p.lede, p.preview, postTags.join(' '),
@@ -153,7 +155,7 @@
     if (!filtering()) { status.hidden = true; status.textContent = ''; return; }
     var parts = [];
     if (year) parts.push('from ' + esc(year));
-    if (tags.length) parts.push('tagged ' + tags.map(esc).join(' + '));
+    if (tags.length) parts.push('tagged ' + tags.map(esc).join(' or '));
     if (query) parts.push('with “' + esc(query) + '”');
     status.innerHTML = '<span><b class="plain">' + total + '</b> ' + (total === 1 ? 'post' : 'posts') +
       ' ' + parts.join(', ') + '</span><button type="button" class="chip" id="clear">Clear filters</button>';

@@ -32,7 +32,7 @@ about_teaser: >-
   Now at Tribe AI, building from scratch again. Currently writing about what happens when AI
   changes how we build.
 
-# Thesis / POV statement (shown on home page as a callout block)
+# Thesis / POV statement (the headline of the bento's lead card on the home page)
 thesis: Everyone's optimizing for speed. The more interesting question is what gets lost when you do. I write about the engineering judgment AI can't replace, and the parts it already has.
 
 # Newsletter signup URL (Substack, Beehiiv, Buttondown, etc.)
@@ -72,6 +72,38 @@ topics:
     slug: reading-list
     description: "Book reviews, recommendations, and what's on the shelf."
     tags: [bookreview, reading, books]
+
+# Tag aliases: fold near-duplicate tags into one canonical tag at build time.
+# Format: alias -> canonical, both lowercase. Frontmatter is not changed.
+# Topics, tag chips, counts, and posts.json all see the canonical tag.
+tag_aliases:
+  agenticcoding: agentic-coding
+  ai-agents: agents
+  aicoding: ai-coding
+  ailiteracy: ai-literacy
+  career-growth: careergrowth
+  career: careers
+  careerdevelopment: careergrowth
+  carrer: careergrowth
+  claudecode: claude-code
+  decisionmaking: decision-making
+  engineeringleadership: engineering-leadership
+  futureofwork: future-of-work
+  jobfairs: jobfair
+  lisbonjobs: jobsinlisbon
+  llms: llm
+  mentorship: mentoring
+  open-source: opensource
+  recruitment: hiring
+  remote: remotework
+  software-development: software-engineering
+  softwaredevelopment: software-engineering
+  softwareengineering: software-engineering
+  startup: startups
+  sucess: success
+  techleaders: techleadership
+  womenintechnology: womenintech
+  workfromhome: remotework
 
 # Footer
 footer_text: "João Gonçalves · Lisbon"

@@ -118,6 +118,10 @@ def _load_site_config() -> dict:
         'newsletter_url': cfg.get('newsletter_url', ''),
         'featured_posts': cfg.get('featured_posts', []) or [],
         'topics': cfg.get('topics', []) or [],
+        'tag_aliases': {
+            str(k).strip().lower(): str(v).strip().lower()
+            for k, v in (cfg.get('tag_aliases') or {}).items()
+        },
     }
 
 SITE = _load_site_config()
@@ -349,6 +353,29 @@ def has_media(post_dir: Path) -> list[str]:
     ]
 
 
+def canonical_tags(tags: list) -> list[str]:
+    """Map tags through ``tag_aliases`` in site.yaml and drop duplicates.
+
+    Args:
+        tags: Tags as written in frontmatter.
+
+    Returns:
+        The tags with each alias replaced by its canonical tag, in the original
+        order, with repeats (compared in lowercase) removed.
+    """
+    aliases = SITE.get('tag_aliases', {})
+    seen: set[str] = set()
+    result: list[str] = []
+    for tag in tags or []:
+        tag = str(tag)
+        tag = aliases.get(tag.lower(), tag)
+        if tag.lower() in seen:
+            continue
+        seen.add(tag.lower())
+        result.append(tag)
+    return result
+
+
 def parse_all_posts() -> list[dict]:
     """Scan all posts, parse, filter to original + article."""
     posts = []
@@ -403,7 +430,7 @@ def parse_all_posts() -> list[dict]:
             'preview': preview,
             'reading_time': read_time,
             'word_count': word_count,
-            'tags': [str(t) for t in (fm.get('tags', []) or [])],
+            'tags': canonical_tags(fm.get('tags', []) or []),
             'post_type': post_type,
             'post_url': fm.get('post_url', ''),
             'x_url': fm.get('x_url', ''),
@@ -504,7 +531,7 @@ def parse_all_articles() -> list[dict]:
             'preview': preview,
             'reading_time': read_time,
             'word_count': word_count,
-            'tags': [str(t) for t in (fm.get('tags', []) or [])],
+            'tags': canonical_tags(fm.get('tags', []) or []),
             'substack_url': fm.get('substack_url', ''),
             'hero_image': hero_image,
             'url': url_path,
@@ -1076,10 +1103,10 @@ def generate_sitemap(posts: list[dict], articles: Optional[list[dict]] = None) -
 
 def assign_post_topics(post: dict, topics: list[dict]) -> list[dict]:
     """Return topics that match this post's tags."""
-    post_tags = {t.lower() for t in post.get('tags', [])}
+    post_tags = {t.lower() for t in canonical_tags(post.get('tags', []))}
     return [
         t for t in topics
-        if post_tags & {tag.lower() for tag in (t.get('tags') or [])}
+        if post_tags & {tag.lower() for tag in canonical_tags(t.get('tags') or [])}
     ]
 
 
@@ -1139,7 +1166,7 @@ def _now_badges(sections: list[tuple[str, str, str]]) -> str:
         sections: ``(number, title, anchor)`` per section, in page order.
     """
     return _pages_jump_html('On this page', [(f'#{anchor}', title, num) for num, title, anchor in sections],
-                            'On this page', cls='nums')
+                            'On this page', cls='nums nowjump')
 
 
 def _now_updated(line: str) -> tuple[str, str]:
@@ -1156,7 +1183,8 @@ def _now_updated(line: str) -> tuple[str, str]:
     if len(parts) > 1:
         md_renderer.reset()
         inline = re.sub(r'^<p>|</p>$', '', md_renderer.convert(parts[1]).strip())
-        links = externalize_links(inline).replace('<a ', '<a class="lk" ')
+        links = externalize_links(inline).replace('<a ', '<a class="ext" ').replace(
+            '</a>', ' <span aria-hidden="true">↗</span></a>')
     return text, links
 
 
@@ -1232,12 +1260,25 @@ def generate_now(posts: Optional[list[dict]] = None, topics: Optional[list[dict]
     numbered = [(f'{i:02d}', title, _pages_anchor(title, used), text)
                 for i, (title, text) in enumerate(blocks, 1)]
     sections_html = '\n'.join(_now_section_html(num, title, anchor, text) for num, title, anchor, text in numbered)
-    topics_html = _now_topics_html(posts or [], topics or [], f'{len(numbered) + 1:02d}')
+    topics_num = f'{len(numbered) + 1:02d}'
+    topics_html = _now_topics_html(posts or [], topics or [], topics_num)
+
+    jump = [(num, title, anchor) for num, title, anchor, _ in numbered]
+    if topics_html:
+        jump.append((topics_num, 'Topics', 'now-topics'))
+    # Wide screens get the contents rail of the About page; phones keep the chips.
+    rail = ''
+    if jump:
+        items = ''.join(f'<li><a href="#{anchor}"><span>{num}</span>{escape(title)}</a></li>'
+                        for num, title, anchor in jump)
+        rail = (f'<aside class="rail nowrail" aria-label="On this page">'
+                f'{house_label("On this page", lead="Now")}<ol>{items}</ol></aside>')
 
     body = (
         f'{house_page_head("Now", "Now", updated, meta_html=updated_links)}\n'
-        f'{_now_badges([(num, title, anchor) for num, title, anchor, _ in numbered])}\n'
-        f'<div class="pg">\n{intro_html}\n{sections_html}\n{topics_html}\n</div>')
+        f'{_now_badges(jump)}\n'
+        f'<div class="sheet">\n{rail}\n<div class="col">\n'
+        f'<div class="pg">\n{intro_html}\n{sections_html}\n{topics_html}\n</div>\n</div>\n</div>')
     return house_page('Now', body, depth=1, description=f'What {SITE_NAME} is doing now.',
                       canonical_path='/now/', styles=(_PAGES_CSS,))
 
@@ -1444,7 +1485,8 @@ def generate_topic_page(topic: dict, posts: list[dict]) -> str:
         counts.append(f'<a class="lk" href="#posts">{_pages_count(len(notes), "post")}</a>')
     desc = topic.get('description', '')
     crumb = ('<p class="lbl top tcrumb"><a class="tback" href="../"><span class="ar" aria-hidden="true">←</span> '
-             'Topics</a><i aria-hidden="true">·</i><b>Topic</b></p>')
+             'Topics</a><i aria-hidden="true">·</i><a class="tback" href="../../articles/">Articles</a>'
+             '<i aria-hidden="true">·</i><b>Topic</b></p>')
     head = house_page_head('Topic', topic['name'], desc, meta_html=' · '.join(counts),
                            label_html=crumb, cls='tphead')
 
@@ -1515,7 +1557,7 @@ def render_article_card(article: dict, depth: int = 0, number: int = 0, lead: bo
                         heading: str = 'h2', delay: float = 0.0) -> str:
     """Render an essay as a tile in its world, for the Articles archive and the topic pages.
 
-    The frame at the top is in the essay's world colors: its number, its word, its
+    The frame at the top is in the essay's world colors: its number, its word as a small label, its
     plate (the hero image) and its tag line. Below it, in the house colors, are the
     date, the reading time, the title, the subtitle and the tags.
 
@@ -1542,7 +1584,7 @@ def render_article_card(article: dict, depth: int = 0, number: int = 0, lead: bo
     plate_html = _plate_image_html(article, world, prefix, lazy=not lead)
     tag_line = f'<p class="ft">{escape(world["tag"])}</p>' if world.get('tag') else ''
     frame = (
-        f'<div class="fr{"" if plate_html else " blank"}"><span class="fw" aria-hidden="true">{word}</span>'
+        f'<div class="fr{"" if plate_html else " blank"}">'
         f'<p class="fl">{num}<span>{word}</span></p>{plate_html}{tag_line}</div>')
 
     latest = '<p class="lbl"><b>Latest</b></p>' if lead else ''
@@ -1550,7 +1592,7 @@ def render_article_card(article: dict, depth: int = 0, number: int = 0, lead: bo
             f' · {escape(article["reading_time"])}</p>')
     blurb = article.get('subtitle') or article.get('description') or ''
     blurb_html = f'<p class="es">{house_brands(escape(blurb))}</p>' if blurb else ''
-    style = (f'--wg:{world["ground"]};--ww:{world["wordc"]};--wt:{world["text"]};'
+    style = (f'--wg:{world["ground"]};--wt:{world["text"]};'
              f'--wa:{world["accent"]};--wo:{world["on"]};--d:{delay:.2f}s')
     return (
         f'<li class="ess{" lead" if lead else ""} rv" style="{style}">'
@@ -2314,12 +2356,21 @@ def generate_article_page(article: dict, topics: list[dict], depth: Optional[int
 # Home page (direction F: each essay is a world)
 # ============================================================
 
-# Essays in the hero carousel. The ones after the first also show as bento cards.
+# Essays in the hero carousel. The bento cards show the essays after them.
 _HOME_WORLD_COUNT = 5
-_HOME_NOTE_COUNT = 6
+_HOME_CARD_COUNT = 4
+_HOME_NOTE_COUNT = 4
+_HOME_NOTE_CHARS = 150      # A note's text is cut at a clause end before this length.
 _HOME_PROJECT_COUNT = 4
-# Decorative words for the band under the hero. Odd entries render outlined.
-_HOME_MARQUEE = ('Essays', 'Notes', 'Projects', 'Judgment', 'Agents', 'Craft')
+_HOME_PROJECT_CHARS = 72    # The same for a project's one-line description.
+# Words for the band under the hero, each with the page it links to. Odd entries render
+# outlined. 'topic:<slug>' is that topic's page. A word whose page does not exist
+# (no essays, no work.md, no such topic in site.yaml) stays plain text.
+_HOME_MARQUEE = (
+    ('Essays', 'articles/'), ('Notes', 'posts/'), ('Projects', 'projects/'),
+    ('Judgment', 'topic:leadership'), ('Agents', 'topic:ai-engineering'),
+    ('Craft', 'topic:building-software'),
+)
 
 # Sets `js` on <html> before first paint. home.css hides not-yet-revealed blocks and
 # shows the carousel controls only under that class, so the page is complete without
@@ -2346,18 +2397,40 @@ def _home_href(url_path: str) -> str:
     return href if href.endswith('/') else href + '/'
 
 
-def _home_note_title(title: str) -> str:
-    """Shorten a post title to its first sentence for the notes list.
+def _home_clause(text: str, limit: int) -> str:
+    """Shorten plain text to at most `limit` characters, cutting at a clause end where it can.
 
-    `extract_title()` cuts the first line of a post at 120 characters, which can
-    end mid-word. A cut title with no sentence end gets trimmed to a whole word.
+    Text that fits comes back whole. Longer text is cut at the last comma, semicolon,
+    colon, or spaced dash before the limit, so what remains reads as a whole phrase.
+    When no clause ends in the second half of that span, the cut falls after the last
+    whole word. A cut text ends in an ellipsis.
+
+    Args:
+        text: Plain text, on one line or several.
+        limit: Maximum length, not counting the ellipsis.
+
+    Returns:
+        The text, whole or cut.
     """
-    m = re.match(r'^(.+?[.?!]["”\']?)(?:\s|$)', title)
-    if m and len(m.group(1)) >= 30:
-        return m.group(1)
-    if len(title) >= 120:
-        return title.rsplit(' ', 1)[0].rstrip(',;:') + '…'
-    return title
+    text = ' '.join(text.split())
+    if len(text) <= limit:
+        return text
+    head = text[:limit + 1]
+    ends = [m.start() for m in re.finditer(r'[,;:](?=\s)|\s[—–]\s', head) if m.start() >= limit * 0.4]
+    cut = head[:ends[-1]] if ends else head.rsplit(' ', 1)[0]
+    # A phrase cut after a word such as "and" or "the" reads unfinished, so those words go too.
+    cut = re.sub(r'(?:\s+(?:a|an|and|as|at|but|by|for|in|of|on|or|than|that|the|to|with))+$', '', cut,
+                 flags=re.IGNORECASE)
+    return cut.rstrip(' ,;:—–') + '…'
+
+
+def _home_note_text(post: dict) -> str:
+    """Return the text of a post's row in the notes list: its headline, cut at a clause end.
+
+    The headline is the one the Posts list and the post page show (`_post_view()`),
+    so a note reads the same everywhere.
+    """
+    return _home_clause(_post_view(post)['headline'], _HOME_NOTE_CHARS)
 
 
 def _chip_ink(hex_color: str) -> str:
@@ -2557,31 +2630,68 @@ def _home_hero_html(items: list[tuple[dict, dict]]) -> str:
 </header>'''
 
 
-def _home_marquee_html() -> str:
-    """Render the decorative word band under the hero. The words repeat so the band stays full."""
-    parts = []
-    for i, word in enumerate(_HOME_MARQUEE * 2):
-        parts.append(f'<span>{word}</span>' if i % 2 else word)
-    return f'<div class="marq" aria-hidden="true"><div>{" <b>✳</b> ".join(parts)}</div></div>'
+def _home_marquee_html(has_essays: bool) -> str:
+    """Render the word band under the hero.
+
+    Each word links to its page when that page exists (see `_HOME_MARQUEE`). The
+    band holds the words twice so home.js can loop it as the page scrolls. The
+    second copy is hidden from screen readers, and its links leave the tab order,
+    so each page is announced and reached once.
+
+    Args:
+        has_essays: Whether the site has public essays, so the archive exists.
+
+    Returns:
+        The band's HTML.
+    """
+    topics = {t.get('slug'): t.get('name', '') for t in SITE.get('topics') or []}
+
+    def href_for(target: str) -> tuple[str, str]:
+        """Return the href and, for a topic, the topic's name. The href is '' when the page does not exist."""
+        if target.startswith('topic:'):
+            slug = target.split(':', 1)[1]
+            return (f'topics/{slug}/', topics[slug]) if slug in topics else ('', '')
+        if target == 'articles/' and not has_essays:
+            return '', ''
+        if target == 'projects/' and not WORK_FILE.exists():
+            return '', ''
+        return target, ''
+
+    def copy(hidden: bool) -> str:
+        """Return one pass over the words. Each word, the separator included, is one flex item."""
+        parts = []
+        tab = ' tabindex="-1"' if hidden else ''
+        for i, (word, target) in enumerate(_HOME_MARQUEE):
+            cls = ' class="o"' if i % 2 else ''
+            href, topic = href_for(target)
+            if href:
+                label = f' aria-label="{escape(word)}: {escape(topic)}"' if topic and not hidden else ''
+                parts.append(f'<a{cls} href="{href}"{label}{tab}>{escape(word)}</a>')
+            else:
+                parts.append(f'<span{cls}>{escape(word)}</span>')
+            parts.append('<b aria-hidden="true">✳</b>')
+        attrs = ' aria-hidden="true"' if hidden else ''
+        return f'<span class="set"{attrs}>{"".join(parts)}</span>'
+
+    return f'<div class="marq"><div class="strip">{copy(False)}{copy(True)}</div></div>'
 
 
-def _home_thesis_section_html() -> str:
-    """Render the thesis block from `thesis` in site.yaml.
+def _home_thesis_html() -> tuple[str, str]:
+    """Split `thesis` in site.yaml into the headline and the side note, as HTML.
 
-    The last sentence becomes the smaller side note. In the lead, `*word*`
-    renders in the accent color.
+    The last sentence becomes the side note. In the headline, `*word*` renders in
+    the accent color. A one-sentence thesis has no side note.
+
+    Returns:
+        ``(headline, side_note)``. Both are '' when site.yaml has no thesis.
     """
     thesis = (SITE.get('thesis') or '').strip()
     if not thesis:
-        return ''
+        return '', ''
     sentences = re.split(r'(?<=[.?!])\s+', thesis)
     lead, side = (' '.join(sentences[:-1]), sentences[-1]) if len(sentences) > 1 else (thesis, '')
-    lead_html = re.sub(r'\*([^*]+)\*', r'<em>\1</em>', escape(lead))
-    side_html = f'<p class="p">{_home_brands(escape(side))}</p>' if side else ''
-    first_name = SITE_NAME.split()[0] if SITE_NAME.split() else SITE_NAME
-    return f'''<section class="thesis" aria-label="Thesis"><span class="m rv"><b>Thesis</b></span>
-  <p class="q rv">{lead_html}</p>
-  <div class="rv">{side_html}<p class="more"><a class="pill" href="about/">About {escape(first_name)}</a></p></div></section>'''
+    lead_html = _home_brands(re.sub(r'\*([^*]+)\*', r'<em>\1</em>', escape(lead)))
+    return lead_html, _home_brands(escape(side)) if side else ''
 
 
 def _home_role_html() -> str:
@@ -2599,7 +2709,16 @@ def _home_role_html() -> str:
 
 
 def _home_project_entries(limit: int = _HOME_PROJECT_COUNT) -> list[dict]:
-    """Return the first entries of work.md as dicts with `title` and `stack` (up to four short items)."""
+    """Return the first entries of work.md for the projects block.
+
+    Args:
+        limit: How many entries to return.
+
+    Returns:
+        Dicts with `title`, `desc` (the first sentence of the entry's first
+        paragraph, as plain text cut at a clause end, or ''), and `stack` (up to
+        four short items).
+    """
     if not WORK_FILE.exists():
         return []
     _, content = parse_frontmatter(WORK_FILE.read_text(encoding='utf-8'))
@@ -2609,40 +2728,63 @@ def _home_project_entries(limit: int = _HOME_PROJECT_COUNT) -> list[dict]:
     for title, text in list(sections.items())[:limit]:
         m = re.search(r'^Stack:\s*(.+)$', text, re.IGNORECASE | re.MULTILINE)
         stack = [re.sub(r'\s*\(.*?\)', '', s).strip() for s in re.split(r'\s*[,·]\s*', m.group(1))] if m else []
-        out.append({'title': title, 'stack': [s for s in stack if s][:4]})
+        paragraphs = [p.strip() for p in re.split(r'\n\s*\n', text) if p.strip()]
+        first = next((p for p in paragraphs if not re.match(r'(?:Stack|Link):', p, re.IGNORECASE)), '')
+        first = _plain_text(first)
+        sentence = re.match(r'(.+?[.!?])(?:\s|$)', first)
+        desc = _home_clause(sentence.group(1) if sentence else first, _HOME_PROJECT_CHARS)
+        out.append({'title': title, 'desc': desc, 'stack': [s for s in stack if s][:4]})
     return out
 
 
-def _home_bento_html(posts: list[dict], items: list[tuple[dict, dict]]) -> str:
-    """Render the bento: name and proof, headshot, essay cards, latest notes, shipped projects, subscribe."""
+def _home_bento_html(posts: list[dict], more: list[tuple[dict, dict]], first_number: int) -> str:
+    """Render the bento: thesis and proof, portrait and name, more essays, latest notes, shipped projects, subscribe.
+
+    Args:
+        posts: Short-form posts from `parse_all_posts()`.
+        more: ``(article, world)`` pairs for the essay cards: the public essays
+            that follow the ones in the hero carousel, newest first. May be empty.
+        first_number: The essay number of the first card (the count of essays in
+            the carousel plus one), so the cards keep the numbers the essay pages use.
+
+    Returns:
+        The bento's HTML.
+    """
     arrow = '<span class="ar" aria-hidden="true">→</span>'
 
-    # Name card. Each word of the name is a line, so home.js can reveal them one by one.
+    # Lead card: role, the thesis as the headline with its last sentence as a side note,
+    # the proof line, and the About link. The name sits small under the portrait.
     role = _home_role_html()
     role_html = f'<span class="m tag"><b>●</b> {role}</span>' if role else ''
-    lines = ''.join(f'<span class="ln" aria-hidden="true"><span>{escape(w)}</span></span>'
-                    for w in SITE['hero_title'].split())
+    lead, side = _home_thesis_html()
+    lead_html = f'<p class="q">{lead}</p>' if lead else ''
+    side_html = f'<p class="side">{side}</p>' if side else ''
     proof = SITE.get('hero_proof', '')
-    proof_html = f'<p>{_home_brands(escape(proof))}</p>' if proof else ''
-    name = (f'<section class="c name rv" aria-label="About">{role_html}'
-            f'<h1 aria-label="{escape(SITE["hero_title"])}">{lines}</h1>{proof_html}</section>')
+    proof_html = f'<p class="pf">{_home_brands(escape(proof))}</p>' if proof else ''
+    first_name = SITE_NAME.split()[0] if SITE_NAME.split() else SITE_NAME
+    name = (f'<section class="c name rv" aria-label="About">{role_html}{lead_html}{side_html}'
+            f'<div class="ft">{proof_html}<a class="pill" href="about/">About {escape(first_name)}</a></div></section>')
     me = (f'<div class="c me rv"><img class="drift" src="img/headshot.jpg" '
-          f'alt="Portrait of {escape(SITE_NAME)}" loading="lazy" decoding="async"></div>')
+          f'alt="Portrait of {escape(SITE_NAME)}" loading="lazy" decoding="async">'
+          f'<h1 class="who">{escape(SITE["hero_title"])}</h1></div>')
 
-    # Essay cards: the essays after the first one. They share the row evenly.
-    rest = items[1:]
-    span = 12 // len(rest) if rest else 12
+    # More essays: the ones after the carousel. They share the row evenly; a lone card takes half.
     cards = ''
-    for i, (a, w) in enumerate(rest, 2):
-        card_src = _home_small_image(a, w['key'], 'card')
-        img = (f'<img class="drift" src="{card_src}" alt="" loading="lazy" decoding="async">'
-               if card_src else '')
-        cards += (
-            f'<a class="c e rv" style="--span:{span}" href="{_home_href(a["url"])}">'
-            f'<div class="th">{img}<span class="no" aria-hidden="true">{i:02d}</span></div>'
-            f'<div class="bd"><span class="m"><b>{i:02d}</b> · {_home_date(a["date"])}'
-            f'<span class="go" aria-hidden="true">Read →</span></span>'
-            f'<h2><span>{_home_brands(escape(a["title"]))}</span></h2></div></a>')
+    if more:
+        span = 12 // len(more) if len(more) > 1 else 6
+        for i, (a, w) in enumerate(more, first_number):
+            card_src = _home_small_image(a, w['key'], 'card')
+            img = (f'<img class="drift" src="{card_src}" alt="" loading="lazy" decoding="async">'
+                   if card_src else '')
+            cards += (
+                f'<a class="c e rv" style="--span:{span}" href="{_home_href(a["url"])}">'
+                f'<div class="th">{img}<span class="no" aria-hidden="true">{i:02d}</span></div>'
+                f'<div class="bd"><span class="m"><b>{i:02d}</b> · {_home_date(a["date"])}'
+                f'<span class="go" aria-hidden="true">Read →</span></span>'
+                f'<h3><span>{_home_brands(escape(a["title"]))}</span></h3></div></a>')
+        cards = (f'<section class="more" aria-labelledby="more-title"><div class="hd rv">'
+                 f'<h2 class="m" id="more-title"><b>More essays</b></h2>'
+                 f'<a class="m all" href="articles/">All essays {arrow}</a></div>{cards}</section>')
 
     # Latest notes.
     notes = ''
@@ -2651,7 +2793,7 @@ def _home_bento_html(posts: list[dict], items: list[tuple[dict, dict]]) -> str:
         rows = ''.join(
             f'<a class="row" style="--i:{i}" href="{_home_href(p["url"])}">'
             f'<time class="m" datetime="{p["date"]}">{_home_date(p["date"])}</time>'
-            f'<span class="t">{_home_brands(escape(_home_note_title(p["title"])))}</span>{arrow}</a>'
+            f'<span class="t">{_home_brands(escape(_home_note_text(p)))}</span>{arrow}</a>'
             for i, p in enumerate(recent))
         notes = (f'<section class="c notes rv" aria-labelledby="notes-title"><div class="hd">'
                  f'<h2 class="m" id="notes-title"><b>Notes</b> · latest</h2>'
@@ -2663,6 +2805,7 @@ def _home_bento_html(posts: list[dict], items: list[tuple[dict, dict]]) -> str:
     if entries:
         tiles = ''.join(
             f'<a class="tile" style="--i:{i}" href="projects/"><h3>{escape(e["title"])}</h3>'
+            + (f'<p class="d">{_home_brands(escape(e["desc"]))}</p>' if e['desc'] else '') +
             f'<span class="m">{escape(" · ".join(e["stack"]))}</span>'
             f'<span class="ar" aria-hidden="true">↗</span></a>'
             for i, e in enumerate(entries))
@@ -2709,8 +2852,9 @@ def generate_home(posts: list[dict], articles: Optional[list[dict]] = None) -> s
     """Generate the home page HTML.
 
     The hero is a carousel of the newest public essays, each shown as a world from
-    `worlds.get_world()`. The bento below carries the name and proof line, the other
-    essays, the latest notes, shipped projects, and the subscribe block.
+    `worlds.get_world()`. Under it, the word band links to the site's sections. The
+    bento carries the thesis, proof line, portrait, and name; cards for the essays
+    that follow the carousel; the latest notes; shipped projects; and the subscribe block.
 
     Args:
         posts: Short-form posts from `parse_all_posts()`.
@@ -2719,9 +2863,12 @@ def generate_home(posts: list[dict], articles: Optional[list[dict]] = None) -> s
     Returns:
         The complete HTML document.
     """
-    newest = sorted((a for a in (articles or []) if not a.get('draft')),
-                    key=lambda a: a['date'], reverse=True)[:_HOME_WORLD_COUNT]
-    items = [(a, worlds.get_world(a['slug'], a['title'])) for a in newest]
+    # Same order as `_essay_sequence()`, so the numbers match the essay pages.
+    public = sorted((a for a in (articles or []) if not a.get('draft')),
+                    key=lambda a: (a['date'], a['slug']), reverse=True)
+    items = [(a, worlds.get_world(a['slug'], a['title'])) for a in public[:_HOME_WORLD_COUNT]]
+    more = [(a, worlds.get_world(a['slug'], a['title']))
+            for a in public[_HOME_WORLD_COUNT:_HOME_WORLD_COUNT + _HOME_CARD_COUNT]]
     first_world = items[0][1] if items else worlds.get_world('', SITE_NAME)
 
     # Preload the image the first world paints largest.
@@ -2744,9 +2891,8 @@ def generate_home(posts: list[dict], articles: Optional[list[dict]] = None) -> s
 <body>
 {site_bar_html(depth=0)}
 {_home_hero_html(items)}
-{_home_marquee_html()}
-{_home_thesis_section_html()}
-{_home_bento_html(posts, items)}
+{_home_marquee_html(bool(public))}
+{_home_bento_html(posts, more, len(items) + 1)}
 {_home_footer_html()}
 </body>
 </html>'''
@@ -3144,7 +3290,12 @@ def _about_emphasis(text: str, clause: bool = False) -> str:
     The highlight is the last sentence. With ``clause``, a last sentence that
     contains ", and " is cut there, so only its final clause is highlighted.
     A text of one sentence gets no highlight.
+    Text wrapped in ``==...==`` is highlighted instead, wherever it sits.
     """
+    marked = re.fullmatch(r'(.*?)==(.+?)==(.*)', text.strip(), re.DOTALL)
+    if marked:
+        return (f'{escape(marked.group(1))}<em class="hl">{escape(marked.group(2))}</em>'
+                f'{escape(marked.group(3))}')
     sentences = re.split(r'(?<=[.!?])\s+', text.strip())
     if len(sentences) < 2:
         return escape(text.strip())

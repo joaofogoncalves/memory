@@ -5,7 +5,7 @@ Lisbon, Portugal
 
 ## Hero
 
-*Forward-deployed AI product engineering with Fortune 1000 teams. 15 years scaling engineering teams and DevOps before that. Shipped AI into product within a month of ChatGPT's launch, and ran 14 AI agents that shipped full-stack features end-to-end.*
+*I shipped AI into product ==within a month of ChatGPT's launch==, before the playbook existed.*
 
 [stats] 14 / AI agents · 97% / agent autonomy · 88% / faster releases · 15+ / years engineering
 

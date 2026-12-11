@@ -40,6 +40,8 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-off
 /* ---- Hero: one world per essay ----
    overflow:clip (not hidden) so nothing can scroll these boxes sideways: not focus, not find-in-page. */
 .hero{position:relative;height:100svh;min-height:700px;overflow:hidden;overflow:clip}
+/* home.js reads horizontal swipes on the hero. The page still scrolls and zooms. */
+html.js .hero{touch-action:pan-y pinch-zoom}
 .world{position:absolute;inset:0;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .6s,visibility 0s .6s}
 .world.on{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .6s,visibility 0s}
 .word{position:absolute;left:-1.5vw;top:50%;transform:translate3d(0,calc(-54% + var(--sy,0) * .22px),0);font-family:var(--disp);font-stretch:125%;font-weight:900;font-size:25vw;line-height:.8;letter-spacing:-.05em;text-transform:uppercase;white-space:nowrap;color:var(--wordc);transition:color .8s;user-select:none}
@@ -86,36 +88,49 @@ html:not(.js) .picker{display:none}
 .by{text-align:right;max-width:21rem;margin-left:auto}
 .by p{font-family:var(--serif);font-size:1.7rem;line-height:1;margin:.3rem 0 0}
 
-/* ---- Word band ---- */
-.marq{border-top:1px solid var(--line);border-bottom:1px solid var(--line);overflow:hidden;overflow:clip;white-space:nowrap;padding:1.1rem 0}
-.marq div{display:inline-block;font-family:var(--disp);font-stretch:125%;font-weight:900;font-size:clamp(3rem,7vw,6.4rem);line-height:1;letter-spacing:-.04em;text-transform:uppercase}
-.marq span{color:transparent;-webkit-text-stroke:1.5px var(--text)}
+/* ---- Word band ----
+   Each word links to its section. The strip holds the words twice; home.js slides it as the page
+   scrolls, wraps it after one copy, holds it still under the pointer or keyboard focus, and brings
+   a focused word into view. Without JavaScript the band can scroll sideways (overflow:hidden), so
+   the browser brings a focused word into view itself. */
+.marq{border-top:1px solid var(--line);border-bottom:1px solid var(--line);overflow:hidden;white-space:nowrap;padding:1.1rem 0}
+html.js .marq{overflow:clip}
+.marq .strip{display:flex;width:max-content;font-family:var(--disp);font-stretch:125%;font-weight:900;font-size:clamp(3rem,7vw,6.4rem);line-height:1;letter-spacing:-.04em;text-transform:uppercase}
+/* The gap sits after every item, the last one included, so one copy is exactly one loop. */
+.marq .set{display:flex;align-items:baseline}
+.marq .set>*{margin-right:.3em}
+.marq .o{color:transparent;-webkit-text-stroke:1.5px var(--text)}
 .marq b{color:var(--accent);font-weight:900}
-
-/* ---- Thesis ---- */
-.thesis{display:grid;grid-template-columns:10rem 1.4fr 1fr;gap:3rem;padding:6.5rem 3rem;align-items:start}
-.thesis .q{font-family:var(--serif);font-style:italic;font-size:clamp(2rem,3.9vw,3.7rem);line-height:1;letter-spacing:-.02em;text-wrap:balance}
-.thesis .q em{font-style:normal;color:var(--accent)}
-.thesis .p{color:var(--dim);font-size:1rem}
-.thesis .more{margin-top:1.5rem}
+.marq a{border-radius:.08em;transition:color .35s,-webkit-text-stroke-color .35s}
+.marq a:hover,.marq a:focus-visible{color:var(--accent);-webkit-text-stroke-color:var(--accent)}
+.marq a:focus-visible{outline-offset:.06em}
 
 /* ---- Bento ---- */
-.bento{display:grid;grid-template-columns:repeat(12,1fr);gap:10px;padding:0 1.5rem}
+.bento{display:grid;grid-template-columns:repeat(12,1fr);gap:10px;padding:3rem 1.5rem 0}
 .c{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:1.5rem;position:relative;overflow:hidden;overflow:clip;display:flex;flex-direction:column;transition:background-color .8s,border-color .8s}
 .c .tag{margin-bottom:auto;padding-bottom:1.25rem}
 /* Small text on a card takes the card-checked colors (see the top of this file). */
 .c .m:not(.all){color:var(--cdim,var(--dim))}
 .c .m b{color:var(--cacc,var(--accent))}
 
+/* Lead card: role line, the thesis as the headline, its last sentence as a side note, then the proof
+   line and the About link. The name is under the portrait in the next card. */
 .name{grid-column:span 8;min-height:24rem;justify-content:flex-end;container-type:inline-size}
-.name h1{font-family:var(--disp);font-stretch:125%;font-weight:900;text-transform:uppercase;font-size:clamp(2rem,min(7.4vw,12.3cqw),6.6rem);line-height:.84;letter-spacing:-.05em}
-/* The clip leaves room above and below for the tilde and the cedilla. */
-.name .ln{display:block;clip-path:inset(-.3em -.1em -.17em -.1em)}
-.name .ln span{display:inline-block}
-.name p{font-size:1.12rem;line-height:1.45;max-width:46ch;color:var(--csoft,color-mix(in srgb,var(--text) 80%,var(--ground)));margin-top:1.6rem}
+.name .q{font-family:var(--serif);font-style:italic;font-size:clamp(2.1rem,min(4.4vw,7.4cqw),4rem);line-height:1;letter-spacing:-.02em;text-wrap:balance;max-width:24ch}
+.name .q em{font-style:normal;color:var(--cacc,var(--accent))}
+.name .side{font-size:1.12rem;line-height:1.45;max-width:44ch;color:var(--cdim,var(--dim));margin-top:1.1rem}
+.name .ft{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:1.25rem 2rem;margin-top:1.8rem;padding-top:1.4rem;border-top:1px solid var(--line)}
+.name .pf{flex:1 1 22rem;font-size:1rem;line-height:1.5;max-width:52ch;color:var(--csoft,color-mix(in srgb,var(--text) 80%,var(--ground)))}
+.name .pill{flex:none}
 
 .me{grid-column:span 4;padding:0;background:var(--accent);min-height:18rem}
 .me img{position:absolute;left:0;top:-7%;width:100%;height:114%;object-fit:cover;object-position:50% 18%;filter:grayscale(1) contrast(1.2);mix-blend-mode:multiply}
+/* The name, small, on a band of the card's own color under the portrait. */
+.me .who{position:absolute;left:0;right:0;bottom:0;z-index:1;padding:.85rem 1.25rem .95rem;background:var(--accent);color:var(--on);font-family:var(--serif);font-weight:400;font-size:1.6rem;line-height:1;transition:background-color .8s,color .8s}
+
+/* More essays: a label row, then the cards in the bento's columns */
+.more{grid-column:span 12;display:grid;grid-template-columns:repeat(12,1fr);gap:10px}
+.more>.hd{grid-column:1/-1;border-bottom:0;padding:1.6rem .4rem .35rem}
 
 /* Essay cards */
 .e{grid-column:span var(--span,3);padding:0;transition:background-color .8s,border-color .35s,transform .5s var(--out),box-shadow .5s var(--out)}
@@ -124,18 +139,18 @@ html:not(.js) .picker{display:none}
 .e .th::after{content:'';position:absolute;inset:40% 0 0;background:linear-gradient(transparent,rgba(0,0,0,.55));opacity:0;transition:opacity .45s}
 .e .no{position:absolute;left:1.1rem;bottom:.55rem;z-index:1;font-family:var(--disp);font-stretch:125%;font-weight:900;font-size:clamp(3rem,5.4vw,4.6rem);line-height:.8;letter-spacing:-.05em;color:var(--accent);translate:0 130%;transition:translate .6s var(--out),color .8s}
 .e .bd{padding:1.1rem 1.25rem 1.3rem}
-.e .bd .m{display:flex;gap:.6em;align-items:center}
+.e .bd .m{display:flex;gap:.6em;align-items:center;position:relative;white-space:nowrap}
 .e .bd .m b{border-radius:999px;padding:.1em .5em;margin-left:-.5em;transition:background-color .3s,color .3s}
-.e .go{margin-left:auto;color:var(--cacc,var(--accent));opacity:0;translate:-.6rem 0;transition:opacity .3s,translate .45s var(--out)}
-.e h2{font-family:var(--serif);font-weight:400;font-size:1.55rem;line-height:1.06;margin-top:.5rem}
-.e h2 span{background:linear-gradient(var(--accent),var(--accent)) 0 100%/0 1.5px no-repeat;transition:background-size .55s var(--out)}
+.e .go{position:absolute;right:0;color:var(--cacc,var(--accent));opacity:0;translate:-.6rem 0;transition:opacity .3s,translate .45s var(--out)}
+.e h3{font-family:var(--serif);font-weight:400;font-size:1.55rem;line-height:1.06;margin-top:.5rem}
+.e h3 span{background:linear-gradient(var(--accent),var(--accent)) 0 100%/0 1.5px no-repeat;transition:background-size .55s var(--out)}
 .e:hover,.e:focus-visible{border-color:var(--accent);transform:translate3d(0,-6px,0);box-shadow:0 22px 40px -18px rgba(0,0,0,.5)}
 .e:hover .th img,.e:focus-visible .th img{scale:1.07}
 .e:hover .th::after,.e:focus-visible .th::after{opacity:1}
 .e:hover .no,.e:focus-visible .no{translate:0 0}
 .e:hover .bd .m b,.e:focus-visible .bd .m b{background:var(--accent);color:var(--on)}
 .e:hover .go,.e:focus-visible .go{opacity:1;translate:0 0}
-.e:hover h2 span,.e:focus-visible h2 span{background-size:100% 1.5px}
+.e:hover h3 span,.e:focus-visible h3 span{background-size:100% 1.5px}
 
 /* Notes and projects */
 .notes{grid-column:span 7;padding:0}
@@ -147,7 +162,8 @@ html:not(.js) .picker{display:none}
 .all:hover,.all:focus-visible{color:var(--cacc,var(--accent));background-size:100% 1px}
 .all:hover .ar,.all:focus-visible .ar{translate:.35rem 0}
 
-.notes .row{display:grid;grid-template-columns:6.5rem 1fr auto;gap:1rem;align-items:baseline;padding:.8rem 1.4rem;border-bottom:1px solid var(--line);font-size:.93rem;position:relative;transition:background-color .3s}
+.notes .row{display:grid;grid-template-columns:6.5rem 1fr auto;gap:1rem;align-items:baseline;padding:1.15rem 1.4rem;border-bottom:1px solid var(--line);font-size:1.08rem;line-height:1.42;position:relative;transition:background-color .3s}
+.notes .row .t{text-wrap:pretty}
 .notes .row:last-child{border-bottom:0}
 .notes .row::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--accent);transform:scaleY(0);transform-origin:top;transition:transform .4s var(--out)}
 .notes .row .m,.notes .row .t{transition:transform .45s var(--out),color .3s}
@@ -160,15 +176,17 @@ html:not(.js) .picker{display:none}
 .notes .row:focus-visible,.tile:focus-visible{outline-offset:-4px}
 
 /* The 1px gaps show the grid's background as hairlines, whatever the tile count. */
-.wg{display:grid;grid-template-columns:1fr 1fr;gap:1px;flex:1;background:var(--line)}
-.tile{padding:1.1rem 1.4rem;background:var(--panel);display:flex;flex-direction:column;justify-content:space-between;gap:1.5rem;min-height:8.5rem;position:relative;transition:background-color .35s,color .35s}
+.wg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;flex:1;background:var(--line)}
+.tile{padding:1.1rem 1.4rem 1.2rem;background:var(--panel);display:flex;flex-direction:column;gap:.55rem;min-height:8.5rem;position:relative;transition:background-color .35s,color .35s}
 .tile:last-child:nth-child(odd){grid-column:span 2}
-.tile h3{font-family:var(--disp);font-stretch:112%;font-weight:800;font-size:1.3rem;letter-spacing:-.02em;text-transform:uppercase;padding-right:1.5rem;transition:font-stretch .45s var(--out)}
-.tile .m{transition:color .35s}
+.tile h3{font-family:var(--disp);font-stretch:112%;font-weight:800;font-size:1.3rem;letter-spacing:-.02em;text-transform:uppercase;padding-right:1.5rem;overflow-wrap:break-word;transition:font-stretch .45s var(--out)}
+/* The description: at most three lines. The stack line sits at the bottom of the tile. */
+.tile .d{font-size:.92rem;line-height:1.45;color:var(--csoft,color-mix(in srgb,var(--text) 80%,var(--ground)));display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden;transition:color .35s}
+.tile .m{margin-top:auto;padding-top:.65rem;transition:color .35s}
 .tile .ar{position:absolute;right:1.2rem;top:1rem;font-family:var(--mono);opacity:0;translate:-.4rem .4rem}
 .tile:hover,.tile:focus-visible{background:var(--accent);color:var(--on)}
 .tile:hover h3,.tile:focus-visible h3{font-stretch:125%}
-.tile:hover .m,.tile:focus-visible .m{color:var(--on)}
+.tile:hover .m,.tile:focus-visible .m,.tile:hover .d,.tile:focus-visible .d{color:var(--on)}
 .tile:hover .ar,.tile:focus-visible .ar{opacity:1;translate:0 0}
 .tile:focus-visible{outline-color:var(--on)}
 
@@ -198,20 +216,21 @@ html:not(.js) .picker{display:none}
   html.js .rv.in{opacity:1;translate:0 0}
   html.js .e.rv{transition:opacity .8s var(--d,0s),translate 1s var(--out) var(--d,0s),background-color .8s,border-color .35s,transform .5s var(--out),box-shadow .5s var(--out)}
 
-  /* The name rises line by line and widens from condensed to wide. */
-  html.js .name h1{font-stretch:62%;transition:font-stretch 1.3s var(--out) calc(var(--d,0s) + .1s)}
-  html.js .name.in h1{font-stretch:125%}
-  html.js .name .ln span{translate:0 135%;transition:translate 1.1s var(--out) calc(var(--d,0s) + .1s)}
-  html.js .name .ln:nth-child(2) span{transition-delay:calc(var(--d,0s) + .22s)}
-  html.js .name .ln:nth-child(n+3) span{transition-delay:calc(var(--d,0s) + .34s)}
-  html.js .name.in .ln span{translate:0 0}
-  html.js .name p,html.js .name .tag{opacity:0;transition:opacity .9s calc(var(--d,0s) + .55s)}
-  html.js .name.in p,html.js .name.in .tag{opacity:1}
+  /* The thesis rises, then the side note, the proof line, and the role fade in. */
+  html.js .name .q{opacity:0;translate:0 1.2rem;transition:opacity .9s calc(var(--d,0s) + .1s),translate 1.1s var(--out) calc(var(--d,0s) + .1s)}
+  html.js .name.in .q{opacity:1;translate:0 0}
+  html.js .name .side,html.js .name .ft,html.js .name .tag{opacity:0;transition:opacity .9s calc(var(--d,0s) + .45s)}
+  html.js .name.in .side,html.js .name.in .ft,html.js .name.in .tag{opacity:1}
 
   /* Rows and tiles follow their card in a cascade. */
   html.js .notes .row,html.js .tile{opacity:0;translate:-.9rem 0;transition:opacity .6s calc(var(--d,0s) + .15s + var(--i,0) * 60ms),translate .8s var(--out) calc(var(--d,0s) + .15s + var(--i,0) * 60ms),background-color .35s,color .35s}
   html.js .tile{translate:0 .9rem}
   html.js .in .row,html.js .in .tile{opacity:1;translate:0 0}
+}
+
+/* Below this width the projects tiles get too narrow for their titles beside the notes. */
+@media(max-width:1320px){
+  .notes,.projects{grid-column:span 12}
 }
 
 /* ---- Stacked layout: tablets in portrait and phones ---- */
@@ -224,8 +243,7 @@ html:not(.js) .picker{display:none}
   .copy p.s{max-width:52ch}
   .rail{left:1.25rem;right:1.25rem;bottom:1.25rem}
   .by,.count{display:none}
-  .thesis{grid-template-columns:1fr;gap:1.25rem;padding:4rem 1.25rem}
-  .bento{padding:0 .75rem}
+  .bento{padding:2rem .75rem 0}
   .e{grid-column:span 6}
   .notes,.projects{grid-column:span 12}
   .foot{padding:2rem 1.25rem 1.25rem}
@@ -238,14 +256,19 @@ html:not(.js) .picker{display:none}
 @media(max-width:560px){
   .orbit{top:8%;bottom:54%}
   .copy p.s{display:none}
-  .picker{gap:.5rem}
-  .picker button{width:2.7rem;height:2.7rem}
-  .picker .arr{width:2.3rem;height:2.3rem}
-  .bento>*{grid-column:span 12}
+  /* The picker fits the rail down to a 320 px screen. Five thumbnails (--u), two arrows (.85 of --u),
+     and six gaps (--g) share the rail's width (100cqw), up to the sizes they have on a wider phone. */
+  .rail{container-type:inline-size}
+  .picker{--g:clamp(.2rem,1.5cqw,.5rem);--u:min(2.7rem,(100cqw - 6 * var(--g)) / 6.7);gap:var(--g)}
+  .picker button{width:var(--u);height:var(--u);flex:none}
+  .picker .arr{width:calc(var(--u) * .85);height:calc(var(--u) * .85)}
+  .bento>*,.more>.e{grid-column:span 12}
+  .more>.hd{padding:1.2rem .25rem .2rem}
   .name{min-height:0;padding-top:2.5rem}
   .name .tag{line-height:2}
+  .name .ft{margin-top:1.4rem}
   .me{min-height:20rem}
-  .notes .row{grid-template-columns:1fr auto;gap:.2rem 1rem}
+  .notes .row{grid-template-columns:1fr auto;gap:.2rem 1rem;font-size:1rem}
   .notes .row .m{grid-column:1/-1}
   .wg{grid-template-columns:1fr}
   .tile{min-height:0;grid-column:auto !important}

@@ -78,21 +78,31 @@ topics:
 # Topics, tag chips, counts, and posts.json all see the canonical tag.
 tag_aliases:
   agenticcoding: agentic-coding
+  ai-agents: agents
   aicoding: ai-coding
   ailiteracy: ai-literacy
   career-growth: careergrowth
+  careerdevelopment: careergrowth
+  carrer: careergrowth
   claudecode: claude-code
   decisionmaking: decision-making
+  engineering: software-engineering
   engineeringleadership: engineering-leadership
   futureofwork: future-of-work
   jobfairs: jobfair
   llms: llm
+  mentorship: mentoring
   open-source: opensource
-  software-development: softwaredevelopment
+  recruitment: hiring
+  remote: remotework
+  software-development: software-engineering
+  softwaredevelopment: software-engineering
   softwareengineering: software-engineering
   startup: startups
   sucess: success
+  techleaders: techleadership
   womenintechnology: womenintech
+  workfromhome: remotework
 
 # Footer
 footer_text: "João Gonçalves · Lisbon"
